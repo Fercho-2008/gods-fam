@@ -187,6 +187,13 @@ export const migrations: Migration[] = [
     up: (db) =>
       db.exec(`ALTER TABLE media ADD COLUMN in_media INTEGER NOT NULL DEFAULT 1;
                ALTER TABLE media ADD COLUMN in_backgrounds INTEGER NOT NULL DEFAULT 1;`)
+  },
+  {
+    version: 8,
+    name: 'Miniatura elegida de cada vídeo y ajuste a la pantalla (mantener, estirar, ampliar)',
+    up: (db) =>
+      db.exec(`ALTER TABLE media ADD COLUMN thumb_at REAL;
+               ALTER TABLE media ADD COLUMN fit TEXT;`)
   }
 ]
 

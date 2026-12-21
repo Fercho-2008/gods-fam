@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { basename, extname } from 'node:path'
-import type { MediaItem, MediaKind, MediaLib } from '@shared/types'
+import type { MediaFit, MediaItem, MediaKind, MediaLib } from '@shared/types'
 import { type Db, nowIso } from '../db'
 
 export const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
@@ -11,9 +11,10 @@ export function mediaKind(path: string): MediaKind | null {
   return IMAGE_EXT.includes(e) ? 'image' : VIDEO_EXT.includes(e) ? 'video' : null
 }
 
-interface Row { id: string; kind: MediaKind; name: string; path: string; loop: number; in_media: number; in_backgrounds: number; created_at: string }
+interface Row { id: string; kind: MediaKind; name: string; path: string; loop: number; in_media: number; in_backgrounds: number; thumb_at: number | null; fit: string | null; created_at: string }
 const toItem = (r: Row): MediaItem => ({
-  id: r.id, kind: r.kind, name: r.name, path: r.path, loop: !!r.loop, inMedia: !!r.in_media, inBackgrounds: !!r.in_backgrounds, createdAt: r.created_at
+  id: r.id, kind: r.kind, name: r.name, path: r.path, loop: !!r.loop, inMedia: !!r.in_media, inBackgrounds: !!r.in_backgrounds, thumbAt: r.thumb_at ?? null,
+  fit: r.fit === 'contain' || r.fit === 'fill' || r.fit === 'cover' ? r.fit : null, createdAt: r.created_at
 })
 const COL: Record<MediaLib, string> = { media: 'in_media', backgrounds: 'in_backgrounds' }
 
@@ -61,6 +62,20 @@ export class MediaRepo {
       }
     })
     return out
+  }
+
+  /** Cambia el nombre que se ve (el archivo del ordenador no se renombra) o el fotograma de la miniatura. */
+  update(id: string, patch: { name?: string; thumbAt?: number | null; fit?: MediaFit | null }): MediaItem {
+    if (patch.fit !== undefined) this.db.run('UPDATE media SET fit = ? WHERE id = ?', [patch.fit, id])
+    if (patch.name !== undefined) {
+      const name = patch.name.trim()
+      if (!name) throw new Error('El nombre no puede quedar vacío')
+      this.db.run('UPDATE media SET name = ? WHERE id = ?', [name, id])
+    }
+    if (patch.thumbAt !== undefined) this.db.run('UPDATE media SET thumb_at = ? WHERE id = ?', [patch.thumbAt, id])
+    const m = this.get(id)
+    if (!m) throw new Error('El archivo ya no está en la biblioteca')
+    return m
   }
 
   /** Vídeo en bucle (true) o una sola vez (false, por defecto). */

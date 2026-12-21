@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Film, Image } from 'lucide-react'
+import { Cctv, Film, Image } from 'lucide-react'
 import type { MediaKind } from '@shared/types'
 import { ComingSoon } from '../../components/ComingSoon'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
@@ -15,13 +15,12 @@ interface TabDef {
   text?: string
 }
 
-// Orden pedido por el usuario: Medios agrupa imágenes y vídeos; Presentaciones va después de Fuentes (cámaras y capturas).
+// Orden pedido por el usuario: Medios agrupa vídeos, imágenes y fuentes (cámaras y capturas) en un lateral.
 const TABS: TabDef[] = [
   { id: 'songs', label: 'Canciones' },
   { id: 'bible', label: 'Biblia' },
   { id: 'media', label: 'Medios' },
   { id: 'backgrounds', label: 'Fondos' },
-  { id: 'cameras', label: 'Fuentes', phase: 'Fase 4', text: 'Cámaras USB, capturadoras HDMI/UVC, OBS Virtual Camera y captura de pantalla. NDI, más adelante.' },
   { id: 'presentations', label: 'Presentaciones', phase: 'Fase 3', text: 'PDF e imágenes; PowerPoint mediante exportación a PDF o imágenes.' },
   { id: 'alerts', label: 'Alertas', phase: 'Fase 4', text: 'Avisos personalizados con plantillas, duración, colores, posición y animación.' }
 ]
@@ -61,10 +60,15 @@ export function LibraryPanel(): JSX.Element {
   )
 }
 
-/** Pestaña Medios: a la izquierda se elige Vídeos o Imágenes (se recuerda la última). */
+type MediaSide = MediaKind | 'sources'
+
+/** Pestaña Medios: a la izquierda se elige Vídeos, Imágenes o Fuentes (se recuerda la última). */
 function MediaTab(): JSX.Element {
-  const [kind, setKind] = useState<MediaKind>(() => (localStorage.getItem('gf.media.kind') === 'image' ? 'image' : 'video'))
-  const pick = (k: MediaKind): void => {
+  const [kind, setKind] = useState<MediaSide>(() => {
+    const k = localStorage.getItem('gf.media.kind')
+    return k === 'image' || k === 'sources' ? k : 'video'
+  })
+  const pick = (k: MediaSide): void => {
     setKind(k)
     localStorage.setItem('gf.media.kind', k)
   }
@@ -73,9 +77,16 @@ function MediaTab(): JSX.Element {
       <nav className="media-side" aria-label="Tipo de medio">
         <button className={kind === 'video' ? 'on' : ''} onClick={() => pick('video')}><Film size={15} /> Vídeos</button>
         <button className={kind === 'image' ? 'on' : ''} onClick={() => pick('image')}><Image size={15} /> Imágenes</button>
+        <button className={kind === 'sources' ? 'on' : ''} onClick={() => pick('sources')} title="Llegará pronto"><Cctv size={15} /> Fuentes</button>
       </nav>
       <div className="media-main">
-        <MediaLibrary key={kind} kind={kind} />
+        {kind === 'sources' ? (
+          <ComingSoon title="Fuentes" phase="Fase 4">
+            Cámaras USB, capturadoras HDMI/UVC, OBS Virtual Camera y captura de pantalla. NDI, más adelante.
+          </ComingSoon>
+        ) : (
+          <MediaLibrary key={kind} kind={kind} />
+        )}
       </div>
     </div>
   )

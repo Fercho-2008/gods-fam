@@ -245,6 +245,8 @@ export interface Presentation {
 export type MediaKind = 'image' | 'video'
 /** Biblioteca: Medios (elementos que se proyectan) o Fondos. Son independientes. */
 export type MediaLib = 'media' | 'backgrounds'
+/** Mantener (entera, con franjas), Estirar (deforma para llenar) o Ampliar (llena recortando bordes). */
+export type MediaFit = 'contain' | 'fill' | 'cover'
 
 export interface MediaItem {
   id: string
@@ -258,6 +260,10 @@ export interface MediaItem {
   inMedia: boolean
   /** Está en la pestaña Fondos (se puede usar de fondo). */
   inBackgrounds: boolean
+  /** Vídeo: segundo del fotograma que se usa de miniatura (null = el automático). */
+  thumbAt: number | null
+  /** Cómo llena la pantalla; null = el normal (Medios: mantener; Fondos: ampliar). */
+  fit: MediaFit | null
   createdAt: string
 }
 
@@ -283,6 +289,9 @@ export interface Background {
   kind: MediaKind
   /** Solo en vídeos del servicio: en bucle. */
   loop?: boolean
+  /** Fotograma de la miniatura (segundos). */
+  thumbAt?: number
+  fit?: MediaFit
 }
 
 /** Fondos por defecto: uno para las canciones y otro para la Biblia. */

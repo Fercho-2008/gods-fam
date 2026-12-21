@@ -11,7 +11,8 @@ export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
       {m.kind === 'image' ? (
         <img src={mediaUrl(m)} alt="" draggable={false} loading="lazy" />
       ) : (
-        <video src={mediaUrl(m) + '#t=0.5'} muted preload="metadata" />
+        // el fotograma elegido por el usuario (clic derecho → Elegir miniatura) o, si no, el del medio segundo
+        <video key={m.thumbAt ?? 'auto'} src={mediaUrl(m) + '#t=' + (m.thumbAt ?? 0.5)} muted preload="metadata" />
       )}
       {m.kind === 'video' && <span className="film" title="Vídeo"><Film size={12} /></span>}
     </span>

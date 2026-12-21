@@ -51,13 +51,13 @@ try {
     assert.match(await page.textContent('.service-name'), /Culto/)
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     assert.equal(await page.textContent('.ver'), `v${pkg.version}`)
-    assert.equal(await page.locator('.lib-tab').count(), 7)
+    assert.equal(await page.locator('.lib-tab').count(), 6)
   })
 
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v7/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v8/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -427,6 +427,9 @@ try {
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, vid)
     // pestaña Medios con Vídeos e Imágenes en el lateral
     await page.click('.lib-tab:has-text("Medios")')
+    // Fuentes está en el lateral de Medios (llegará más adelante)
+    await page.click('.media-side button:has-text("Fuentes")')
+    await page.waitForSelector('.media-main .phase-pill')
     await page.click('.media-side button:has-text("Vídeos")')
     await page.click('.lib-tools button:has-text("Añadir vídeos")')
     // clic = a Preparado
@@ -475,6 +478,12 @@ try {
     await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
     await page.click('.ctx-icons button[title^="Una sola vez"]')
     await page.waitForFunction(() => !document.querySelector('.mgrid .loop-badge'))
+    // ajuste a la pantalla desde el clic derecho: en Medios, por defecto «Mantener»; «Estirar» llega a la proyección
+    assert.equal(await out.evaluate(() => getComputedStyle(document.querySelector('video.sv-media')).objectFit), 'contain')
+    await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
+    assert.match(await page.getAttribute('.ctx-icons >> nth=1 >> button.on', 'title'), /^Mantener/)
+    await page.click('.ctx-icons button[title^="Estirar"]')
+    await out.waitForFunction(() => getComputedStyle(document.querySelector('video.sv-media')).objectFit === 'fill')
     // el mismo vídeo como fondo va siempre sin sonido
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('video.sv-bg')].filter((v) => !v.muted).length), 0)
     await page.fill('.vctl input[type="range"]', '100')
@@ -493,6 +502,28 @@ try {
     await page.waitForSelector('.live-state:not(.on)')
     // sin proyección, el sonido sale del monitor de En directo
     await page.waitForFunction(() => document.querySelector('.monitor.live video.sv-media')?.muted === false)
+    // Fondos: tamaño de los iconos con clic derecho en el hueco (por defecto medianos)
+    await page.waitForSelector('.mgrid.v-medium')
+    const body = await page.locator('.lib-main .panel-body').boundingBox()
+    await page.mouse.click(body.x + 30, body.y + body.height - 15, { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Iconos pequeños")')
+    await page.waitForSelector('.mgrid.v-small')
+    // cambiar el nombre en la propia miniatura
+    await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Cambiar nombre")')
+    await page.fill('.bgtile .nm-edit', 'Vídeo de bienvenida')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.mgrid .bgtile .nm:has-text("Vídeo de bienvenida")')
+    // elegir el fotograma de la miniatura
+    await page.click('.mgrid .bgtile:has-text("Vídeo de bienvenida")', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Elegir miniatura")')
+    await page.waitForSelector('.thumbpick video')
+    await page.waitForFunction(() => Number(document.querySelector('.thumbpick input').max) > 1)
+    await page.fill('.thumbpick input[type="range"]', '1.2')
+    await page.click('.dialog button:has-text("Usar este fotograma")')
+    await page.waitForFunction(() => document.querySelector('.mgrid .bgtile video')?.getAttribute('src')?.endsWith('#t=1.2'))
+    await page.mouse.click(body.x + 30, body.y + body.height - 15, { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Iconos medianos")')
     await page.click('.lib-tab:has-text("Canciones")')
   })
 

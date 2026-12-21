@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { ArrowRightToLine, ListPlus, MonitorPlay, Plus, Repeat, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRightToLine, ListPlus, MonitorPlay, MoveHorizontal, Plus, Repeat, Shrink, Trash2, ZoomIn } from 'lucide-react'
+import { Dialog } from '../../components/Dialog'
 import { mediaPresentation } from '@shared/slides'
-import type { Background, MediaItem, MediaKind } from '@shared/types'
+import type { Background, MediaFit, MediaItem, MediaKind } from '@shared/types'
 import { api } from '../../api'
 import { useApp } from '../../state/AppState'
-import { applyBackground, mediaChanged, useMedia, type BgTarget } from '../../state/media'
+import { applyBackground, mediaChanged, toBackground, useMedia, type BgTarget } from '../../state/media'
 import { projection, useProjection } from '../../state/projection'
 import { Badges, ContextMenu, MediaThumb } from './MediaTile'
 import { backgroundMenu } from './BackgroundPicker'
@@ -26,6 +27,14 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
   const { items } = useMedia(kind, lib)
   const [sel, setSel] = useState<MediaItem | null>(null)
   const [ctx, setCtx] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [thumbFor, setThumbFor] = useState<MediaItem | null>(null)
+  const [viewMenu, setViewMenu] = useState<{ x: number; y: number } | null>(null)
+  const [view, setViewState] = useState<MediaView>(savedView)
+  const setView = (v: MediaView): void => {
+    setViewState(v)
+    localStorage.setItem('gf.media.view', v)
+  }
   const what = kind === 'image' ? 'imágenes' : kind === 'video' ? 'vídeos' : 'imágenes o vídeos'
 
   const add = (): void =>
@@ -73,6 +82,38 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       await api('media:setLibrary', m.id, 'backgrounds', true)
       mediaChanged()
     }, `Añadido a Fondos: ${m.name}`)
+  const rename = (m: MediaItem, name: string): void => {
+    setRenaming(null)
+    const n = name.trim()
+    if (!n || n === m.name) return
+    void run(async () => {
+      const upd = await api('media:update', m.id, { name: n })
+      mediaChanged()
+      if (sel?.id === m.id) setSel(upd)
+    }, `Nombre cambiado: ${n}`)
+  }
+  // Medios se ven enteros (mantener); los fondos llenan la pantalla (ampliar). Cada archivo puede tener el suyo.
+  const defaultFit: MediaFit = asItem ? 'contain' : 'cover'
+  const setFit = (m: MediaItem, fit: MediaFit | null): void =>
+    void run(async () => {
+      const upd = await api('media:update', m.id, { fit })
+      mediaChanged()
+      const p = projection.get()
+      if (p.preview?.key === `media:${m.id}`) projection.setPreview(mediaPresentation(upd), p.previewItemId, p.previewIndex)
+      if (p.live?.key === `media:${m.id}`) projection.showNow(mediaPresentation(upd), p.liveIndex)
+      // si es un fondo por defecto, se ve al momento con el ajuste nuevo
+      const patch: Record<string, ReturnType<typeof toBackground>> = {}
+      if (p.backgrounds.song?.mediaId === m.id) patch.song = toBackground(upd)
+      if (p.backgrounds.bible?.mediaId === m.id) patch.bible = toBackground(upd)
+      if (Object.keys(patch).length) projection.setBackgrounds(patch, true)
+    }, `${FIT_LABEL[fit ?? defaultFit]}: ${m.name}`)
+  const saveThumb = (m: MediaItem, t: number | null): void => {
+    setThumbFor(null)
+    void run(async () => {
+      await api('media:update', m.id, { thumbAt: t })
+      mediaChanged()
+    }, t === null ? 'Miniatura automática' : 'Miniatura guardada')
+  }
   const setLoop = (m: MediaItem, loop: boolean): void =>
     void run(async () => {
       const upd = await api('media:setLoop', m.id, loop)
@@ -113,18 +154,34 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
           <span className="muted">Las canciones y diapositivas con fondo propio (se elige en el editor de la canción) mantienen el suyo.</span>
         </div>
       )}
-      <div className="panel-body" style={{ flex: 1, minHeight: 0 }}>
+      <div
+        className="panel-body"
+        style={{ flex: 1, minHeight: 0 }}
+        onContextMenu={(e) => {
+          // clic derecho en el hueco (no en un archivo): tamaño de los iconos
+          if ((e.target as HTMLElement).closest('.bgtile')) return
+          e.preventDefault()
+          setViewMenu({ x: e.clientX, y: e.clientY })
+        }}
+      >
         {items.length === 0 ? (
           <div className="empty">
             <h4>Todavía no hay {what}</h4>
             Añade archivos con el botón «Añadir». Se enlazan desde su carpeta (no se copian), así que no los muevas ni los borres.
           </div>
         ) : (
-          <div className="mgrid">
+          <div className={'mgrid v-' + view}>
             {items.map((m) => (
-              <button
+              <div
                 key={m.id}
+                role="button"
+                tabIndex={0}
                 className={'bgtile big' + (sel?.id === m.id ? ' sel' : '')}
+                onKeyDown={(e) => {
+                  if (renaming === m.id) return
+                  if (e.key === 'Enter') asItem ? showNow(m) : use(m, 'both')
+                  if (e.key === 'F2') setRenaming(m.id)
+                }}
                 onClick={() => (asItem ? prepare(m) : setSel(m))}
                 onDoubleClick={() => (asItem ? showNow(m) : use(m, 'both'))}
                 onContextMenu={(e) => {
@@ -137,8 +194,12 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                 <MediaThumb m={m} />
                 {asItem && m.kind === 'video' && m.loop && <span className="loop-badge" title="En bucle"><Repeat size={12} /></span>}
                 <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : [])]} />
-                <span className="nm">{m.name}</span>
-              </button>
+                {renaming === m.id ? (
+                  <RenameBox value={m.name} onDone={(v) => (v === null ? setRenaming(null) : rename(m, v))} />
+                ) : (
+                  <span className="nm">{m.name}</span>
+                )}
+              </div>
             ))}
           </div>
         )}
@@ -156,16 +217,35 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                     ]
                   }]
                 : []),
+              {
+                label: 'Ajuste a la pantalla',
+                icons: (Object.keys(FIT_LABEL) as MediaFit[]).map((f) => ({
+                  icon: FIT_ICON[f],
+                  title: FIT_LABEL[f] + (f === defaultFit ? ' (normal)' : ''),
+                  on: (ctx.m.fit ?? defaultFit) === f,
+                  onClick: () => setFit(ctx.m, f === defaultFit ? null : f)
+                }))
+              },
               ...(asItem ? [{ label: 'Añadir al servicio', onClick: () => addToService(ctx.m) }, { label: 'Proyectar ahora', onClick: () => showNow(ctx.m) }] : []),
               ...(asItem
                 ? [ctx.m.inBackgrounds
                     ? { label: 'Ver en Fondos', onClick: () => setLibraryTab('backgrounds') }
                     : { label: 'Añadir a fondos', onClick: () => addToBackgrounds(ctx.m) }]
                 : backgroundMenu(ctx.m, (m, t) => use(m, t))),
+              { label: 'Cambiar nombre', onClick: () => setRenaming(ctx.m.id) },
+              ...(ctx.m.kind === 'video' ? [{ label: 'Elegir miniatura…', onClick: () => setThumbFor(ctx.m) }] : []),
               { label: asItem ? 'Quitar de Medios' : 'Quitar de Fondos', onClick: () => remove(ctx.m) }
             ]}
           />
         )}
+        {viewMenu && (
+          <ContextMenu
+            at={viewMenu}
+            onClose={() => setViewMenu(null)}
+            items={(Object.keys(VIEW_LABEL) as MediaView[]).map((v) => ({ label: (v === view ? '✓ ' : '\u2003') + VIEW_LABEL[v], onClick: () => setView(v) }))}
+          />
+        )}
+        {thumbFor && <ThumbPicker m={thumbFor} onSave={(t) => saveThumb(thumbFor, t)} onClose={() => setThumbFor(null)} />}
       </div>
     </>
   )
@@ -181,5 +261,94 @@ function DefaultSlot({ label, m, onClear }: { label: string; m?: MediaItem; onCl
         {m && <button className="ghost" onClick={onClear}>Quitar</button>}
       </div>
     </div>
+  )
+}
+
+const FIT_LABEL: Record<MediaFit, string> = {
+  contain: 'Mantener (se ve entera, con franjas si no encaja)',
+  fill: 'Estirar (llena la pantalla deformando)',
+  cover: 'Ampliar (llena la pantalla recortando los bordes)'
+}
+const FIT_ICON: Record<MediaFit, JSX.Element> = { contain: <Shrink size={16} />, fill: <MoveHorizontal size={16} />, cover: <ZoomIn size={16} /> }
+
+type MediaView = 'large' | 'medium' | 'small'
+const VIEW_LABEL: Record<MediaView, string> = { large: 'Iconos grandes', medium: 'Iconos medianos', small: 'Iconos pequeños' }
+// por defecto medianos: caben más
+const savedView = (): MediaView => {
+  const v = localStorage.getItem('gf.media.view')
+  return v === 'large' || v === 'small' ? v : 'medium'
+}
+
+/** Cuadro para escribir el nombre nuevo en la propia miniatura. Intro guarda, Esc cancela. */
+function RenameBox({ value, onDone }: { value: string; onDone(v: string | null): void }): JSX.Element {
+  const ref = useRef<HTMLInputElement>(null)
+  const done = useRef(false)
+  useEffect(() => ref.current?.select(), [])
+  const finish = (v: string | null): void => {
+    if (done.current) return
+    done.current = true
+    onDone(v)
+  }
+  return (
+    <input
+      ref={ref}
+      className="nm-edit"
+      defaultValue={value}
+      autoFocus
+      aria-label="Nombre nuevo"
+      maxLength={200}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.key === 'Enter') finish(e.currentTarget.value)
+        if (e.key === 'Escape') finish(null)
+      }}
+      onBlur={(e) => finish(e.currentTarget.value)}
+    />
+  )
+}
+
+const clock = (t: number): string => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00')
+
+/** Elegir el fotograma del vídeo que se usa de miniatura, moviendo la barra. */
+function ThumbPicker({ m, onSave, onClose }: { m: MediaItem; onSave(t: number | null): void; onClose(): void }): JSX.Element {
+  const video = useRef<HTMLVideoElement>(null)
+  const [dur, setDur] = useState(0)
+  const [t, setT] = useState(m.thumbAt ?? 0.5)
+  useEffect(() => {
+    if (video.current && Math.abs(video.current.currentTime - t) > 0.01) video.current.currentTime = t
+  }, [t])
+  return (
+    <Dialog
+      title={`Miniatura de «${m.name}»`}
+      onClose={onClose}
+      footer={
+        <>
+          <button onClick={() => onSave(null)} style={{ marginRight: 'auto' }} title="Vuelve al fotograma automático">Automática</button>
+          <button onClick={onClose}>Cancelar</button>
+          <button className="primary" onClick={() => onSave(Math.round(t * 100) / 100)}>Usar este fotograma</button>
+        </>
+      }
+    >
+      <div className="thumbpick">
+        <video
+          ref={video}
+          src={`gfmedia://${m.id}/`}
+          muted
+          preload="auto"
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration
+            setDur(Number.isFinite(d) ? d : 0)
+            e.currentTarget.currentTime = Math.min(t, Number.isFinite(d) ? d : t)
+          }}
+        />
+        <div className="thumbpick-bar">
+          <input type="range" min={0} max={Math.max(0.1, dur)} step={0.04} value={Math.min(t, Math.max(0.1, dur))} onChange={(e) => setT(Number(e.target.value))} aria-label="Momento del vídeo" />
+          <span>{clock(t)} / {clock(dur)}</span>
+        </div>
+        <span className="muted">Mueve la barra hasta el momento que quieras ver en la miniatura.</span>
+      </div>
+    </Dialog>
   )
 }

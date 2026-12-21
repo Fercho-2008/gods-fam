@@ -160,10 +160,10 @@ export function remapSlideBackgrounds(map: Record<string, string>, oldTexts: str
 }
 
 /** Imagen o vídeo de la biblioteca como elemento propio: una sola diapositiva a pantalla completa. */
-export function mediaPresentation(m: { id: string; name: string; kind: 'image' | 'video'; loop?: boolean }): Presentation {
+export function mediaPresentation(m: { id: string; name: string; kind: 'image' | 'video'; loop?: boolean; thumbAt?: number | null; fit?: 'contain' | 'fill' | 'cover' | null }): Presentation {
   return {
     key: `media:${m.id}`, title: m.name, style: 'media', font: 'Tahoma',
-    slides: [{ id: 'm0', label: m.kind === 'video' ? 'Vídeo' : 'Imagen', text: m.name, media: { mediaId: m.id, kind: m.kind, loop: m.kind === 'video' && !!m.loop } }]
+    slides: [{ id: 'm0', label: m.kind === 'video' ? 'Vídeo' : 'Imagen', text: m.name, media: { mediaId: m.id, kind: m.kind, loop: m.kind === 'video' && !!m.loop, ...(m.thumbAt != null ? { thumbAt: m.thumbAt } : {}), ...(m.fit ? { fit: m.fit } : {}) } }]
   }
 }
 

@@ -551,3 +551,17 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .ctxmenu .ctx-icons button { flex: none; width: 34px; height: 26px; padding: 0; justify-content: center; border: 1px solid var(--line-2); }
 .ctxmenu .ctx-icons button.on { background: var(--prep); border-color: var(--prep); color: #fff; }
 .bgtile .loop-badge { position: absolute; left: 8px; top: 8px; display: grid; place-items: center; width: 20px; height: 18px; background: var(--prep); color: #fff; }
+
+/* Medios y Fondos: tamaño de los iconos (clic derecho en el hueco). Por defecto medianos. */
+.mgrid.v-large { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.mgrid.v-medium { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.mgrid.v-small { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; padding: 6px; }
+.mgrid.v-small .bgtile .nm { font-size: 10px; }
+.mgrid .bgtile { cursor: default; }
+.mgrid .bgtile:focus-visible { outline: 1px solid var(--prep); }
+.bgtile .nm-edit { height: 18px; padding: 0 3px; font-size: 11px; width: 100%; min-width: 0; }
+.thumbpick { display: flex; flex-direction: column; gap: 8px; width: min(640px, 70vw); }
+.thumbpick video { width: 100%; aspect-ratio: 16 / 9; background: #000; object-fit: contain; }
+.thumbpick-bar { display: flex; align-items: center; gap: 8px; }
+.thumbpick-bar input { flex: 1; accent-color: var(--prep); }
+.thumbpick-bar span { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-2); }

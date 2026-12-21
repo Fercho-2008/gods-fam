@@ -111,6 +111,7 @@ const num = (max: number) => z.number().int().min(1).max(max)
 export const BibleRefSchema = z.object({ book: num(90), chapter: num(200), from: num(255), to: num(255) })
 const markKind = z.enum(['recent', 'favorite'])
 
+const FitSchema = z.enum(['contain', 'fill', 'cover'])
 const SlideSchema = z.object({
   id: text(80),
   label: text(80).optional(),
@@ -118,8 +119,8 @@ const SlideSchema = z.object({
   parts: z.array(z.object({ number: text(20), text: text(5000) })).max(20).optional(),
   footer: text(400).optional(),
   abbrev: text(40).optional(),
-  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
-  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional() }).optional()
+  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
+  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -131,12 +132,12 @@ export const OutputStateSchema = z.object({
       font: text(80),
       copyright: text(1000).optional(),
       slides: z.array(SlideSchema).max(2000),
-      background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
+      background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
       look: z.object({ variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']), max: z.number().min(40).max(240), refScale: z.number().min(0.4).max(1), pos: z.enum(['top', 'center', 'bottom']).optional() }).optional()
     })
     .nullable(),
   index: z.number().int().min(0),
-  backgrounds: z.object({ song: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable(), bible: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable() }).optional(),
+  backgrounds: z.object({ song: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable(), bible: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable() }).optional(),
   transitionMs: z.number().int().min(0).max(3000).optional(),
   video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional()
 })
@@ -192,6 +193,7 @@ export const ipcSchemas = {
   'media:add': z.tuple([z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']).optional()]),
   'media:remove': z.tuple([id, z.enum(['media', 'backgrounds']).optional()]),
   'media:setLibrary': z.tuple([id, z.enum(['media', 'backgrounds']), z.boolean()]),
+  'media:update': z.tuple([id, z.object({ name: z.string().trim().min(1).max(200).optional(), thumbAt: z.number().min(0).max(86_400).nullable().optional(), fit: FitSchema.nullable().optional() })]),
   'media:setLoop': z.tuple([id, z.boolean()])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
@@ -247,5 +249,6 @@ export interface IpcResults {
   'media:add': MediaItem[]
   'media:remove': void
   'media:setLibrary': MediaItem | null
+  'media:update': MediaItem
   'media:setLoop': MediaItem
 }

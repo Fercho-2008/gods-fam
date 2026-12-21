@@ -17,7 +17,8 @@ export async function mediaIndex(): Promise<Map<string, MediaItem>> {
   if (!index) index = new Map((await api('media:list')).map((m) => [m.id, m]))
   return index
 }
-export const toBackground = (m: MediaItem | undefined | null): Background | null => (m ? { mediaId: m.id, kind: m.kind } : null)
+export const toBackground = (m: MediaItem | undefined | null): Background | null =>
+  m ? { mediaId: m.id, kind: m.kind, ...(m.fit ? { fit: m.fit } : {}) } : null
 export const resolverFor = (idx: Map<string, MediaItem>) => (id: string | null | undefined): Background | null =>
   id ? toBackground(idx.get(id)) : null
 

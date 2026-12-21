@@ -130,14 +130,16 @@ function Fade({ k, ms = 0, children }: { k: string; ms?: number; children: React
 
 function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): JSX.Element {
   const src = `gfmedia://${bg.mediaId}/`
+  // ajuste elegido en el clic derecho de Fondos (por defecto, ampliar para llenar la pantalla)
+  const fit = { objectFit: bg.fit ?? 'cover' } as const
   return (
     <>
       {bg.kind === 'image' ? (
-        <img className="sv-bg" src={src} alt="" draggable={false} />
+        <img className="sv-bg" style={fit} src={src} alt="" draggable={false} />
       ) : motion ? (
-        <video className="sv-bg" src={src} autoPlay loop muted playsInline />
+        <video className="sv-bg" style={fit} src={src} autoPlay loop muted playsInline />
       ) : (
-        <video className="sv-bg" src={src + '#t=0.5'} muted preload="metadata" />
+        <video className="sv-bg" style={fit} src={src + '#t=0.5'} muted preload="metadata" />
       )}
       <div className="sv-dim" />
     </>
@@ -167,9 +169,11 @@ function MediaContent({ m, motion, audio, video }: { m: Background; motion: bool
     if (!paused) void v.play().catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restart])
-  if (m.kind === 'image') return <img className="sv-media" src={src} alt="" draggable={false} />
-  if (!motion) return <video className="sv-media" src={src + '#t=0.5'} muted preload="metadata" />
-  return <video ref={ref} className="sv-media" data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
+  // ajuste elegido en el clic derecho de Medios (por defecto, mantener: entera con franjas)
+  const fit = { objectFit: m.fit ?? 'contain' } as const
+  if (m.kind === 'image') return <img className="sv-media" style={fit} src={src} alt="" draggable={false} />
+  if (!motion) return <video className="sv-media" style={fit} src={src + '#t=' + (m.thumbAt ?? 0.5)} muted preload="metadata" />
+  return <video ref={ref} className="sv-media" style={fit} data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
 }
 
 function creditsOf(p: Presentation): string | undefined {

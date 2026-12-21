@@ -52,7 +52,8 @@ export const INVOKE_CHANNELS = [
   'media:add',
   'media:remove',
   'media:setLoop',
-  'media:setLibrary'
+  'media:setLibrary',
+  'media:update'
 ] as const
 
 export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state'] as const
