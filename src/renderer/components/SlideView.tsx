@@ -169,9 +169,11 @@ function SlideText({ slide, style, credits, variant }: { slide: Slide; style: 's
               ))
             : slide.text}
           {slide.abbrev && <span className="sv-abbr">({slide.abbrev})</span>}
+          {/* Biblia: la cita una línea más abajo, a la derecha del todo, del mismo tamaño que la traducción */}
+          {style === 'bible' && slide.footer && <span className="sv-ref">{slide.footer}</span>}
         </div>
       </div>
-      {slide.footer && <div className="sv-footer">{slide.footer}</div>}
+      {style !== 'bible' && slide.footer && <div className="sv-footer">{slide.footer}</div>}
       {credits && !slide.footer && <div className="sv-credits">{credits}</div>}
     </>
   )
