@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FileDown, ListPlus, Search, Star, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settings, Star, X } from 'lucide-react'
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
+import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
 import { completeBook, completeRef, isBookPart, nextStep, typedLength, type LastRef } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
@@ -139,6 +141,14 @@ export function BibleLibrary(): JSX.Element {
     if (r.kind === 'passage') {
       goTo(r.passage.book, r.passage.chapter, r.passage.from, r.passage.to)
       showNow(r.passage)
+      // queda la cita completa con el libro seleccionado: se puede escribir la siguiente directamente
+      const shown = r.passage.reference
+      setQ(shown)
+      requestAnimationFrame(() => {
+        const el = searchRef.current
+        const cut = shown.lastIndexOf(' ')
+        if (el && cut > 0) el.setSelectionRange(0, cut)
+      })
     } else if (r.kind === 'words') setHits({ list: r.hits, total: r.total })
     else {
       setHits(null)
@@ -194,14 +204,52 @@ export function BibleLibrary(): JSX.Element {
       if (!settings?.bible.currentId && r.imported[0]) await updateSettings({ bible: { currentId: r.imported[0].id } })
     })
 
-  const removeBible = (): void => {
-    if (!bible || !confirm(`¿Quitar la traducción ${bible.abbrev} de GOD'S FAM? Podrás volver a importarla desde su archivo .ewb.`)) return
-    void run(async () => {
-      await api('bibles:remove', bible.id)
-      await updateSettings({ bible: { currentId: null } })
-      await loadBibles()
-    }, 'Traducción quitada')
+  // Traducciones: no se borran, solo se ocultan (clic derecho en la pestaña o desde el engranaje).
+  const hidden = settings?.bible.hidden ?? []
+  const setHidden = (id: string, hide: boolean): void => {
+    const next = hide ? [...new Set([...hidden, id])] : hidden.filter((x) => x !== id)
+    const visible = tabs.filter((t) => !next.includes(t.id))
+    if (!visible.length) return notify('Tiene que quedar al menos una traducción a la vista', 'error')
+    void updateSettings({ bible: { hidden: next, ...(hide && id === bibleId ? { currentId: visible[0].id } : {}) } })
   }
+  const hiddenItems = (): MenuItem[] =>
+    tabs.filter((t) => hidden.includes(t.id)).map((t) => ({ label: `Mostrar ${t.abbrev} (${t.name})`, onClick: () => setHidden(t.id, false) }))
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
+  const openGear = (e: React.MouseEvent): void => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    setMenu({
+      x: r.left,
+      y: r.bottom + 2,
+      items: [
+        { label: 'Importar traducciones…', onClick: importBibles },
+        { label: `${showBooks ? '✓ ' : '    '}Mostrar la lista de libros`, onClick: () => void updateSettings({ bible: { showBooks: !showBooks } }) },
+        { label: `${showChapters ? '✓ ' : '    '}Mostrar los capítulos`, onClick: () => void updateSettings({ bible: { showChapters: !showChapters } }) },
+        ...hiddenItems()
+      ]
+    })
+  }
+  const showBooks = settings?.bible.showBooks ?? false
+  const showChapters = settings?.bible.showChapters ?? false
+  const visibleTabs = tabs.filter((t) => !hidden.includes(t.id))
+
+  // El cuadro muestra la cita actual («Génesis 1:1»); al entrar en él queda seleccionado el libro y lo que se escriba la sustituye.
+  const refText = bookInfo && sel ? `${bookInfo.name} ${chapter}:${sel.from}${sel.to !== sel.from ? '-' + sel.to : ''}` : ''
+  useEffect(() => {
+    if (document.activeElement !== searchRef.current && !hits) setQ(refText)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refText])
+  const selectBook = (): void => {
+    const el = searchRef.current
+    if (el && bookInfo && el.value.startsWith(bookInfo.name)) el.setSelectionRange(0, bookInfo.name.length)
+  }
+  const chapterStep = (d: number): void => {
+    const c = chapter + d
+    if (bookInfo && c >= 1 && c <= bookInfo.chapters) return goTo(book, c, 1)
+    const i = books.findIndex((b) => b.number === book) + d
+    const nb = books[i]
+    if (nb) goTo(nb.number, d > 0 ? 1 : nb.chapters, 1)
+  }
+  const layout = useDefaultLayout({ id: `gf-bible-${showBooks ? 1 : 0}${showChapters ? 1 : 0}`, storage: localStorage })
 
   const isFav = useMemo(
     () => !!passage && marks.some((m) => marksTab === 'favorite' && m.book === passage.book && m.chapter === passage.chapter && m.from === passage.from && m.to === passage.to),
@@ -225,7 +273,7 @@ export function BibleLibrary(): JSX.Element {
     <>
       <div className="lib-tools">
         <div className="bible-tabs" role="tablist" aria-label="Traducción">
-          {tabs.map((b) => (
+          {visibleTabs.map((b) => (
             <button
               key={b.id}
               draggable
@@ -243,14 +291,17 @@ export function BibleLibrary(): JSX.Element {
               aria-selected={b.id === bibleId}
               className={'btab' + (b.id === bibleId ? ' on' : '')}
               onClick={() => void updateSettings({ bible: { currentId: b.id } })}
-              title={` · arrástrala para cambiar el orden`}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                setMenu({ x: e.clientX, y: e.clientY, items: [{ label: `Ocultar ${b.abbrev}`, onClick: () => setHidden(b.id, true) }, ...hiddenItems()] })
+              }}
+              title={`${b.name}\nArrástrala para cambiar el orden · Clic derecho: ocultar`}
             >
               {b.abbrev}
             </button>
           ))}
         </div>
-        <button onClick={importBibles} title="Importar más traducciones (.ewb)"><FileDown size={14} /> Importar…</button>
-        <button className="icon danger" onClick={removeBible} title="Quitar esta traducción"><Trash2 size={14} /></button>
+        <button className="icon bible-gear" onClick={openGear} title="Opciones: importar traducciones, mostrar libros y capítulos, traducciones ocultas" aria-label="Opciones de la Biblia"><Settings size={15} /></button>
         <span className="tool-sep" />
         <div className="search">
           <Search size={14} />
@@ -275,8 +326,24 @@ export function BibleLibrary(): JSX.Element {
               }
               setQ(v)
             }}
+            onFocus={() => requestAnimationFrame(selectBook)}
+            onMouseUp={(e) => {
+              // primer clic en el cuadro: el libro queda seleccionado (como al entrar con el teclado)
+              const el = e.currentTarget
+              if (el.dataset.fresh !== '0' && el.value === refText && el.selectionStart === el.selectionEnd) selectBook()
+              el.dataset.fresh = '0'
+            }}
+            onBlur={(e) => {
+              e.currentTarget.dataset.fresh = '1'
+              if (!hits && !q.trim()) setQ(refText)
+            }}
             onKeyDown={(e) => {
               const el = e.currentTarget
+              // con la cita actual a la vista y el libro seleccionado, lo que se escribe empieza una cita nueva
+              if (e.key.length === 1 && !e.ctrlKey && !e.altKey && el.value === refText && el.selectionStart === 0 && (el.selectionEnd ?? 0) > 0) {
+                el.value = ''
+                setQ('')
+              }
               if (e.key === 'Enter') {
                 e.preventDefault()
                 void goRef()
@@ -300,7 +367,7 @@ export function BibleLibrary(): JSX.Element {
             placeholder="Libro capítulo:versículo (p. ej. Juan 3:16) o palabras · Intro proyecta"
             aria-label="Buscar en la Biblia"
           />
-          {(q || hits) && <button className="ghost icon" onClick={() => { setQ(''); setHits(null); setMessage('') }} aria-label="Borrar búsqueda"><X size={13} /></button>}
+          {hits && <button className="ghost icon" onClick={() => { setHits(null); setMessage(''); setQ(refText) }} aria-label="Cerrar la búsqueda"><X size={13} /></button>}
         </div>
         <span className="spacer" />
         <button className="icon" disabled={!passage} onClick={() => passage && remember('favorite', passage)} title="Guardar en favoritos">
@@ -310,21 +377,42 @@ export function BibleLibrary(): JSX.Element {
         <button className="go-live" disabled={!passage} onClick={() => showNow()} title="Proyecta el pasaje elegido ahora mismo">Proyectar ahora</button>
       </div>
 
-      <div className="bible">
-        <div className="bcol books" role="listbox" aria-label="Libros">
-          {books.map((b) => (
-            <div key={b.number} role="option" aria-selected={b.number === book} className={'bi' + (b.number === book ? ' sel' : '') + (b.number === 40 ? ' nt' : '')} onClick={() => goTo(b.number, 1)}>
-              {b.name}
-            </div>
-          ))}
-        </div>
-        <div className="bcol chapters" aria-label="Capítulos">
-          {Array.from({ length: bookInfo?.chapters ?? 0 }, (_, i) => i + 1).map((c) => (
-            <button key={c} className={'ch' + (c === chapter ? ' sel' : '')} onClick={() => goTo(book, c)}>{c}</button>
-          ))}
-        </div>
-        <div className="bcol verses">
+      {menu && <ContextMenu at={menu} items={menu.items} onClose={() => setMenu(null)} />}
+      <Group orientation="horizontal" className="bible" id={`gf-bible-${showBooks ? 1 : 0}${showChapters ? 1 : 0}`} defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
+        {showBooks && (
+          <>
+            <Panel id="books" defaultSize="14" minSize="8" className="bcol books">
+              <div role="listbox" aria-label="Libros">
+                {books.map((b) => (
+                  <div key={b.number} role="option" aria-selected={b.number === book} className={'bi' + (b.number === book ? ' sel' : '') + (b.number === 40 ? ' nt' : '')} onClick={() => goTo(b.number, 1)}>
+                    {b.name}
+                  </div>
+                ))}
+              </div>
+            </Panel>
+            <Separator />
+          </>
+        )}
+        {showChapters && (
+          <>
+            <Panel id="chapters" defaultSize="11" minSize="6" className="bcol chapters">
+              <div className="chgrid" aria-label="Capítulos">
+                {Array.from({ length: bookInfo?.chapters ?? 0 }, (_, i) => i + 1).map((c) => (
+                  <button key={c} className={'ch' + (c === chapter ? ' sel' : '')} onClick={() => goTo(book, c)}>{c}</button>
+                ))}
+              </div>
+            </Panel>
+            <Separator />
+          </>
+        )}
+        <Panel id="verses" minSize="30" className="bcol verses">
           <div className="bhead">
+            {!hits && (
+              <span className="chnav">
+                <button className="ghost icon" onClick={() => chapterStep(-1)} title="Capítulo anterior" aria-label="Capítulo anterior"><ChevronLeft size={14} /></button>
+                <button className="ghost icon" onClick={() => chapterStep(1)} title="Capítulo siguiente" aria-label="Capítulo siguiente"><ChevronRight size={14} /></button>
+              </span>
+            )}
             {hits ? `${hits.total} resultados${hits.total > hits.list.length ? ` (se muestran ${hits.list.length})` : ''}` : `${bookInfo?.name ?? ''} ${chapter}`}
             {passage && !hits && <span className="muted"> · elegido: {passage.reference}</span>}
           </div>
@@ -353,8 +441,9 @@ export function BibleLibrary(): JSX.Element {
               )
             })
           )}
-        </div>
-        <div className="bcol marks">
+        </Panel>
+        <Separator />
+        <Panel id="marks" defaultSize="16" minSize="10" className="bcol marks">
           <div className="seg marks-tabs" role="group">
             <button className={marksTab === 'recent' ? 'on' : ''} onClick={() => setMarksTab('recent')}>Recientes</button>
             <button className={marksTab === 'favorite' ? 'on' : ''} onClick={() => setMarksTab('favorite')}>Favoritos</button>
@@ -366,8 +455,8 @@ export function BibleLibrary(): JSX.Element {
               <button className="ghost icon" title="Quitar" onClick={(e) => { e.stopPropagation(); void api('bibles:removeMark', m.id).then(loadMarks) }}><X size={12} /></button>
             </div>
           ))}
-        </div>
-      </div>
+        </Panel>
+      </Group>
       <div className="bible-foot">{bible?.copyright || `${bible?.name ?? ''}`}</div>
     </>
   )

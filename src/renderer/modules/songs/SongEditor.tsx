@@ -1,3 +1,4 @@
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical } from 'lucide-react'
 import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf } from '@shared/slides'
@@ -49,6 +50,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const { backgrounds: defaults } = useProjection()
   const resolve = useMemo(() => resolverFor(new Map(media.map((m) => [m.id, m]))), [media])
 
+  // texto y vista previa: el reparto se cambia arrastrando la junta y se recuerda
+  const split = useDefaultLayout({ id: 'gf-song-editor', storage: localStorage })
   const pres = useMemo(
     () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)),
     [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale]
@@ -177,8 +180,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
         </div>
 
         {tab === 'lyrics' ? (
-          <div className="se-main">
-            <div className="se-left">
+          <Group orientation="horizontal" className="se-main" id="gf-song-editor" defaultLayout={split.defaultLayout} onLayoutChanged={split.onLayoutChanged}>
+            <Panel id="lyrics" defaultSize="45" minSize="25" className="se-left">
               <div className="se-tools" role="toolbar" aria-label="Secciones" onMouseDown={(e) => (e.target as HTMLElement).closest('button') && e.preventDefault()}>
                 <span className="muted">Insertar:</span>
                 {SECTIONS.map((n) => (
@@ -222,8 +225,9 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                 autoFocus={!!s}
               />
               <div className="se-help muted">Línea en blanco = diapositiva nueva · Las etiquetas como [Coro] no se proyectan.</div>
-            </div>
-            <div className="se-right">
+            </Panel>
+            <Separator />
+            <Panel id="preview" defaultSize="55" minSize="30" className="se-right">
               <div className="se-preview">
                 {total > 0 ? <SlideView presentation={pres} index={shown} backgrounds={defaults} /> : <div className="se-empty">La vista previa aparecerá al escribir la letra</div>}
               </div>
@@ -257,8 +261,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
+            </Panel>
+          </Group>
         ) : (
           <div className="se-data">
             <div className="grid2">

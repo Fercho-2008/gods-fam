@@ -181,6 +181,10 @@ try {
     await page.waitForSelector('.bible-tabs .btab.on')
     // al entrar: Génesis 1:1 marcado
     await page.waitForSelector('.vr.sel:has-text("En el principio")')
+    // el cuadro muestra la cita actual; libros y capítulos ocultos por defecto
+    await page.waitForFunction(() => document.querySelector('.search input.bible-ref')?.value === 'Génesis 1:1')
+    assert.equal(await page.locator('.bcol.books').count(), 0)
+    assert.equal(await page.locator('.bcol.chapters').count(), 0)
     // como en los programas clásicos: «ju» se completa a «Juan», Espacio pasa al capítulo, Espacio pasa al versículo
     await page.click('.search input.bible-ref')
     await page.keyboard.type('ju')
@@ -344,6 +348,18 @@ try {
     await page.dragAndDrop('.bible-tabs .btab >> nth=1', '.bible-tabs .btab >> nth=0')
     await page.waitForFunction((b) => document.querySelector('.bible-tabs .btab')?.textContent?.trim() !== b, before)
     assert.notEqual(await firstTab(), before)
+    // clic derecho → ocultar (no se borra) y el engranaje la vuelve a mostrar
+    await page.click('.bible-tabs .btab:has-text("OTB")', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Ocultar OTB")')
+    await page.waitForFunction(() => ![...document.querySelectorAll('.bible-tabs .btab')].some((b) => b.textContent.includes('OTB')))
+    await page.click('.bible-gear')
+    await page.click('.ctxmenu button:has-text("Mostrar OTB")')
+    await page.waitForSelector('.bible-tabs .btab:has-text("OTB")')
+    // el engranaje activa la columna de capítulos
+    await page.click('.bible-gear')
+    await page.click('.ctxmenu button:has-text("Mostrar los capítulos")')
+    await page.waitForSelector('.bcol.chapters .ch')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'bible-caps.png') })
     await page.click('.lib-tab:has-text("Canciones")')
     await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 3)
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')

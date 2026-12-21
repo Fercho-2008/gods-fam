@@ -134,6 +134,9 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
      abreviatura «(RVR)» al final del texto y la cita («Génesis 1:2») abajo a la derecha. Ofrecer **pocos estilos** a elegir
      (p. ej. «Clásico con contorno», «Limpio», «Con franja») y la letra **siempre lo más grande posible** ocupando toda la pantalla según la cantidad de texto
      (ya existe `fitFontSize`; subir `FONT_LIMITS.bible` y reducir márgenes).
+- ✅ Biblia (21-12-2026): ajustes `bible.hidden/showBooks/showChapters` (ocultar, nunca borrar desde la app), engranaje `.bible-gear`
+  con menú `ContextMenu` (en `modules/media/MediaTile.tsx`), columnas con react-resizable-panels (id `gf-bible-<libros><capítulos>`),
+  editor de canciones con `gf-song-editor`. Petición del usuario: que toda la interfaz que se pueda sea redimensionable.
 - Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos

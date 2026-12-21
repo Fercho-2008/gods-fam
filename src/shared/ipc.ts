@@ -86,7 +86,12 @@ export const SettingsSchema = z.object({
   bible: z.object({
     currentId: id.nullable().default(null),
     /** Orden de las pestañas de traducciones (arrastrándolas). */
-    order: z.array(id).max(200).default([])
+    order: z.array(id).max(200).default([]),
+    /** Traducciones ocultas (clic derecho en la pestaña); nunca se borran. */
+    hidden: z.array(id).max(200).default([]),
+    /** Columnas opcionales de libros y capítulos (desactivadas: más sitio para leer). */
+    showBooks: z.boolean().default(false),
+    showChapters: z.boolean().default(false)
   }).prefault({}),
   /** Editor de canciones: mayúsculas automáticas (palabras referidas a Dios, nombres bíblicos…). */
   songs: z

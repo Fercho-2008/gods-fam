@@ -134,7 +134,7 @@ export interface Settings {
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
   projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
-  bible: { currentId: string | null; order: string[] }
+  bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
 }
