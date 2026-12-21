@@ -105,6 +105,23 @@ try {
     await page.keyboard.press('Control+Shift+z')
     await page.keyboard.press('Control+Shift+z')
     assert.equal(await page.inputValue('.se-lyrics'), full)
+    // las etiquetas también van de color dentro de la letra
+    await page.waitForSelector('.se-backdrop mark.sec-verso:has-text("[Verso 1]")')
+    await page.waitForSelector('.se-backdrop mark.sec-coro')
+    // «Función»: se selecciona un trozo y se etiqueta con un nombre nuevo
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type('\n\nOh oh oh')
+    await page.keyboard.press('Shift+Home')
+    await page.click('.se-func-btn')
+    await page.fill('.se-func input', 'interludio')
+    await page.keyboard.press('Enter')
+    assert.match(await page.inputValue('.se-lyrics'), /Mi corazón entona la canción\n\n\[Interludio\]\nOh oh oh$/)
+    await page.waitForSelector('.se-backdrop mark.sec-otra:has-text("[Interludio]")')
+    await page.waitForFunction(() => document.querySelectorAll('.se-thumbs .thumb').length === 3)
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'editor-funcion.png') })
+    // se quita para no cambiar el resto de la prueba
+    for (let i = 0; i < 8 && (await page.inputValue('.se-lyrics')) !== full; i++) await page.keyboard.press('Control+z')
+    assert.equal(await page.inputValue('.se-lyrics'), full)
     await page.click('.tabs-h button:has-text("Datos")')
     await page.fill('#se-author', 'Tradicional')
     await page.fill('#se-tags', 'adoración, clásico')

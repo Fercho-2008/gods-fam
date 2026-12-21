@@ -1,6 +1,6 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Scissors, SplitSquareVertical } from 'lucide-react'
+import { Scissors, SplitSquareVertical, Tag } from 'lucide-react'
 import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
@@ -139,6 +139,43 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
     apply(head + label + after, (head + label).length)
   }
 
+  // «Función»: pone una etiqueta (de la lista o nueva) al trozo seleccionado; queda como diapositiva propia.
+  const backdrop = useRef<HTMLDivElement>(null)
+  const [func, setFunc] = useState<{ name: string; from: number; to: number } | null>(null)
+  const knownLabels = useMemo(
+    () => [...new Set([...lyrics.matchAll(/^\s*\[([^\]\n]+)\]\s*$/gm)].map((m) => m[1].replace(/\s+\d+$/, '')))],
+    [lyrics]
+  )
+  const openFunc = (): void => {
+    if (func) return setFunc(null)
+    const el = ta.current
+    const from = el?.selectionStart ?? 0
+    const to = el?.selectionEnd ?? 0
+    // sin selección: se etiqueta la diapositiva (bloque) donde está el cursor
+    if (from === to) {
+      const start = Math.max(lyrics.lastIndexOf('\n\n', from - 1) + 2, 0)
+      const endAt = lyrics.indexOf('\n\n', from)
+      return setFunc({ name: '', from: start === 1 ? 0 : start, to: endAt < 0 ? lyrics.length : endAt })
+    }
+    setFunc({ name: '', from, to })
+  }
+  const applyFunc = (): void => {
+    if (!func || !func.name.trim()) return
+    const raw = func.name.trim().replace(/[[\]]/g, '')
+    const name = raw.charAt(0).toUpperCase() + raw.slice(1)
+    const label = nextSectionLabel(lyrics, name)
+    // la selección pierde la etiqueta que ya tuviera delante
+    let start = func.from
+    const prevLine = /\n?\s*\[[^\]\n]+\]\s*\n?$/.exec(lyrics.slice(0, start))
+    if (prevLine) start -= prevLine[0].length
+    const before = lyrics.slice(0, start).replace(/\s+$/, '')
+    const body = lyrics.slice(func.from, func.to).replace(/^\s*\[[^\]\n]+\]\s*\n/, '').trim()
+    const after = lyrics.slice(func.to).replace(/^\s+/, '')
+    const head = (before ? before + '\n\n' : '') + `[${label}]\n`
+    apply(head + body + (after ? '\n\n' + after : ''), (head + body).length)
+    setFunc(null)
+  }
+
   const newSlide = (): void => {
     const el = ta.current
     const pos = el ? el.selectionStart : lyrics.length
@@ -228,6 +265,13 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                 {SECTIONS.map((n) => (
                   <button key={n} onClick={() => insertSection(n)} title={`Marca aquí el comienzo de «${nextSectionLabel(lyrics, n)}»`}>{n}</button>
                 ))}
+                <button
+                  className={'se-func-btn' + (func ? ' on' : '')}
+                  onClick={openFunc}
+                  title="Selecciona un trozo de la letra y pulsa aquí para ponerle una etiqueta (Coro, Puente… o una nueva)"
+                >
+                  <Tag size={14} /> Función
+                </button>
                 <span className="tool-sep" />
                 <button onClick={newSlide} title="Corta la diapositiva donde está el cursor (equivale a dejar una línea en blanco)">
                   <Scissors size={14} /> Nueva diapositiva
@@ -240,8 +284,54 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                   {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'línea' : 'líneas'}</option>)}
                 </select>
               </div>
+              {func && (
+                <div className="se-func">
+                  <span>Etiquetar lo seleccionado como:</span>
+                  <input
+                    autoFocus
+                    list="se-func-names"
+                    value={func.name}
+                    placeholder="Coro, Verso, Final, Interludio…"
+                    onChange={(e) => setFunc({ ...func, name: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        applyFunc()
+                      } else if (e.key === 'Escape') {
+                        e.stopPropagation()
+                        setFunc(null)
+                        ta.current?.focus()
+                      }
+                    }}
+                    aria-label="Nombre de la etiqueta"
+                  />
+                  <datalist id="se-func-names">
+                    {[...new Set([...SECTIONS, ...knownLabels])].map((n) => <option key={n} value={n} />)}
+                  </datalist>
+                  <button className="primary" onClick={applyFunc} disabled={!func.name.trim()}>Etiquetar</button>
+                  <button onClick={() => { setFunc(null); ta.current?.focus() }}>Cancelar</button>
+                </div>
+              )}
+              <div className="se-lyrics-wrap">
+              {/* fondo con las etiquetas [Verso 1], [Coro]… coloreadas, exactamente debajo del texto */}
+              <div className="se-backdrop" ref={backdrop} aria-hidden>
+                {lyrics.split('\n').map((line, i) => {
+                  const m = /^(\s*)(\[[^\]\n]+\])(\s*)$/.exec(line)
+                  const k = m ? sectionKind(m[2].slice(1, -1)) : null
+                  return (
+                    <span key={i}>
+                      {m ? <>{m[1]}<mark className={'sec-' + k}>{m[2]}</mark>{m[3]}</> : line}
+                      {'\n'}
+                    </span>
+                  )
+                })}
+                {' '}
+              </div>
               <textarea
                 ref={ta}
+                onScroll={(e) => {
+                  if (backdrop.current) backdrop.current.scrollTop = e.currentTarget.scrollTop
+                }}
                 className="se-lyrics"
                 aria-label="Letra"
                 value={lyrics}
@@ -267,6 +357,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                 placeholder={'Escribe o pega la letra.\n\nUna línea en blanco crea una diapositiva nueva.\nUsa los botones de arriba para marcar Verso, Coro, Puente…'}
                 autoFocus={!!s}
               />
+              </div>
               <div className="se-help muted">Línea en blanco = diapositiva nueva · Las etiquetas como [Coro] no se proyectan.</div>
             </Panel>
             <Separator />
@@ -299,7 +390,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
               <div className="thumbs prep se-thumbs" role="listbox" aria-label="Diapositivas de la canción">
                 {pres.slides.map((sl, i) => (
                   <button key={i} role="option" aria-selected={i === shown} className={`thumb${i === shown ? ' cur' : ''}`} onClick={() => setCur(i)}>
-                    <SlideView presentation={pres} index={i} backgrounds={defaults} />
+                    <SlideView presentation={pres} index={i} backgrounds={defaults} thumb />
                     <span className={'cap' + (sectionKind(sl.label) ? ' sec-' + sectionKind(sl.label) : '')}><b>{i + 1}</b>{sl.label && <span>{sl.label}</span>}{bgs.slides[String(i)] && <span className="own-bg" title="Tiene fondo propio">fondo propio</span>}</span>
                   </button>
                 ))}

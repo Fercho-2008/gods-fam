@@ -15,6 +15,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **Formato propio de Biblias (.gfb)**, cifrado: solo GOD'S FAM puede abrirlo. Las Biblias que se dejan en `%APPDATA%\GodsFam\bibles` se instalan solas al abrir el programa. Conversor: `npm run biblias:convertir`.
 - **Botón Fondo** en la barra: desplegable con miniaturas de imágenes y vídeos de la biblioteca de medios; el fondo elegido se guarda. Los vídeos se reproducen en bucle en la proyección.
 - **Biblioteca de medios** (pestañas Imágenes, Vídeos y Fondos): los archivos se enlazan desde su carpeta, no se copian. Se muestran con una dirección segura que solo da acceso a los archivos añadidos.
+- Miniaturas de diapositivas **más pequeñas** (caben más) con la letra a todo lo que da la miniatura.
+- Barra: **Ajustes a la izquierda**; «Nuevo» pasa a llamarse «Nuevo servicio» y «Canción» «Nueva canción».
+- Editor: las etiquetas **[Verso 1]**, **[Coro]**… van **de color dentro de la letra**; botón **«Función»** que etiqueta lo seleccionado (o la diapositiva del cursor) con un nombre de la lista o uno nuevo.
 - Diapositivas con **color por sección** (verso azul, coro morado, pre-coro naranja, puente verde, intro/final gris) en Preparado, En directo y el editor.
 - Editor de canciones: **Ctrl+Z deshace y Ctrl+Mayús+Z (o Ctrl+Y) rehace**, incluidos los botones de secciones, dividir y las mayúsculas automáticas.
 - Biblia: el cuadro muestra la cita actual («Génesis 1:1») con el libro seleccionado para escribir encima; **clic derecho en una pestaña → Ocultar** (las traducciones ya no se borran desde la app); **engranaje** con Importar, mostrar libros, mostrar capítulos y traducciones ocultas; libros y capítulos ocultos por defecto (flechas ‹ › para cambiar de capítulo); columnas redimensionables.

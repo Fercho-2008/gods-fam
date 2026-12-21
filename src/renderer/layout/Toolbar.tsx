@@ -17,13 +17,18 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
   return (
     <div className="toolbar" role="toolbar" aria-label="Herramientas">
       <div className="tb-side">
-      <button className="tb-btn" onClick={cmd.newService} title="Nuevo servicio (Ctrl+N)">
-        <FilePlus2 {...ic} />
-        Nuevo
+      <button className="tb-btn" onClick={() => cmd.settings('general')} title="Configuración (Ctrl+,)">
+        <Settings {...ic} />
+        Ajustes
       </button>
-      <button className="tb-btn" onClick={cmd.newSong} title="Nueva canción (Ctrl+Shift+N)">
+      <span className="sep" />
+      <button className="tb-btn" onClick={cmd.newService} title="Empieza un servicio nuevo (orden del culto) para hoy; el anterior queda guardado (Ctrl+N)">
+        <FilePlus2 {...ic} />
+        Nuevo servicio
+      </button>
+      <button className="tb-btn" onClick={cmd.newSong} title="Crear una canción nueva (Ctrl+Shift+N)">
         <Music {...ic} />
-        Canción
+        Nueva canción
       </button>
       <button className="tb-btn" onClick={cmd.backupNow} title="Todo se guarda automáticamente. Este botón crea además una copia de seguridad (Ctrl+Shift+B)">
         <Save {...ic} />
@@ -66,10 +71,6 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
       <button className={status.open ? 'tb-btn active' : 'tb-btn'} onClick={cmd.toggleOutput} title={status.open ? 'Apagar la proyección (F5)' : 'Encender la proyección en la otra pantalla (F5)'}>
         {status.open ? <MonitorX {...ic} /> : <MonitorPlay {...ic} />}
         {status.open ? 'Apagar' : 'Proyectar'}
-      </button>
-      <button className="tb-btn" onClick={() => cmd.settings('general')} title="Configuración (Ctrl+,)">
-        <Settings {...ic} />
-        Ajustes
       </button>
       </div>
     </div>

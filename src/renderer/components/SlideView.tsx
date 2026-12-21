@@ -19,6 +19,8 @@ interface Props {
   /** Ocupa todo su contenedor adaptándose a su proporción (ventana de proyección). Si no, 16:9. */
   fill?: boolean
   className?: string
+  /** Miniatura: la letra ocupa todo lo posible (sin el tope de tamaño de la proyección) para leerla aunque sea pequeña. */
+  thumb?: boolean
   /** Fondos por defecto (canciones y Biblia) de la biblioteca de medios. */
   backgrounds?: DefaultBackgrounds
   /** Reproduce el vídeo de fondo (solo en la proyección y en los monitores grandes; las miniaturas muestran un fotograma). */
@@ -27,7 +29,7 @@ interface Props {
   transition?: number
 }
 
-export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0 }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0, thumb }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -60,12 +62,12 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
     mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
     : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
-        <SlideText slide={slide} style={style} look={presentation?.look} credits={index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
+        <SlideText slide={slide} style={style} look={thumb ? { ...(presentation?.look ?? { variant: 'sombra', refScale: 0.82 }), max: 300 } : presentation?.look} credits={!thumb && index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
       </div>
     ) : null
 
   return (
-    <div ref={outer} className={`sv${fill ? ' fill' : ''}${className ? ' ' + className : ''}`}>
+    <div ref={outer} className={`sv${fill ? ' fill' : ''}${thumb ? ' sv-mini' : ''}${className ? ' ' + className : ''}`}>
       {scale > 0 && (
         <div
           className={`sv-stage ${style} mode-${mode} bv-${presentation?.look?.variant ?? 'sombra'}`}

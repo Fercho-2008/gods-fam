@@ -151,7 +151,7 @@ function Thumbs({ p, current, kind, onPick, onActivate }: {
           onDoubleClick={() => onActivate(i)}
           title={kind === 'prep' ? 'Clic: elegir · Doble clic: enviar a directo' : 'Clic: proyectar esta diapositiva'}
         >
-          <SlideView presentation={p} index={i} backgrounds={bgs} />
+          <SlideView presentation={p} index={i} backgrounds={bgs} thumb />
           <span className={'cap' + (sectionKind(s.label) ? ' sec-' + sectionKind(s.label) : '')}>
             <b>{i + 1}</b>
             {s.label && <span>{s.label}</span>}

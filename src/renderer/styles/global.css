@@ -451,3 +451,26 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .thumbs .thumb .cap.sec-intro, .thumbs .thumb .cap.sec-final { background: #56606e; color: #fff; }
 .thumbs .thumb .cap.sec-otra { background: #3d6f7a; color: #fff; }
 .thumbs .thumb.cur .cap[class*='sec-'] b { background: rgba(0, 0, 0, 0.35); padding: 0 4px; }
+
+/* Miniaturas más pequeñas (caben más) con la letra a todo lo que da la miniatura, para leerla. */
+.thumbs { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px; padding: 4px; }
+.thumbs .thumb .cap { height: 17px; font-size: 10.5px; padding: 0 4px; gap: 4px; }
+.sv.sv-mini .sv-area { inset: 36px 40px !important; }
+.sv.sv-mini .sv-text { line-height: 1.08; }
+.sv.sv-mini .bible .sv-ref, .sv.sv-mini .sv-ref { margin-top: 0.15em; }
+
+/* Letra con las etiquetas coloreadas: un fondo idéntico al texto, debajo de un cuadro de texto transparente. */
+.se-lyrics-wrap { position: relative; flex: 1; min-height: 0; display: flex; background: var(--bg-deep); }
+.se-lyrics-wrap .se-lyrics { position: relative; z-index: 1; flex: 1; background: transparent; scrollbar-gutter: stable; }
+.se-backdrop { position: absolute; inset: 0; overflow: hidden; scrollbar-gutter: stable; border: 1px solid transparent; padding: 8px 10px; font-family: var(--slide-font); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; }
+.se-backdrop mark { color: transparent; border-radius: 2px; box-shadow: 0 0 0 2px var(--mk); background: var(--mk); }
+.se-backdrop mark.sec-verso { --mk: #2c63c4; }
+.se-backdrop mark.sec-coro { --mk: #8e2c5c; }
+.se-backdrop mark.sec-precoro { --mk: #b4651c; }
+.se-backdrop mark.sec-puente { --mk: #2f8a55; }
+.se-backdrop mark.sec-intro, .se-backdrop mark.sec-final { --mk: #56606e; }
+.se-backdrop mark.sec-otra { --mk: #3d6f7a; }
+/* barra de «Función» */
+.se-func { display: flex; align-items: center; gap: 6px; padding: 5px 6px; background: #2d3440; border: 1px solid var(--prep); border-top: 0; font-size: 12px; }
+.se-func input { flex: 1; min-width: 120px; height: 24px; }
+.se-func-btn.on { background: var(--sel); color: #fff; }
