@@ -27,19 +27,20 @@
 | Instalador Windows (NSIS x64) | 🟡 | En Linux el paso final falla porque Wine se cae en el servidor (`Segmentation fault`) y produce un .exe incompleto de 317 KB, **no válido**. Se generará en Windows real con GitHub Actions (`.github/workflows/windows.yml`), que también ejecuta todas las pruebas en Windows |
 | Fuente de interfaz Arial / proyección Tahoma por defecto | 🟡 | Arial aplicada; Tahoma guardada como ajuste, se usará al proyectar (Fase 2) |
 
-## Siguiente: Fase 2 — Proyección
-- [ ] Ventana de proyección en el monitor elegido (pantalla completa, recuperación si se desconecta)
-- [ ] Generar diapositivas desde la letra (estrofas, coros, orden, repeticiones)
-- [ ] Editor completo de canciones y de diapositivas
-- [ ] Preparado → En directo, siguiente/anterior, negro, blanco, logo, atajos
-- [ ] Biblia offline: formato de paquete, importador, búsqueda por referencia y palabras
+## Fase 1 — Núcleo funcional (en curso)
+- [x] ✅ Ventana de proyección (2.ª ventana con el texto, probada en e2e) · 🔌 sin probar con dos monitores reales
+- [x] ✅ Diapositivas desde la letra (línea en blanco, etiquetas [Coro]/[Verso N]) con ajuste automático de letra (SlideView)
+- [x] ✅ Editor de canciones por diapositivas (secciones, cortar, dividir cada N líneas, vista previa, Ctrl+S)
+- [x] ✅ Preparado → En directo, siguiente/anterior, negro, blanco, logo, limpiar, F5 y atajos
+- [x] ✅ Biblia: importar .ewb, ir a referencia, buscar palabras, rangos (Mayús+clic), recientes/favoritos, estilo fijo · ❔ probada con Biblia sintética; con las 8 reales solo la importación (unitarias)
+- [ ] Orden de estrofas y repeticiones dentro de la canción
 - [ ] Plantillas de texto (Tahoma por defecto) y fondos básicos
 - [ ] Carpetas y categorías; importar canciones (TXT, OpenLyrics…)
 - [ ] Deshacer
 
 Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de protección de datos detectados (Fase 1):
-- [ ] R1 La copia previa a una migración se borra sola tras 10 arranques (`prune()` solo protege las manuales)
-- [ ] R2 Verificar la copia (integrity_check + versión) antes de migrar
+- [x] ✅ R1 Las copias previas a una migración ya no se borran solas (prueba unitaria)
+- [x] ✅ R2 Cada copia se verifica (quick_check en solo lectura); si sale dañada se descarta y se avisa
 - [ ] R3 Tabla `schema_history`
 - [ ] R4 Restaurar copia desde la app
 - [ ] R5 Mensaje claro si la base de datos es de una versión más nueva

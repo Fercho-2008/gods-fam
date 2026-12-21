@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { writeFakeEwb } from '../helpers/fakeEwb.ts'
 
 const root = new URL('../../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')
 const dataDir = mkdtempSync(join(tmpdir(), 'godsfam-e2e-'))
@@ -78,18 +79,31 @@ try {
     assert.match(r, /^bloqueado/)
   })
 
-  await step('crear canción desde la interfaz', async () => {
+  await step('crear canción con el editor por diapositivas', async () => {
     await page.click('button:has-text("Nueva canción")')
-    await page.fill('.dialog input >> nth=0', 'Cuán Grande Es Él')
-    await page.fill('.dialog input >> nth=1', 'Tradicional')
-    await page.fill('.dialog input >> nth=4', 'adoración, clásico')
-    await page.fill('.dialog textarea >> nth=0', '[Verso 1]\nSeñor mi Dios\nal contemplar los cielos\n\n[Coro]\nMi corazón entona la canción')
-    await page.fill('.dialog textarea >> nth=1', 'Tono: Si bemol')
-    await page.click('.dialog button:has-text("Guardar")')
+    await page.fill('#se-title', 'Cuán Grande Es Él')
+    await page.click('.se-tools button:has-text("Verso")')
+    await page.keyboard.type('Señor mi Dios\nal contemplar los cielos')
+    await page.click('.se-tools button:has-text("Coro")')
+    await page.keyboard.type('Mi corazón entona la canción')
+    await page.waitForFunction(() => document.querySelectorAll('.se-thumbs .thumb').length === 2)
+    assert.match(await page.inputValue('.se-lyrics'), /^\[Verso 1\]\nSeñor mi Dios\nal contemplar los cielos\n\n\[Coro\]\nMi corazón/)
+    await page.click('.tabs-h button:has-text("Datos")')
+    await page.fill('#se-author', 'Tradicional')
+    await page.fill('#se-tags', 'adoración, clásico')
+    await page.fill('#se-notes', 'Tono: Si bemol')
+    await page.keyboard.press('Control+S')
     await page.waitForSelector('table.grid td:has-text("Cuán Grande Es Él")')
-    await page.waitForSelector('.lyrics-preview:has-text("Notas privadas")')
+    // al guardar queda elegida y sus diapositivas aparecen en Preparado
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
+    if (shotDir) {
+      await page.click('table.grid td:has-text("Cuán Grande Es Él")')
+      await page.click('.lib-tools button:has-text("Editar")')
+      await page.waitForSelector('.se-thumbs .thumb')
+      await page.screenshot({ path: join(shotDir, 'editor.png') })
+      await page.click('.dialog button:has-text("Cancelar")')
+    }
   })
-
   await step('búsqueda sin acentos', async () => {
     await page.click('button:has-text("Nueva canción")')
     await page.fill('.dialog input >> nth=0', 'Otra canción')
@@ -117,6 +131,59 @@ try {
   await step('reordenar el servicio arrastrando', async () => {
     await page.dragAndDrop('.svc-item >> nth=1', '.svc-item >> nth=0')
     await page.waitForFunction(() => document.querySelector('.svc-item .nm div')?.textContent === 'Otra canción')
+  })
+
+  await step('proyectar: Preparado → En directo → segunda ventana, teclas de directo', async () => {
+    await page.click('table.grid td:has-text("Cuán Grande Es Él")')
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
+    await page.click('.monitor-wrap')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.live .thumb').length === 2)
+    const winP = app.waitForEvent('window')
+    await page.keyboard.press('F5')
+    const out = await winP
+    await out.waitForSelector('.sv-text')
+    assert.match(await out.textContent('.sv-text'), /Señor mi Dios/)
+    await page.waitForSelector('.live-state.on')
+    await page.keyboard.press('ArrowRight')
+    await out.waitForFunction(() => document.querySelector('.sv-text')?.textContent?.includes('Mi corazón'))
+    await page.keyboard.press('B')
+    await out.waitForSelector('.sv-stage.mode-black')
+    assert.equal(await out.locator('.sv-text').count(), 0)
+    await page.keyboard.press('B')
+    await out.waitForSelector('.sv-text')
+    if (shotDir) {
+      await page.screenshot({ path: join(shotDir, 'live.png') })
+      await out.screenshot({ path: join(shotDir, 'output.png') })
+    }
+    await page.keyboard.press('F5')
+    await page.waitForSelector('.live-state:not(.on)')
+  })
+
+  await step('Biblia: importar .ewb, ir a Juan 3:16, añadir al servicio y proyectar', async () => {
+    const ewb = join(dataDir, 'prueba.ewb')
+    const chap3 = Array.from({ length: 17 }, (_, i) => `Texto de prueba del versiculo ${i + 1}.`)
+    writeFakeEwb(ewb, 'Biblia de Prueba', 'BPR', [
+      { number: 1, name: 'Génesis', abbrev: 'Gn', alt: 'Gen', chapters: [['En el principio de prueba.']] },
+      { number: 43, name: 'Juan', abbrev: 'Jn', alt: 'Jua', chapters: [['a'], ['b'], chap3] }
+    ])
+    await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, ewb)
+    await page.click('.lib-tab:has-text("Biblia")')
+    await page.click('button:has-text("Importar Biblias")')
+    await page.waitForSelector('.bible-pick')
+    await page.fill('.search input', 'Juan 3:16')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.vr.sel:has-text("versiculo 16")')
+    await page.waitForFunction(() => document.querySelector('.panel-head.prep .sub')?.textContent?.includes('Juan 3:16'))
+    await page.click('.vr:has-text("versiculo 17")', { modifiers: ['Shift'] })
+    await page.waitForFunction(() => document.querySelector('.panel-head.prep .sub')?.textContent?.includes('Juan 3:16-17'))
+    await page.click('.lib-tools button:has-text("Añadir al servicio")')
+    await page.waitForSelector('.svc-item:has-text("Juan 3:16-17")')
+    await page.click('button:has-text("Proyectar ahora")')
+    await page.waitForFunction(() => document.querySelector('.panel-head.live .sub')?.textContent?.includes('Juan 3:16-17'))
+    await page.waitForSelector('.monitor.live .sv-footer:has-text("BPR")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'bible.png') })
+    await page.click('.lib-tab:has-text("Canciones")')
   })
 
   await step('configuración: pantallas detectadas y elección guardada', async () => {
@@ -155,8 +222,11 @@ try {
 
   await step('tras reiniciar, todo sigue guardado', async () => {
     ;({ app, page } = await launch())
-    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 2)
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 3)
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
+    // el pasaje bíblico del servicio se vuelve a cargar en Preparado
+    await page.click('.svc-item:has-text("Juan 3:16-17")')
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
     await page.waitForSelector('table.grid td:has-text("Cuán Grande Es Él")')
     assert.doesNotMatch(await page.textContent('.statusbar'), /sin asignar/)
     await app.close()

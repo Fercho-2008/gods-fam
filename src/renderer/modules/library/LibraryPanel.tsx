@@ -2,6 +2,7 @@ import { ComingSoon } from '../../components/ComingSoon'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { useApp } from '../../state/AppState'
 import { SongsLibrary } from '../songs/SongsLibrary'
+import { BibleLibrary } from '../bible/BibleLibrary'
 
 interface TabDef {
   id: string
@@ -12,7 +13,7 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { id: 'songs', label: 'Canciones' },
-  { id: 'bible', label: 'Biblia', phase: 'Fase 2', text: 'Traducciones importables y offline, búsqueda por referencia y por palabras, rangos, favoritos y recientes.' },
+  { id: 'bible', label: 'Biblia' },
   { id: 'presentations', label: 'Presentaciones', phase: 'Fase 3', text: 'PDF e imágenes; PowerPoint mediante exportación a PDF o imágenes.' },
   { id: 'images', label: 'Imágenes', phase: 'Fase 3', text: 'JPG, PNG, GIF y WebP. Los archivos se enlazan, no se copian dentro de la base de datos.' },
   { id: 'videos', label: 'Vídeos', phase: 'Fase 3', text: 'MP4, MOV, MKV y AVI según los códecs disponibles, con reproducción en la pantalla de proyección.' },
@@ -38,6 +39,8 @@ export function LibraryPanel(): JSX.Element {
           <ErrorBoundary name={tab.label} key={tab.id}>
             {tab.id === 'songs' ? (
               <SongsLibrary />
+            ) : tab.id === 'bible' ? (
+              <BibleLibrary />
             ) : (
               <ComingSoon title={tab.label} phase={tab.phase!}>
                 {tab.text}

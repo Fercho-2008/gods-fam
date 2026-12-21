@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import type { BackupInfo } from '@shared/types'
 import type { Db } from './db'
 
@@ -21,9 +22,37 @@ export function createBackup(db: Db, dir: string, reason: string, keep = 10): Ba
   const file = `godsfam-${stamp(new Date(t))}-${safe}.db`
   const path = join(dir, file)
   db.exec(`VACUUM INTO '${path.replace(/'/g, "''")}'`)
+  // R2: una copia que no se puede abrir no sirve; se comprueba antes de darla por buena.
+  const check = verifyBackup(path)
+  if (!check.ok) {
+    try {
+      unlinkSync(path)
+    } catch {
+      /* se deja para revisión */
+    }
+    throw new Error(`La copia de seguridad salió dañada (${check.detail}). No se ha guardado.`)
+  }
   prune(dir, keep)
   return toInfo(dir, file)!
 }
+
+/** Abre la copia en solo lectura y comprueba su integridad. */
+export function verifyBackup(path: string): { ok: boolean; detail: string } {
+  let db: DatabaseSync | null = null
+  try {
+    db = new DatabaseSync(path, { readOnly: true })
+    const rows = db.prepare('PRAGMA quick_check').all() as { quick_check: string }[]
+    const detail = rows.map((r) => r.quick_check).join('; ')
+    return { ok: detail === 'ok', detail }
+  } catch (e) {
+    return { ok: false, detail: e instanceof Error ? e.message : String(e) }
+  } finally {
+    db?.close()
+  }
+}
+
+/** Copias que nunca se borran solas: las manuales y las previas a una actualización de la base de datos (R1). */
+export const isProtected = (reason: string): boolean => reason.startsWith('manual') || reason.startsWith('pre-migracion')
 
 function toInfo(dir: string, file: string): BackupInfo | null {
   const m = RE.exec(file)
@@ -49,9 +78,9 @@ export function listBackups(dir: string): BackupInfo[] {
     .sort((a, b) => b.file.localeCompare(a.file))
 }
 
-/** Borra las copias más antiguas, pero nunca las manuales. */
+/** Borra las copias automáticas más antiguas; nunca las protegidas (manuales y previas a migrar). */
 export function prune(dir: string, keep: number): void {
-  const auto = listBackups(dir).filter((b) => !b.reason.startsWith('manual'))
+  const auto = listBackups(dir).filter((b) => !isProtected(b.reason))
   for (const b of auto.slice(keep)) {
     try {
       unlinkSync(b.path)

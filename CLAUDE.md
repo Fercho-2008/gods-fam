@@ -61,8 +61,8 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
-**Versión 0.1.0 — Fase 1 terminada salvo instalador; Fase 2 en curso (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 33 pruebas unitarias · ✅ 13 pruebas e2e sobre Electron real.
+**Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
+- ✅ 38 pruebas unitarias · ✅ 15 pruebas e2e sobre Electron real.
 - ✅ Interfaz principal (menús, barra de herramientas, Servicio/Preparado/En directo/Biblioteca, barra de estado),
   canciones (CRUD, búsqueda, favoritas, notas privadas), servicios (añadir, arrastrar, duplicar, quitar, abrir anteriores),
   configuración (pantallas, copias, fuentes Tahoma), copias de seguridad, modo offline.
@@ -82,61 +82,28 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   `http.sslBackend=schannel` en la config global. Allí `npm run typecheck` y `npm test` pasan (33 ✅, 1 saltada sin `GF_EWB_DIR`).
 
 ## Siguiente
-1. Fase 1 (núcleo funcional): seguir el PUNTO DE CONTINUACIÓN de abajo (SlideView con autoajuste, Preparado/Directo,
-   pestaña Biblia, editor de canciones por diapositivas, proyección en otra pantalla), aplicando lo de ARCHITECTURE.md §8.1.
-2. También en Fase 1: arreglar las copias de seguridad (R1–R5 de `docs/VERSIONES-Y-ACTUALIZACIONES.md`; **R1: la copia
-   previa a migrar se borra sola tras 10 arranques**), restaurar copia desde la app, instalador probado en Windows real.
+1. Probar en la iglesia con dos pantallas reales (🔌) y con las 8 Biblias reales en la interfaz; recoger opiniones del usuario.
+2. Resto de Fase 1: R3–R5 de copias (`schema_history`, restaurar desde la app, aviso de BD más nueva), orden de estrofas/repeticiones,
+   fondos y plantillas básicas, instalador probado en Windows real.
 3. Pendiente de decisión del usuario: repositorio público/privado (afecta a las actualizaciones) y firma de código.
+4. Confirmar con el usuario qué significa «un estilo en específico» para las Biblias (interpretación actual: .ewb importado + estilo visual fijo).
 
-
-## ▶ PUNTO DE CONTINUACIÓN (leer primero) — trabajo en curso: Biblias + diapositivas + proyección
-Pedido del usuario (mensaje literal): «vamos con las biblias. al igual que easy worship quiero que las biblias en este programa
-solo funcionen con un estilo en especifico. te paso las biblias que quiero. Además no puedo crear bien las canciones y dividirlas
-por diapositivas. y arregla para que se pueda proyectar en otra pantalla». Adjuntó captura del Song Editor de EasyWorship
-(izquierda: letra/diapositivas con etiquetas VERSO 1, CORO; centro: vista previa 16:9 grande; derecha: diseño/tema/fondo).
-
-### Ya hecho y probado (33 unitarias ✅, 13 e2e ✅, build ✅)
-- **Biblias, base de datos**: lector `.ewb` (`src/database/bible/ewb.ts`), migración v2, `BiblesRepo`, referencias en español
-  (`src/database/bible/reference.ts`). Pruebas con .ewb sintético (`tests/helpers/fakeEwb.ts`). Las 8 reales importan bien
-  (`GF_EWB_DIR=<carpeta con .ewb> npm test`). Importar 8 tarda ~7 s (bloquea el proceso principal: aceptable por ahora).
-- **Canales IPC** (`channels.ts`, `ipc.ts`, `register.ts`): `bibles:list|import(diálogo multi .ewb)|remove|books|chapter|passage|search|marks|addMark|removeMark`
-  y `output:open|close|status|update|get`; eventos `output:status`, `output:state`. Ajustes nuevos: `projection.bibleVersesPerSlide` (1),
-  `bible.currentId`. Esquema zod `OutputStateSchema`.
-- **Ventana de proyección** (`src/main/windows/outputWindow.ts`, `OutputManager`): pantalla completa sin bordes en el monitor de Ajustes
-  (o el primero distinto al de control); si solo hay una pantalla, se abre EN VENTANA 960x540. Guarda el último estado; si se
-  desconecta el monitor se reabre en otro. Conectada en `src/main/index.ts`. ❔ Sin probar aún con 2 pantallas reales.
-- **Motor de diapositivas** `src/shared/slides.ts` (+ `tests/unit/slides.test.ts`): línea en blanco = nueva diapositiva;
-  etiquetas `[Coro]` o «Coro», «Verso 2» solas en su línea; `splitEvery(letra, n)`; `nextSectionLabel`; `songPresentation`;
-  `biblePresentation` (estilo fijo: N versículos por diapositiva, `parts` con número, pie «Juan 3:16 · RVR60»). Tipos `Slide`,
-  `Presentation`, `OutputState`, `OutputStatus` en `types.ts`.
-- **Almacén de proyección** `src/renderer/state/projection.ts` (preview/live/mode/status, `goLive`, `next/prev`, `toggleMode`,
-  `toggleOutput`, `initProjection()`): ESCRITO PERO AÚN NO USADO por ninguna pantalla.
-- `src/renderer/output.html` + `output.tsx`: página de proyección **PROVISIONAL** (texto básico). Añadida al build en `electron.vite.config.ts`.
-
-### Siguiente (en este orden)
-1. `components/SlideView.tsx`: lienzo virtual 1920x1080 escalado (ResizeObserver), ajuste automático del tamaño de letra
-   (búsqueda binaria hasta que quepa), estilo canción (Tahoma blanco centrado con sombra, fondo degradado oscuro, créditos en la 1.ª)
-   y **estilo fijo Biblia** (números de versículo en superíndice, pie con referencia + traducción), modos negro/blanco/logo/limpiar.
-   Usarlo en `output.tsx` (sustituir lo provisional), miniaturas, editor.
-2. Reescribir `modules/projection/OutputPanels.tsx`: Preparado (monitor + miniaturas, clic = elegir, doble clic/Enter = a directo;
-   cargar el elemento seleccionado del servicio: canción → `songs:get` + `songPresentation`; biblia → `bibles:passage` con data
-   `{bibleId, book, chapter, from, to}`) y En directo (monitor, miniaturas con la actual marcada, anterior/siguiente, Negro, Blanco,
-   Logo, Limpiar, estado «Proyectando en …»). Llamar `initProjection()` en AppProvider. Activar botones de `layout/Toolbar.tsx`.
-   Teclas: →/↓/Espacio/AvPág siguiente; ←/↑/RePág anterior; Enter a directo; B negro; W blanco; L logo; C limpiar; F5 proyectar on/off
-   (añadir a `useShortcuts` en `App.tsx` y a la ayuda de atajos `HelpDialogs.tsx`).
-3. Pestaña **Biblia** (`modules/bible/BibleLibrary.tsx`, conectar en `LibraryPanel.tsx` y quitar «pronto»): selector de traducción,
-   «Importar…», caja «Buscar o ir a (Juan 3:16 o palabras)», libros / capítulos / versículos (clic, Mayús+clic = rango),
-   resultados de búsqueda, recientes y favoritos, copyright abajo; seleccionar → Preparado; botones «Añadir al servicio» (kind 'bible')
-   y «Directo». Estado vacío claro si no hay Biblias.
-4. **Editor de canciones por diapositivas** (sustituir `modules/songs/SongDialog.tsx`), como el Song Editor de EW: pestañas
-   «Letra y diapositivas» / «Datos»; botones para insertar Verso (numerado), Coro, Pre-coro, Puente, Intro, Final, «Nueva diapositiva»
-   y «Dividir cada N líneas»; lista de diapositivas resultante con etiquetas; vista previa grande con SlideView; Ctrl+S guarda.
-   Al seleccionar una canción en la biblioteca, mostrarla en Preparado.
-5. Pruebas e2e nuevas (importar Biblia sustituyendo `dialog.showOpenDialog` con `electronApp.evaluate` y un .ewb sintético;
-   proyectar: comprobar que aparece la 2.ª ventana con el texto; probar 2 monitores simulados con Xvfb/xrandr si se puede).
-6. Docs (README, ARCHITECTURE, TODO, CHANGELOG 0.2.0), commit + push, ZIP portable, informe de fase al usuario.
-7. Confirmar con el usuario qué significa «un estilo en específico» (interpretación actual: .ewb importado + estilo visual fijo de Biblia).
-
+## ▶ PUNTO DE CONTINUACIÓN (leer primero)
+Pedido original: «vamos con las biblias… solo funcionen con un estilo en especifico… no puedo crear bien las canciones y dividirlas
+por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **Hecho el 21-12-2026** (38 unitarias ✅, 15 e2e ✅, build ✅):
+- Copias: R1 (las `pre-migracion-*` nunca se borran, `isProtected`) y R2 (`verifyBackup`: quick_check en solo lectura) en `src/database/backup.ts`.
+- `src/shared/autofit.ts` (`fitFontSize`, búsqueda binaria; `STAGE` 1920 px; `FONT_LIMITS`) + `components/SlideView.tsx` (+ `slideview.css`):
+  lienzo escalado con ResizeObserver, estilos fijos canción/Biblia, modos negro/blanco/logo/limpiar, `fill` para la ventana de proyección.
+- `output.tsx` usa SlideView. `state/loaders.ts` convierte canción / pasaje / elemento del servicio en `Presentation`.
+- `OutputPanels.tsx`: Preparado y En directo con miniaturas; `Toolbar.tsx` con Logo/Negro/Blanco/Limpiar/Proyectar activos; atajos en `App.tsx`
+  (→ ↓ Espacio AvPág, ← ↑ RePág, Intro, B, W, L, C, F5) y en la ayuda. `initProjection()` en `Shell`.
+- `modules/bible/BibleLibrary.tsx`: traducción, importar/quitar, ir a referencia o buscar (Intro), libros/capítulos/versículos, Mayús+clic rango,
+  doble clic proyecta, recientes/favoritos, «Añadir al servicio» (kind 'bible', data `{bibleId, book, chapter, from, to}`), «Proyectar ahora».
+- `modules/songs/SongEditor.tsx` sustituye a SongDialog (borrado). Biblioteca de canciones sin panel de detalle: clic = Preparado.
+- e2e nuevas: editor, proyección (2.ª ventana, flechas, negro), Biblia sintética (`writeFakeEwb` importado desde el .mjs; Node la ejecuta quitando tipos).
+- Acceso directo del escritorio `GOD'S FAM.lnk` → `scripts/abrir-gods-fam.ps1` (git pull --ff-only si no hay cambios locales, npm install si
+  cambió el lock, build si cambió el commit, abre `electron.exe .`). Así el usuario siempre abre la última versión subida.
+- Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos
 - El usuario pasó 8 Biblias (.ewb): DHH, LBLA, NTV, NVI, NVIS (solo NT), PDT, RVR60, TLA. Tienen copyright: **NUNCA subirlas al repositorio**
   (que además es PÚBLICO). Pedirle la carpeta donde las tiene en su PC para probar.

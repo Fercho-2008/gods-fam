@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase, type Database } from '@database/index'
 import { Db } from '@database/db'
 import { migrate, LATEST_VERSION } from '@database/migrations'
-import { createBackup, listBackups } from '@database/backup'
+import { createBackup, listBackups, verifyBackup } from '@database/backup'
 import { toFtsQuery } from '@database/repositories/songs'
 
 let dir: string
@@ -156,5 +156,16 @@ describe('copias de seguridad', () => {
     expect(copy.quickCheck().ok).toBe(true)
     expect(copy.all('SELECT title FROM songs')).toEqual([{ title: 'En la copia' }])
     copy.close()
+  })
+
+  it('nunca borra las copias previas a una migración (R1) y verifica cada copia (R2)', () => {
+    const bdir = join(dir, 'backups-r1')
+    createBackup(d.db, bdir, 'pre-migracion-v1', 2)
+    for (let i = 0; i < 12; i++) createBackup(d.db, bdir, 'inicio', 2)
+    const list = listBackups(bdir)
+    expect(list.filter((b) => b.reason === 'pre-migracion-v1')).toHaveLength(1)
+    expect(list.filter((b) => b.reason === 'inicio')).toHaveLength(2)
+    expect(verifyBackup(list[0].path).ok).toBe(true)
+    expect(verifyBackup(join(bdir, 'no-existe.db')).ok).toBe(false)
   })
 })

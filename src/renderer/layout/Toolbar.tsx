@@ -1,14 +1,15 @@
-import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, Music, Save, Settings, Square } from 'lucide-react'
+import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Save, Settings, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
+import { projection, useProjection } from '../state/projection'
 import type { Commands } from './commands'
 
 /**
  * Barra de herramientas: archivo a la izquierda; directo (alertas, logo, negro, blanco, limpiar, proyectar) a la derecha.
- * Los botones de directo se activan con la proyección (Fase 1 del máster).
  */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
-  const soon = 'Llegará pronto, con la proyección'
+  const { mode, status } = useProjection()
   const ic = { size: 24, strokeWidth: 1.9 }
+  const act = (m: 'logo' | 'black' | 'white' | 'clear'): string => (mode === m ? 'tb-btn active' : 'tb-btn')
   return (
     <div className="toolbar" role="toolbar" aria-label="Herramientas">
       <button className="tb-btn" onClick={cmd.newService} title="Nuevo servicio (Ctrl+N)">
@@ -33,26 +34,26 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         Reloj
       </button>
       <span className="sep" />
-      <button className="tb-btn" disabled title={soon}>
+      <button className={act('logo')} onClick={() => projection.toggleMode('logo')} title="Muestra el logotipo en la pantalla (L)">
         <img className="tb-logo" src={logoMark} alt="" draggable={false} />
         Logo
       </button>
-      <button className="tb-btn" disabled title={soon}>
+      <button className={act('black')} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)">
         <Square {...ic} fill="#000" />
         Negro
       </button>
-      <button className="tb-btn" disabled title={soon}>
+      <button className={act('white')} onClick={() => projection.toggleMode('white')} title="Pantalla en blanco (W)">
         <Square {...ic} fill="#f4f1ec" />
         Blanco
       </button>
-      <button className="tb-btn" disabled title={soon}>
+      <button className={act('clear')} onClick={() => projection.toggleMode('clear')} title="Quita el texto y deja el fondo (C)">
         <MonitorOff {...ic} />
         Limpiar
       </button>
       <span className="sep" />
-      <button className="tb-btn" disabled title={soon}>
-        <MonitorPlay {...ic} />
-        Proyectar
+      <button className={status.open ? 'tb-btn active' : 'tb-btn'} onClick={cmd.toggleOutput} title={status.open ? 'Apagar la proyección (F5)' : 'Encender la proyección en la otra pantalla (F5)'}>
+        {status.open ? <MonitorX {...ic} /> : <MonitorPlay {...ic} />}
+        {status.open ? 'Apagar' : 'Proyectar'}
       </button>
       <button className="tb-btn" onClick={() => cmd.settings('general')} title="Configuración (Ctrl+,)">
         <Settings {...ic} />

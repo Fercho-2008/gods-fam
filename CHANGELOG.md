@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### Añadido
+- **Proyección real**: botón Proyectar (F5) abre la pantalla de proyección en el segundo monitor (o en ventana si solo hay uno).
+- **Diapositivas** con ajuste automático del tamaño de letra, en Tahoma, iguales en la pantalla, Preparado, En directo, miniaturas y editor.
+- **Preparado y En directo** con miniaturas: clic elige, doble clic o Intro envía a directo; flechas, Espacio y AvPág/RePág pasan diapositivas; B negro, W blanco, L logo, C limpiar.
+- **Pestaña Biblia**: importar traducciones .ewb, ir a una referencia (Juan 3:16) o buscar palabras, elegir rangos con Mayús+clic, recientes y favoritos, añadir al servicio y proyectar. Estilo fijo con números de versículo y referencia abajo.
+- **Editor de canciones por diapositivas**: botones Verso, Coro, Pre-coro, Puente, Intro, Final, Nueva diapositiva y Dividir cada N líneas, con vista previa grande y lista de diapositivas. Ctrl+S guarda; avisa si se cierra con cambios sin guardar.
+- Acceso directo «GOD'S FAM» en el escritorio (`scripts/abrir-gods-fam.ps1`): actualiza desde GitHub, recompila si hace falta y abre la app.
+
+### Corregido
+- Las copias previas a una actualización de la base de datos ya no se borran solas; cada copia se comprueba al crearla.
+
+### Cambiado
+- La biblioteca de canciones ocupa todo el ancho; su letra se ve como diapositivas en Preparado y las acciones están en la barra de la biblioteca.
+
 ### Cambiado
 - Interfaz con aspecto sólido de programa de escritorio: paneles pegados separados por juntas finas, esquinas rectas, filas densas, pestañas clásicas en la biblioteca y en los diálogos, botones y menús como los de Windows, barra de herramientas con iconos grandes y los controles de directo agrupados a la derecha (el botón Logo muestra el logotipo).
 - El color solo transmite significado (azul = preparado, rojo = en directo y marca); el monitor «En directo» se ve atenuado mientras no se proyecta; lo pendiente aparece atenuado y los textos ya no mencionan fases internas.

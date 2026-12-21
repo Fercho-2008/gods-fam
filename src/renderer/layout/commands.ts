@@ -3,6 +3,7 @@ import { defaultServiceNameClient } from '../utils/format'
 import { api } from '../api'
 import { useApp } from '../state/AppState'
 import { emit } from '../utils/events'
+import { projection } from '../state/projection'
 import { LAYOUT_KEYS } from './Workspace'
 
 export type SettingsTab = 'general' | 'displays' | 'backups'
@@ -27,6 +28,7 @@ export interface Commands {
   settings(tab: SettingsTab): void
   shortcuts(): void
   about(): void
+  toggleOutput(): void
 }
 
 export let settingsTabRequest: SettingsTab = 'general'
@@ -91,7 +93,12 @@ export function useCommands(): Commands {
         setDialog('settings')
       },
       shortcuts: () => setDialog('shortcuts'),
-      about: () => setDialog('about')
+      about: () => setDialog('about'),
+      toggleOutput: () =>
+        void run(async () => {
+          const s = await projection.toggleOutput()
+          notify(s.open ? `Proyectando en ${s.displayLabel}${s.windowed ? ' (en ventana: solo hay una pantalla)' : ''}` : 'Proyección apagada', 'info')
+        })
     }),
     [app, run, setService, service, selectedItemId, selectItem, setDialog, refreshDb, notify]
   )

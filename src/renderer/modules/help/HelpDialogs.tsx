@@ -14,7 +14,15 @@ export const SHORTCUTS: [string, string][] = [
   ['Ctrl+Shift+B', 'Crear copia de seguridad'],
   ['Ctrl+,', 'Configuración'],
   ['F11', 'Pantalla completa'],
-  ['F1', 'Esta ayuda']
+  ['F1', 'Esta ayuda'],
+  ['F5', 'Encender o apagar la proyección'],
+  ['Intro', 'Enviar lo preparado a directo'],
+  ['→  ↓  Espacio  AvPág', 'Diapositiva siguiente'],
+  ['←  ↑  RePág', 'Diapositiva anterior'],
+  ['B', 'Pantalla en negro'],
+  ['W', 'Pantalla en blanco'],
+  ['L', 'Logotipo'],
+  ['C', 'Limpiar: quitar el texto y dejar el fondo']
 ]
 
 export function ShortcutsDialog(): JSX.Element {
@@ -29,7 +37,6 @@ export function ShortcutsDialog(): JSX.Element {
           </div>
         ))}
       </dl>
-      <span className="muted">Los atajos de proyección (siguiente, anterior, negro, blanco, logo) llegarán con la proyección.</span>
     </Dialog>
   )
 }

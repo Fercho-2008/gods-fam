@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import logo from './assets/logo-256.png'
+import { initProjection, projection } from './state/projection'
 import { Toasts } from './components/Toasts'
 import { useCommands } from './layout/commands'
 import { StatusBar } from './layout/StatusBar'
@@ -27,8 +29,23 @@ function Shell(): JSX.Element {
     F11: cmd.toggleFullscreen,
     F1: cmd.shortcuts,
     'Ctrl+R': cmd.reload,
-    'Ctrl+Shift+I': cmd.devTools
+    'Ctrl+Shift+I': cmd.devTools,
+    // Directo
+    ArrowRight: projection.next,
+    ArrowDown: projection.next,
+    Space: projection.next,
+    PageDown: projection.next,
+    ArrowLeft: projection.prev,
+    ArrowUp: projection.prev,
+    PageUp: projection.prev,
+    Enter: () => projection.goLive(),
+    B: () => projection.toggleMode('black'),
+    W: () => projection.toggleMode('white'),
+    L: () => projection.toggleMode('logo'),
+    C: () => projection.toggleMode('clear'),
+    F5: cmd.toggleOutput
   })
+  useEffect(() => initProjection(), [])
 
   if (!ready)
     return (

@@ -7,6 +7,7 @@ export function Dialog(props: {
   children: ReactNode
   footer?: ReactNode
   wide?: boolean
+  className?: string
 }): JSX.Element {
   useEffect(() => {
     const k = (e: KeyboardEvent): void => {
@@ -17,7 +18,7 @@ export function Dialog(props: {
   }, [props])
   return (
     <div className="overlay" data-modal-open onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div className={'dialog' + (props.wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={props.title}>
+      <div className={'dialog' + (props.wide ? ' wide' : '') + (props.className ? ' ' + props.className : '')} role="dialog" aria-modal="true" aria-label={props.title}>
         <div className="dialog-head">
           <h3>{props.title}</h3>
           <button className="ghost icon" onClick={props.onClose} aria-label="Cerrar">

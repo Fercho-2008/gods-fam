@@ -1,0 +1,30 @@
+/** Convierte canciones, pasajes y elementos del servicio en presentaciones listas para proyectar. */
+import { biblePresentation, songPresentation } from '@shared/slides'
+import type { BibleRef, Presentation, ServiceItem, Settings } from '@shared/types'
+import { api } from '../api'
+
+export interface BibleItemData extends BibleRef {
+  bibleId: string
+}
+
+export async function songToPresentation(id: string, s: Settings | null): Promise<Presentation> {
+  const song = await api('songs:get', id)
+  return songPresentation(song, s?.projection.songFont ?? 'Tahoma')
+}
+
+export async function bibleToPresentation(d: BibleItemData, s: Settings | null): Promise<Presentation> {
+  const p = await api('bibles:passage', d.bibleId, { book: d.book, chapter: d.chapter, from: d.from, to: d.to })
+  return biblePresentation(p, s?.projection.bibleVersesPerSlide ?? 1, s?.projection.bibleFont ?? 'Tahoma')
+}
+
+export function isBibleData(d: unknown): d is BibleItemData {
+  const x = d as Partial<BibleItemData> | null
+  return !!x && typeof x.bibleId === 'string' && [x.book, x.chapter, x.from, x.to].every((n) => typeof n === 'number')
+}
+
+/** null si el elemento todavía no se puede proyectar (vídeos, imágenes…). */
+export async function itemToPresentation(item: ServiceItem, s: Settings | null): Promise<Presentation | null> {
+  if (item.kind === 'song' && item.refId) return songToPresentation(item.refId, s)
+  if (item.kind === 'bible' && isBibleData(item.data)) return bibleToPresentation(item.data, s)
+  return null
+}
