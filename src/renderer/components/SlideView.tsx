@@ -8,7 +8,7 @@
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
-import type { Background, DefaultBackgrounds, OutputMode, Presentation, Slide, TextLook } from '@shared/types'
+import type { Background, DefaultBackgrounds, OutputMode, Presentation, Slide, TextLook, VideoControl } from '@shared/types'
 import logo from '../assets/logo-256.png'
 import './slideview.css'
 
@@ -27,9 +27,13 @@ interface Props {
   motion?: boolean
   /** Duración del fundido entre lo que se proyecta (ms). 0 = cambio instantáneo (miniaturas). */
   transition?: number
+  /** Con sonido (solo una ventana: la proyección, o En directo si la proyección está apagada). Los fondos nunca suenan. */
+  audio?: boolean
+  /** Pausa, volumen, repetir y volver al principio del vídeo en directo. */
+  video?: VideoControl
 }
 
-export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0, thumb }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -48,13 +52,15 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   // del proyector elegido (variable CSS --out-ar: 16 / 9, 4 / 3…)
   const stageH = box.w > 0 && box.h > 0 ? Math.round((STAGE.width * box.h) / box.w) : STAGE.height
   const slide = presentation?.slides[index]
-  const style = presentation?.style ?? 'song'
+  const media = presentation?.style === 'media' ? slide?.media : undefined
+  const style = presentation?.style === 'bible' ? 'bible' : 'song'
   // Prioridad: fondo de la diapositiva → de la canción → por defecto de su tipo (canciones o Biblia).
-  const background = slide?.background ?? presentation?.background ?? backgrounds?.[style] ?? null
+  // Una imagen o un vídeo del servicio va sobre negro (sin fondo).
+  const background = media ? null : slide?.background ?? presentation?.background ?? backgrounds?.[style] ?? null
 
   // Capa de fondo y capa de contenido: cada una hace su propio fundido al cambiar,
   // así un vídeo de fondo no se reinicia cuando solo cambia la letra.
-  const bgKey = mode === 'black' || mode === 'logo' ? 'black' : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
+  const bgKey = mode === 'black' || mode === 'logo' || media ? 'black' : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
   const bgNode =
     bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
     : background ? <BackgroundLayer bg={background} motion={!!motion} />
@@ -62,7 +68,9 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   const contentKey = mode === 'logo' ? 'logo' : mode === 'show' && slide ? `${presentation!.key}#${index}#${slide.text.length}` : 'none'
   const contentNode =
     mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
-    : mode === 'show' && slide ? (
+    : mode === 'show' && media ? (
+      <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} />
+    ) : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
         <SlideText slide={slide} style={style} look={thumb ? { ...(presentation?.look ?? { variant: 'sombra', refScale: 0.82 }), max: 300 } : presentation?.look} credits={!thumb && index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
       </div>
@@ -134,6 +142,34 @@ function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): J
       <div className="sv-dim" />
     </>
   )
+}
+
+/** Imagen o vídeo a pantalla completa (sin recortar). El vídeo sigue los controles de En directo. */
+function MediaContent({ m, motion, audio, video }: { m: Background; motion: boolean; audio: boolean; video?: VideoControl }): JSX.Element {
+  const ref = useRef<HTMLVideoElement>(null)
+  const src = `gfmedia://${m.mediaId}/`
+  const paused = video?.paused ?? false
+  useEffect(() => {
+    if (ref.current) ref.current.volume = Math.max(0, Math.min(1, video?.volume ?? 1))
+  }, [video?.volume])
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    if (paused) v.pause()
+    else if (!v.ended || v.loop) void v.play().catch(() => {})
+  }, [paused])
+  const restart = video?.restart ?? 0
+  const first = useRef(restart)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || restart === first.current) return
+    v.currentTime = 0
+    if (!paused) void v.play().catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restart])
+  if (m.kind === 'image') return <img className="sv-media" src={src} alt="" draggable={false} />
+  if (!motion) return <video className="sv-media" src={src + '#t=0.5'} muted preload="metadata" />
+  return <video ref={ref} className="sv-media" data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
 }
 
 function creditsOf(p: Presentation): string | undefined {

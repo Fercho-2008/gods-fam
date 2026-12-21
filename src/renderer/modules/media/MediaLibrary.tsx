@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { ListPlus, MonitorPlay, Plus, Trash2 } from 'lucide-react'
+import { mediaPresentation } from '@shared/slides'
 import type { Background, MediaItem, MediaKind } from '@shared/types'
 import { api } from '../../api'
 import { useApp } from '../../state/AppState'
 import { applyBackground, mediaChanged, useMedia, type BgTarget } from '../../state/media'
-import { useProjection } from '../../state/projection'
+import { projection, useProjection } from '../../state/projection'
 import { Badges, ContextMenu, MediaThumb } from './MediaTile'
 import { backgroundMenu } from './BackgroundPicker'
 
@@ -16,7 +17,10 @@ const plural = (n: number): string => (n === 1 ? '1 archivo' : `${n} archivos`)
  * Doble clic = canciones y Biblia.
  */
 export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
-  const { run, updateSettings, notify } = useApp()
+  const { run, updateSettings, notify, service, setService, selectItem } = useApp()
+  // En Medios (imágenes y vídeos) cada archivo es un elemento que se proyecta solo (los vídeos con sonido);
+  // en Fondos se elige el fondo de canciones y versículos.
+  const asItem = !!kind
   const { backgrounds } = useProjection()
   const { items } = useMedia(kind)
   const [sel, setSel] = useState<MediaItem | null>(null)
@@ -46,6 +50,22 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
     const where = t === 'both' ? 'canciones y versículos' : t === 'song' ? 'canciones' : 'versículos'
     void run(() => applyBackground(m, t, updateSettings), m ? `Fondo de ${where}: ${m.name}` : `Sin fondo en ${where}`)
   }
+  const prepare = (m: MediaItem): void => {
+    setSel(m)
+    selectItem(null)
+    projection.setPreview(mediaPresentation(m))
+  }
+  const showNow = (m: MediaItem): void => {
+    selectItem(null)
+    projection.showNow(mediaPresentation(m))
+  }
+  const addToService = (m: MediaItem): void => {
+    if (!service) return
+    void run(async () => {
+      setService(await api('services:addItem', service.id, { kind: m.kind, refId: m.id, title: m.name }))
+      notify(`Añadido al servicio: ${m.name}`)
+    })
+  }
   const byId = (b: Background | null): MediaItem | undefined => (b ? items.find((m) => m.id === b.mediaId) : undefined)
 
   return (
@@ -53,10 +73,20 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       <div className="lib-tools">
         <button className="primary" onClick={add}><Plus size={15} /> Añadir {what}…</button>
         <span className="tool-sep" />
-        <span className="muted" style={{ fontSize: 12 }}>Usar el elegido en:</span>
-        <button disabled={!sel} onClick={() => sel && use(sel, 'both')} title="También con doble clic">Canciones y versículos</button>
-        <button disabled={!sel} onClick={() => sel && use(sel, 'song')}>Solo canciones</button>
-        <button disabled={!sel} onClick={() => sel && use(sel, 'bible')}>Solo versículos</button>
+        {asItem ? (
+          <>
+            <button disabled={!sel || !service} onClick={() => sel && addToService(sel)} title="Añade el archivo elegido al servicio"><ListPlus size={15} /> Añadir al servicio</button>
+            <button className="go-live" disabled={!sel} onClick={() => sel && showNow(sel)} title="Lo pone en pantalla ahora (también con doble clic)"><MonitorPlay size={15} /> Proyectar ahora</button>
+            <span className="muted" style={{ fontSize: 12 }}>{kind === 'video' ? 'Los vídeos suenan; usados como fondo, no.' : 'Clic derecho: usar como fondo'}</span>
+          </>
+        ) : (
+          <>
+            <span className="muted" style={{ fontSize: 12 }}>Usar el elegido en:</span>
+            <button disabled={!sel} onClick={() => sel && use(sel, 'both')} title="También con doble clic">Canciones y versículos</button>
+            <button disabled={!sel} onClick={() => sel && use(sel, 'song')}>Solo canciones</button>
+            <button disabled={!sel} onClick={() => sel && use(sel, 'bible')}>Solo versículos</button>
+          </>
+        )}
         <button className="icon danger" disabled={!sel} onClick={() => sel && remove(sel)} title="Quitar de la biblioteca (el archivo no se borra)"><Trash2 size={15} /></button>
         <span className="spacer" />
         <span className="muted" style={{ fontSize: 12 }}>{plural(items.length)}</span>
@@ -80,14 +110,14 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
               <button
                 key={m.id}
                 className={'bgtile big' + (sel?.id === m.id ? ' sel' : '')}
-                onClick={() => setSel(m)}
-                onDoubleClick={() => use(m, 'both')}
+                onClick={() => (asItem ? prepare(m) : setSel(m))}
+                onDoubleClick={() => (asItem ? showNow(m) : use(m, 'both'))}
                 onContextMenu={(e) => {
                   e.preventDefault()
                   setSel(m)
                   setCtx({ m, x: e.clientX, y: e.clientY })
                 }}
-                title={`${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
+                title={asItem ? `${m.path}\nClic: a Preparado · Doble clic: proyectar ahora · Clic derecho: más opciones` : `${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
               >
                 <MediaThumb m={m} />
                 <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : [])]} />
@@ -100,7 +130,11 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
           <ContextMenu
             at={ctx}
             onClose={() => setCtx(null)}
-            items={[...backgroundMenu(ctx.m, (m, t) => use(m, t)), { label: 'Quitar de la biblioteca', onClick: () => remove(ctx.m) }]}
+            items={[
+              ...(asItem ? [{ label: 'Añadir al servicio', onClick: () => addToService(ctx.m) }, { label: 'Proyectar ahora', onClick: () => showNow(ctx.m) }] : []),
+              ...backgroundMenu(ctx.m, (m, t) => use(m, t)),
+              { label: 'Quitar de la biblioteca', onClick: () => remove(ctx.m) }
+            ]}
           />
         )}
       </div>

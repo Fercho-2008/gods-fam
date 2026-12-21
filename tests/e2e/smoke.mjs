@@ -51,7 +51,7 @@ try {
     assert.match(await page.textContent('.service-name'), /Culto/)
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     assert.equal(await page.textContent('.ver'), `v${pkg.version}`)
-    assert.equal(await page.locator('.lib-tab').count(), 8)
+    assert.equal(await page.locator('.lib-tab').count(), 7)
   })
 
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
@@ -384,6 +384,90 @@ try {
     await page.click('.lib-tab:has-text("Canciones")')
   })
 
+  await step('Medios: vídeo con sonido como elemento del servicio, con pausa y volumen', async () => {
+    // vídeo de prueba (2,5 s con imagen y un tono) grabado en la propia app
+    const b64 = await page.evaluate(async () => {
+      const c = document.createElement('canvas')
+      c.width = 320
+      c.height = 180
+      const g = c.getContext('2d')
+      const ac = new AudioContext()
+      const osc = ac.createOscillator()
+      const dst = ac.createMediaStreamDestination()
+      // tono casi inaudible: la pista de audio existe, pero no molesta al probar
+      const quiet = ac.createGain()
+      quiet.gain.value = 0.002
+      osc.connect(quiet)
+      quiet.connect(dst)
+      osc.start()
+      const stream = new MediaStream([...c.captureStream(25).getVideoTracks(), ...dst.stream.getAudioTracks()])
+      const rec = new MediaRecorder(stream, { mimeType: 'video/webm' })
+      const chunks = []
+      rec.ondataavailable = (e) => chunks.push(e.data)
+      const stopped = new Promise((r) => (rec.onstop = r))
+      let f = 0
+      const t = setInterval(() => {
+        g.fillStyle = f++ % 2 ? '#b30d0c' : '#ffffff'
+        g.fillRect(0, 0, 320, 180)
+      }, 60)
+      rec.start()
+      await new Promise((r) => setTimeout(r, 2500))
+      rec.stop()
+      await stopped
+      clearInterval(t)
+      osc.stop()
+      await ac.close()
+      const u = new Uint8Array(await new Blob(chunks).arrayBuffer())
+      let s = ''
+      for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i])
+      return btoa(s)
+    })
+    const vid = join(dataDir, 'prueba-video.webm')
+    writeFileSync(vid, Buffer.from(b64, 'base64'))
+    await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, vid)
+    // pestaña Medios con Vídeos e Imágenes en el lateral
+    await page.click('.lib-tab:has-text("Medios")')
+    await page.click('.media-side button:has-text("Vídeos")')
+    await page.click('.lib-tools button:has-text("Añadir vídeos")')
+    // clic = a Preparado
+    await page.click('.mgrid .bgtile:has-text("prueba-video")')
+    await page.waitForSelector('.monitor.prep video.sv-media')
+    assert.match(await page.textContent('.thumbs.prep .sr-head'), /Vídeo/)
+    // añadir al servicio
+    const n = await page.locator('.svc-item').count()
+    await page.click('.lib-tools button:has-text("Añadir al servicio")')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k + 1, n)
+    // con la proyección abierta, suena SOLO en la ventana de proyección; En directo es una copia muda
+    const winP = app.waitForEvent('window')
+    await page.keyboard.press('F5')
+    const out = await winP
+    await page.dblclick('.mgrid .bgtile:has-text("prueba-video")')
+    await out.waitForSelector('video.sv-media')
+    await out.waitForFunction(() => {
+      const v = document.querySelector('video.sv-media')
+      return v && !v.muted && !v.paused && v.currentTime > 0.2
+    })
+    assert.equal(await page.evaluate(() => document.querySelector('.monitor.live video.sv-media').muted), true)
+    // pausa y volumen desde En directo
+    await page.click('.vctl button[title="Pausa"]')
+    await out.waitForFunction(() => document.querySelector('video.sv-media').paused)
+    await page.fill('.vctl input[type="range"]', '40')
+    await out.waitForFunction(() => Math.abs(document.querySelector('video.sv-media').volume - 0.4) < 0.01)
+    await page.click('.vctl button[title="Reproducir"]')
+    await out.waitForFunction(() => !document.querySelector('video.sv-media').paused)
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'medios-video.png') })
+    // el mismo vídeo como fondo va siempre sin sonido
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('video.sv-bg')].filter((v) => !v.muted).length), 0)
+    await page.fill('.vctl input[type="range"]', '100')
+    await page.click('.media-side button:has-text("Imágenes")')
+    await page.waitForSelector('.mgrid .bgtile:has-text("icon")')
+    await out.keyboard.press('Escape').catch(() => {})
+    await page.waitForSelector('.live-state:not(.on)')
+    // sin proyección, el sonido sale del monitor de En directo
+    await page.waitForFunction(() => document.querySelector('.monitor.live video.sv-media')?.muted === false)
+    await page.click('.lib-tab:has-text("Canciones")')
+  })
+
   await step('editor: fondo propio para una diapositiva de la canción', async () => {
     await page.click('table.grid td:has-text("Cuán Grande Es Él")')
     await page.click('.lib-tools button:has-text("Editar")')
@@ -463,7 +547,8 @@ try {
     await page.waitForSelector('.bcol.chapters .ch')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible-caps.png') })
     await page.click('.lib-tab:has-text("Canciones")')
-    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 3)
+    // 2 canciones, el pasaje bíblico y el vídeo
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 4)
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
     // el pasaje bíblico del servicio se vuelve a cargar en Preparado
     await page.click('.svc-item:has-text("Juan 3:16-17")')

@@ -31,6 +31,8 @@ function Output(): JSX.Element {
         mode={s.presentation || s.mode !== 'show' ? s.mode : s.backgrounds?.song ? 'clear' : 'black'}
         backgrounds={s.backgrounds}
         motion
+        audio
+        video={s.video}
         transition={s.transitionMs ?? 500}
         fill
       />

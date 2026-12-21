@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { Film, Image } from 'lucide-react'
+import type { MediaKind } from '@shared/types'
 import { ComingSoon } from '../../components/ComingSoon'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { useApp } from '../../state/AppState'
@@ -12,14 +15,14 @@ interface TabDef {
   text?: string
 }
 
+// Orden pedido por el usuario: Medios agrupa imágenes y vídeos; Presentaciones va después de Fuentes (cámaras y capturas).
 const TABS: TabDef[] = [
   { id: 'songs', label: 'Canciones' },
   { id: 'bible', label: 'Biblia' },
-  { id: 'presentations', label: 'Presentaciones', phase: 'Fase 3', text: 'PDF e imágenes; PowerPoint mediante exportación a PDF o imágenes.' },
-  { id: 'images', label: 'Imágenes' },
-  { id: 'videos', label: 'Vídeos' },
+  { id: 'media', label: 'Medios' },
   { id: 'backgrounds', label: 'Fondos' },
-  { id: 'cameras', label: 'Cámaras', phase: 'Fase 4', text: 'Cámaras USB, capturadoras HDMI/UVC, OBS Virtual Camera y captura de pantalla. NDI, más adelante.' },
+  { id: 'cameras', label: 'Fuentes', phase: 'Fase 4', text: 'Cámaras USB, capturadoras HDMI/UVC, OBS Virtual Camera y captura de pantalla. NDI, más adelante.' },
+  { id: 'presentations', label: 'Presentaciones', phase: 'Fase 3', text: 'PDF e imágenes; PowerPoint mediante exportación a PDF o imágenes.' },
   { id: 'alerts', label: 'Alertas', phase: 'Fase 4', text: 'Avisos personalizados con plantillas, duración, colores, posición y animación.' }
 ]
 
@@ -42,10 +45,8 @@ export function LibraryPanel(): JSX.Element {
               <SongsLibrary />
             ) : tab.id === 'bible' ? (
               <BibleLibrary />
-            ) : tab.id === 'images' ? (
-              <MediaLibrary kind="image" />
-            ) : tab.id === 'videos' ? (
-              <MediaLibrary kind="video" />
+            ) : tab.id === 'media' ? (
+              <MediaTab />
             ) : tab.id === 'backgrounds' ? (
               <MediaLibrary />
             ) : (
@@ -57,5 +58,25 @@ export function LibraryPanel(): JSX.Element {
         </div>
       </div>
     </section>
+  )
+}
+
+/** Pestaña Medios: a la izquierda se elige Vídeos o Imágenes (se recuerda la última). */
+function MediaTab(): JSX.Element {
+  const [kind, setKind] = useState<MediaKind>(() => (localStorage.getItem('gf.media.kind') === 'image' ? 'image' : 'video'))
+  const pick = (k: MediaKind): void => {
+    setKind(k)
+    localStorage.setItem('gf.media.kind', k)
+  }
+  return (
+    <div className="media-tab">
+      <nav className="media-side" aria-label="Tipo de medio">
+        <button className={kind === 'video' ? 'on' : ''} onClick={() => pick('video')}><Film size={15} /> Vídeos</button>
+        <button className={kind === 'image' ? 'on' : ''} onClick={() => pick('image')}><Image size={15} /> Imágenes</button>
+      </nav>
+      <div className="media-main">
+        <MediaLibrary key={kind} kind={kind} />
+      </div>
+    </div>
   )
 }

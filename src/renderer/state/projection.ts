@@ -4,7 +4,7 @@
  * Cada cambio de lo que está en directo se envía al proceso principal, que lo reenvía a la ventana de proyección.
  */
 import { useSyncExternalStore } from 'react'
-import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation } from '@shared/types'
+import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation, VideoControl } from '@shared/types'
 import { api } from '../api'
 
 export interface ProjectionState {
@@ -21,6 +21,13 @@ export interface ProjectionState {
   /** Fondos que se ven en la pantalla. Un fondo nuevo se ve primero en Preparado y pasa aquí con «Enviar a directo». */
   liveBackgrounds: DefaultBackgrounds
   transitionMs: number
+  /** Vídeo en directo: pausa, volumen, repetir, volver a empezar. */
+  video: VideoControl
+}
+
+const savedVolume = (): number => {
+  const v = Number(localStorage.getItem('gf.video.volume'))
+  return Number.isFinite(v) && localStorage.getItem('gf.video.volume') !== null ? Math.max(0, Math.min(1, v)) : 1
 }
 
 let state: ProjectionState = {
@@ -33,14 +40,15 @@ let state: ProjectionState = {
   status: { open: false, displayId: null, displayLabel: null, windowed: false },
   backgrounds: { song: null, bible: null },
   liveBackgrounds: { song: null, bible: null },
-  transitionMs: 500
+  transitionMs: 500,
+  video: { paused: false, volume: savedVolume(), loop: false, restart: 0 }
 }
 const subs = new Set<() => void>()
 
 function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
-  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs }).catch(() => {})
+  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video }).catch(() => {})
 }
 
 /** ¿Hay un fondo elegido que todavía no está en la pantalla? */
@@ -75,11 +83,11 @@ export const projection = {
       if (backgroundPending()) set({ liveBackgrounds: state.backgrounds }, true)
       return
     }
-    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds }, true)
+    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo() }, true)
   },
   /** Pone en directo una presentación sin pasar por Preparado. */
   showNow(p: Presentation, index = 0): void {
-    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds }, true)
+    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo() }, true)
   },
   goTo(i: number): void {
     if (!state.live) return
@@ -99,6 +107,21 @@ export const projection = {
   /** Quita lo que hay en directo (pantalla con el fondo y sin texto). */
   clearAll(): void {
     set({ live: null, liveIndex: 0, mode: 'show' }, true)
+  },
+  /** Controles del vídeo en directo. */
+  videoPlayPause(): void {
+    set({ video: { ...state.video, paused: !state.video.paused } }, true)
+  },
+  videoRestart(): void {
+    set({ video: { ...state.video, paused: false, restart: state.video.restart + 1 } }, true)
+  },
+  videoLoop(): void {
+    set({ video: { ...state.video, loop: !state.video.loop } }, true)
+  },
+  videoVolume(v: number): void {
+    const volume = Math.max(0, Math.min(1, v))
+    localStorage.setItem('gf.video.volume', String(volume))
+    set({ video: { ...state.video, volume } }, true)
   },
   setTransition(ms: number): void {
     set({ transitionMs: ms }, true)
@@ -134,4 +157,8 @@ function applyAspect(s: OutputStatus): void {
   const root = document.documentElement.style
   root.setProperty('--out-ar', `${w} / ${h}`)
   root.setProperty('--out-arn', String(w / h))
+}
+/** Un vídeo nuevo en directo empieza a reproducirse (se conservan el volumen y «repetir»). */
+function freshVideo(): VideoControl {
+  return { ...state.video, paused: false, restart: state.video.restart + 1 }
 }

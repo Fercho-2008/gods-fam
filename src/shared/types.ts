@@ -49,8 +49,7 @@ export type LibraryKind =
   | 'songs'
   | 'bible'
   | 'presentations'
-  | 'images'
-  | 'videos'
+  | 'media'
   | 'backgrounds'
   | 'cameras'
   | 'alerts'
@@ -223,14 +222,16 @@ export interface Slide {
   abbrev?: string
   /** Fondo propio de esta diapositiva. */
   background?: Background | null
+  /** Imagen o vídeo a pantalla completa (elemento «Imagen»/«Vídeo» del servicio). Los vídeos así SÍ suenan. */
+  media?: Background
 }
 
 export interface Presentation {
   /** Identifica el origen (p. ej. «song:<id>» o «bible:RVR60:43:3:16-18»). */
   key: string
   title: string
-  /** Estilo fijo: canciones o Biblia. */
-  style: 'song' | 'bible'
+  /** Estilo fijo: canciones, Biblia o un medio (imagen o vídeo a pantalla completa). */
+  style: 'song' | 'bible' | 'media'
   /** Aspecto de la letra (Ajustes → General). */
   look?: TextLook
   font: string
@@ -294,6 +295,18 @@ export interface OutputState {
   backgrounds?: DefaultBackgrounds
   /** Duración del fundido (ms). */
   transitionMs?: number
+  /** Control del vídeo en directo (elemento «Vídeo»). */
+  video?: VideoControl
+}
+
+export interface VideoControl {
+  paused: boolean
+  /** 0 a 1. */
+  volume: number
+  /** Repetir al terminar. */
+  loop: boolean
+  /** Cada vez que aumenta, el vídeo vuelve al principio. */
+  restart: number
 }
 
 export interface OutputStatus {

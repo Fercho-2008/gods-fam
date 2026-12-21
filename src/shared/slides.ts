@@ -159,6 +159,14 @@ export function remapSlideBackgrounds(map: Record<string, string>, oldTexts: str
   return out
 }
 
+/** Imagen o vídeo de la biblioteca como elemento propio: una sola diapositiva a pantalla completa. */
+export function mediaPresentation(m: { id: string; name: string; kind: 'image' | 'video' }): Presentation {
+  return {
+    key: `media:${m.id}`, title: m.name, style: 'media', font: 'Tahoma',
+    slides: [{ id: 'm0', label: m.kind === 'video' ? 'Vídeo' : 'Imagen', text: m.name, media: { mediaId: m.id, kind: m.kind } }]
+  }
+}
+
 /** Estilo fijo de la Biblia: N versículos por diapositiva, número del versículo y referencia abajo. */
 export function biblePresentation(p: BiblePassage, versesPerSlide: number, font: string, look?: TextLook): Presentation {
   const per = Math.max(1, versesPerSlide)

@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { ChevronLeft, ChevronRight, MonitorOff, Square, SquareDashed } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, MonitorOff, Pause, Play, Repeat, RotateCcw, Square, SquareDashed, Volume2, VolumeX } from 'lucide-react'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import type { Presentation } from '@shared/types'
 import { sectionKind } from '@shared/slides'
@@ -91,7 +91,8 @@ export function PreviewPanel(): JSX.Element {
 }
 
 export function LivePanel(): JSX.Element {
-  const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs } = useProjection()
+  const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs, video } = useProjection()
+  const liveVideo = live?.style === 'media' && live.slides[liveIndex]?.media?.kind === 'video'
   const on = status.open
   const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
   const layout = useDefaultLayout({ id: 'gf-live-split', storage: localStorage })
@@ -117,7 +118,7 @@ export function LivePanel(): JSX.Element {
             <div className={`monitor live${on ? ' on' : ''} has-slide`}>
               <span className="badge">LIVE</span>
               {live || mode !== 'show' || backgrounds.song ? (
-                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} backgrounds={backgrounds} motion transition={transitionMs} />
+                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} backgrounds={backgrounds} motion transition={transitionMs} video={video} audio={!on} />
               ) : (
                 <div className="monitor-idle">
                   <img src={logo} alt="" draggable={false} />
@@ -127,12 +128,13 @@ export function LivePanel(): JSX.Element {
             </div>
           </div>
           <div className="out-info" aria-label="Controles de directo">
-            {live && <span>Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
-            <div className="out-modes">
+            {live && !liveVideo && <span>Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
+            <div className={'out-modes' + (liveVideo ? ' compact' : '')}>
               <button className={mode === 'black' ? 'active' : ''} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)"><Square size={13} fill="currentColor" /> Negro</button>
               <button className={mode === 'white' ? 'active' : ''} onClick={() => projection.toggleMode('white')} title="Pantalla en blanco (W)"><SquareDashed size={13} /> Blanco</button>
               <button className={mode === 'clear' ? 'active' : ''} onClick={() => projection.toggleMode('clear')} title="Quita el texto y deja el fondo (C)"><MonitorOff size={13} /> Limpiar</button>
             </div>
+            {liveVideo && mode === 'show' && <VideoControls />}
             <span className="spacer" />
             <div className="out-nav">
               <button className="icon" disabled={!live || liveIndex === 0} onClick={projection.prev} title="Diapositiva anterior (←)"><ChevronLeft size={16} /></button>
@@ -176,7 +178,7 @@ function SlideList({ p, current, kind, onPick, onActivate }: {
             <span className="sr-num">
               <b>{i + 1}</b>
               {/* icono con el fondo de la diapositiva (fotograma fijo) */}
-              <span className="sr-ico"><SlideView presentation={p} index={i} mode="clear" backgrounds={bgs} /></span>
+              <span className="sr-ico"><SlideView presentation={p} index={i} mode={s.media ? 'show' : 'clear'} backgrounds={bgs} thumb /></span>
             </span>
             <span className="sr-body">
               <span className={'cap sr-head' + (sec ? ' sec-' + sec : ' sec-none')}>{head}</span>
@@ -185,6 +187,42 @@ function SlideList({ p, current, kind, onPick, onActivate }: {
           </button>
         )
       })}
+    </div>
+  )
+}
+
+const clock = (t: number): string => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00')
+
+/**
+ * Controles del vídeo en directo: reproducir/pausa, volver a empezar, repetir y volumen.
+ * El tiempo se lee del vídeo del monitor En directo, que va a la par que la proyección.
+ */
+function VideoControls(): JSX.Element {
+  const { video } = useProjection()
+  const [t, setT] = useState({ cur: 0, dur: 0 })
+  useEffect(() => {
+    const id = setInterval(() => {
+      const v = document.querySelector<HTMLVideoElement>('.monitor.live video.sv-media')
+      if (v) setT({ cur: v.currentTime, dur: v.duration })
+    }, 400)
+    return () => clearInterval(id)
+  }, [])
+  return (
+    <div className="vctl" aria-label="Controles del vídeo">
+      <div className="vctl-row">
+        <button className="icon" onClick={projection.videoPlayPause} title={video.paused ? 'Reproducir' : 'Pausa'}>
+          {video.paused ? <Play size={15} /> : <Pause size={15} />}
+        </button>
+        <button className="icon" onClick={projection.videoRestart} title="Volver al principio"><RotateCcw size={15} /></button>
+        <button className={'icon' + (video.loop ? ' active' : '')} onClick={projection.videoLoop} title="Repetir al terminar"><Repeat size={15} /></button>
+        <span className="vctl-time">{clock(t.cur)} / {clock(t.dur)}</span>
+      </div>
+      <div className="vctl-row">
+        <button className="icon" onClick={() => projection.videoVolume(video.volume > 0 ? 0 : 1)} title={video.volume > 0 ? 'Silenciar' : 'Con sonido'}>
+          {video.volume > 0 ? <Volume2 size={15} /> : <VolumeX size={15} />}
+        </button>
+        <input type="range" min={0} max={100} value={Math.round(video.volume * 100)} onChange={(e) => projection.videoVolume(Number(e.target.value) / 100)} title="Volumen" aria-label="Volumen" />
+      </div>
     </div>
   )
 }

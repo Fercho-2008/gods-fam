@@ -118,7 +118,8 @@ const SlideSchema = z.object({
   parts: z.array(z.object({ number: text(20), text: text(5000) })).max(20).optional(),
   footer: text(400).optional(),
   abbrev: text(40).optional(),
-  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional()
+  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
+  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -126,7 +127,7 @@ export const OutputStateSchema = z.object({
     .object({
       key: text(200),
       title: text(300),
-      style: z.enum(['song', 'bible']),
+      style: z.enum(['song', 'bible', 'media']),
       font: text(80),
       copyright: text(1000).optional(),
       slides: z.array(SlideSchema).max(2000),
@@ -136,7 +137,8 @@ export const OutputStateSchema = z.object({
     .nullable(),
   index: z.number().int().min(0),
   backgrounds: z.object({ song: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable(), bible: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable() }).optional(),
-  transitionMs: z.number().int().min(0).max(3000).optional()
+  transitionMs: z.number().int().min(0).max(3000).optional(),
+  video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional()
 })
 
 /** Argumentos de cada canal (tupla). */

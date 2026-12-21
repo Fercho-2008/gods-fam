@@ -89,6 +89,8 @@ export class OutputManager {
         sandbox: true,
         webSecurity: true,
         spellcheck: false,
+        // los vídeos del servicio empiezan a sonar solos al ponerlos en directo
+        autoplayPolicy: 'no-user-gesture-required',
         backgroundThrottling: false
       }
     })
