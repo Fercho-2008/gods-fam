@@ -13,6 +13,10 @@ El usuario escribe en español: responde y escribe toda la interfaz y la documen
 - Interfaz **parecida a EasyWorship** (quien venga de EW debe aprenderla rápido), con identidad propia.
 - **Fácil de entender**: textos claros, sin jerga técnica en pantalla (p. ej. «pronto» en vez de «F2»).
 - Tema **oscuro gris carbón, NO negro puro** (fondo `#1f2228`, paneles `#272b32`).
+- **Aspecto sólido de programa de escritorio, NO de web/IA** (21-12-2026): referencia = estructura de EasyWorship 6 en oscuro
+  (paneles pegados con juntas finas, esquinas rectas, densidad, pestañas clásicas, iconos grandes en la barra). El usuario
+  rechazó tarjetas redondeadas, márgenes entre paneles, mayúsculas espaciadas, puntos de color y textos centrados en recuadros vacíos.
+  Detalle en ARCHITECTURE.md §6.
 - **Fuente de la interfaz: Arial.**
 - **Fuente por defecto de canciones y versículos (lo proyectado): Tahoma** (ajustes `projection.songFont` / `projection.bibleFont`).
 - **Logotipo oficial proporcionado por el usuario** (corona de espinas + corazón en blanco sobre rojo `#B30D0C`,

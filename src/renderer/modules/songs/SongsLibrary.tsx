@@ -147,7 +147,7 @@ export function SongsLibrary(): JSX.Element {
                   /^\[.+\]$/.test(l.trim()) ? <div key={i} className="sec">{l.trim().slice(1, -1)}</div> : <div key={i}>{l || '\u00a0'}</div>
                 ) : <span className="muted">Sin letra.</span>}
                 {song.notes && (
-                  <div style={{ marginTop: 14, padding: 10, border: '1px dashed var(--line-2)', borderRadius: 6 }}>
+                  <div style={{ marginTop: 14, padding: 10, border: '1px dashed var(--line-2)', borderRadius: 0 }}>
                     <div className="sec">Notas privadas (no se proyectan)</div>
                     {song.notes}
                   </div>

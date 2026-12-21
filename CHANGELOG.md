@@ -5,7 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Cambiado
-- Interfaz más sólida y profesional: el color solo transmite significado (azul = preparado, rojo = en directo y marca); acción principal en un botón claro; esquinas casi rectas, cabeceras planas y compactas, listas con separadores finos; el monitor «En directo» se ve atenuado mientras no se proyecta; lo que aún no existe aparece atenuado (sin etiquetas «pronto» repetidas) y los textos ya no mencionan fases internas.
+- Interfaz con aspecto sólido de programa de escritorio: paneles pegados separados por juntas finas, esquinas rectas, filas densas, pestañas clásicas en la biblioteca y en los diálogos, botones y menús como los de Windows, barra de herramientas con iconos grandes y los controles de directo agrupados a la derecha (el botón Logo muestra el logotipo).
+- El color solo transmite significado (azul = preparado, rojo = en directo y marca); el monitor «En directo» se ve atenuado mientras no se proyecta; lo pendiente aparece atenuado y los textos ya no mencionan fases internas.
 - Documentación: máster actualizado (`ROADMAP.md`), versiones y actualizaciones (`docs/VERSIONES-Y-ACTUALIZACIONES.md`) y skills de Claude Code en `.claude/`.
 
 ## [0.1.0] — 2026-12-21 · Fase 1: Fundamentos
