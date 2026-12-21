@@ -1,0 +1,119 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { AppInfo, DbStatus, DisplayInfo, ServiceWithItems, Settings } from '@shared/types'
+import { api, errMsg } from '../api'
+
+export type ToastKind = 'ok' | 'error' | 'info'
+export interface Toast { id: number; kind: ToastKind; text: string }
+export type DialogName = 'settings' | 'about' | 'shortcuts' | 'services' | null
+
+interface AppState {
+  ready: boolean
+  info: AppInfo | null
+  db: DbStatus | null
+  settings: Settings | null
+  displays: DisplayInfo[]
+  service: ServiceWithItems | null
+  selectedItemId: string | null
+  dialog: DialogName
+  toasts: Toast[]
+  libraryTab: string
+  songsRevision: number
+  setLibraryTab(t: string): void
+  setDialog(d: DialogName): void
+  selectItem(id: string | null): void
+  notify(text: string, kind?: ToastKind): void
+  run<T>(fn: () => Promise<T>, ok?: string): Promise<T | undefined>
+  setService(s: ServiceWithItems): void
+  updateSettings(patch: Record<string, unknown>): Promise<void>
+  refreshDb(): Promise<void>
+  bumpSongs(): void
+}
+
+const Ctx = createContext<AppState | null>(null)
+
+export function useApp(): AppState {
+  const c = useContext(Ctx)
+  if (!c) throw new Error('useApp fuera de AppProvider')
+  return c
+}
+
+let toastSeq = 0
+
+export function AppProvider({ children }: { children: ReactNode }): JSX.Element {
+  const [ready, setReady] = useState(false)
+  const [info, setInfo] = useState<AppInfo | null>(null)
+  const [db, setDb] = useState<DbStatus | null>(null)
+  const [settings, setSettings] = useState<Settings | null>(null)
+  const [displays, setDisplays] = useState<DisplayInfo[]>([])
+  const [service, setService] = useState<ServiceWithItems | null>(null)
+  const [selectedItemId, selectItem] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<DialogName>(null)
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const [libraryTab, setLibraryTab] = useState('songs')
+  const [songsRevision, setSongsRevision] = useState(0)
+
+  const notify = useCallback((text: string, kind: ToastKind = 'ok') => {
+    const id = ++toastSeq
+    setToasts((t) => [...t.slice(-1), { id, kind, text }])
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 6000 : 2500)
+  }, [])
+
+  const run = useCallback(
+    async <T,>(fn: () => Promise<T>, ok?: string): Promise<T | undefined> => {
+      try {
+        const r = await fn()
+        if (ok) notify(ok)
+        return r
+      } catch (e) {
+        notify(errMsg(e), 'error')
+        return undefined
+      }
+    },
+    [notify]
+  )
+
+  const refreshDb = useCallback(async () => setDb(await api('db:status')), [])
+
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        const [i, s, d, svc, st] = await Promise.all([
+          api('app:info'), api('settings:get'), api('displays:list'), api('services:current'), api('db:status')
+        ])
+        if (!alive) return
+        setInfo(i); setSettings(s); setDisplays(d); setService(svc); setDb(st)
+      } catch (e) {
+        notify(`No se pudo cargar: ${errMsg(e)}`, 'error')
+      } finally {
+        if (alive) setReady(true)
+      }
+    })()
+    const off = window.gf.on('displays:changed', (list) => {
+      setDisplays(list as DisplayInfo[])
+      notify('Cambió la configuración de pantallas', 'info')
+    })
+    return () => {
+      alive = false
+      off()
+    }
+  }, [notify])
+
+  const updateSettings = useCallback(
+    async (patch: Record<string, unknown>) => {
+      const s = await run(() => api('settings:update', patch))
+      if (s) setSettings(s)
+    },
+    [run]
+  )
+
+  const value = useMemo<AppState>(
+    () => ({
+      ready, info, db, settings, displays, service, selectedItemId, dialog, toasts, libraryTab, songsRevision,
+      setLibraryTab, setDialog, selectItem, notify, run, setService, updateSettings, refreshDb,
+      bumpSongs: () => setSongsRevision((n) => n + 1)
+    }),
+    [ready, info, db, settings, displays, service, selectedItemId, dialog, toasts, libraryTab, songsRevision, notify, run, updateSettings, refreshDb]
+  )
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}

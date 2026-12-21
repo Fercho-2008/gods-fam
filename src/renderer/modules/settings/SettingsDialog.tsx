@@ -1,0 +1,167 @@
+import { useEffect, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import type { BackupInfo } from '@shared/types'
+import { api } from '../../api'
+import { Dialog } from '../../components/Dialog'
+import { settingsTabRequest, type SettingsTab } from '../../layout/commands'
+import { useApp } from '../../state/AppState'
+import { bytes, dateTime } from '../../utils/format'
+
+export function SettingsDialog(): JSX.Element {
+  const { settings, setDialog } = useApp()
+  const [tab, setTab] = useState<SettingsTab>(settingsTabRequest)
+  return (
+    <Dialog title="Configuración" onClose={() => setDialog(null)} footer={<button className="primary" onClick={() => setDialog(null)}>Cerrar</button>}>
+      <div className="tabs-h">
+        <button className={tab === 'general' ? 'on' : ''} onClick={() => setTab('general')}>General</button>
+        <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')}>Pantallas y salidas</button>
+        <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')}>Copias de seguridad</button>
+      </div>
+      {settings && tab === 'general' && <General />}
+      {settings && tab === 'displays' && <Displays />}
+      {settings && tab === 'backups' && <Backups />}
+    </Dialog>
+  )
+}
+
+function General(): JSX.Element {
+  const { settings, updateSettings } = useApp()
+  const s = settings!
+  return (
+    <>
+      <div className="field">
+        <label>Guardado automático</label>
+        <span className="muted">Cada cambio se guarda en la base de datos al instante. No hace falta guardar a mano.</span>
+      </div>
+      <div className="field">
+        <label>Actualizaciones</label>
+        <label className="row" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400, fontSize: 13, color: 'var(--text)' }}>
+          <input type="checkbox" checked={s.updates.checkOnStartup} onChange={(e) => void updateSettings({ updates: { checkOnStartup: e.target.checked } })} />
+          Buscar actualizaciones al iniciar (opcional; necesita Internet)
+        </label>
+        <span className="muted">El sistema de actualizaciones se activa en la Fase 6. El programa nunca obliga a actualizar y funciona siempre sin conexión.</span>
+      </div>
+      <div className="grid2">
+        <FontField label="Letra de las canciones" value={s.projection.songFont} onChange={(v) => void updateSettings({ projection: { songFont: v } })} />
+        <FontField label="Letra de los versículos" value={s.projection.bibleFont} onChange={(v) => void updateSettings({ projection: { bibleFont: v } })} />
+      </div>
+      <div className="field">
+        <label>Idioma</label>
+        <select disabled value="es"><option value="es">Español</option></select>
+      </div>
+    </>
+  )
+}
+
+function Displays(): JSX.Element {
+  const { settings, displays, updateSettings } = useApp()
+  const s = settings!
+  const opt = (id: number | null): string => (id === null ? '' : String(id))
+  const missing = (id: number | null): boolean => id !== null && !displays.some((d) => d.id === id)
+  return (
+    <>
+      <span className="muted">
+        Pantallas detectadas por Windows. Conecta el proyector o la TV como <b>pantalla extendida</b> (tecla Windows + P → Extender).
+        La salida real a estas pantallas se activa en la Fase 2.
+      </span>
+      {displays.map((d, i) => (
+        <div key={d.id} className={'disp' + (d.isPrimary ? ' primary' : '')}>
+          <div className="scr">{i + 1}</div>
+          <div style={{ flex: 1 }}>
+            <b>{d.label}</b> {d.isPrimary && <span className="tag-chip">Principal · control</span>}
+            {d.id === s.outputs.projectionDisplayId && <span className="tag-chip" style={{ background: '#5a1d1d' }}>Proyección</span>}
+            {d.id === s.outputs.stageDisplayId && <span className="tag-chip" style={{ background: '#22405f' }}>Escenario</span>}
+            <div className="muted" style={{ fontSize: 12 }}>
+              {d.bounds.width}×{d.bounds.height} · escala {Math.round(d.scaleFactor * 100)}%{d.refreshRate ? ` · ${Math.round(d.refreshRate)} Hz` : ''} · posición {d.bounds.x},{d.bounds.y}
+            </div>
+          </div>
+        </div>
+      ))}
+      <div className="grid2">
+        <div className="field">
+          <label>Pantalla de proyección (congregación)</label>
+          <select
+            value={opt(s.outputs.projectionDisplayId)}
+            onChange={(e) => void updateSettings({ outputs: { projectionDisplayId: e.target.value ? Number(e.target.value) : null } })}
+          >
+            <option value="">— Sin asignar —</option>
+            {displays.map((d, i) => <option key={d.id} value={d.id}>{i + 1}. {d.label} ({d.bounds.width}×{d.bounds.height})</option>)}
+            {missing(s.outputs.projectionDisplayId) && <option value={opt(s.outputs.projectionDisplayId)}>Pantalla desconectada</option>}
+          </select>
+        </div>
+        <div className="field">
+          <label>Pantalla de escenario (músicos)</label>
+          <select
+            value={opt(s.outputs.stageDisplayId)}
+            onChange={(e) => void updateSettings({ outputs: { stageDisplayId: e.target.value ? Number(e.target.value) : null } })}
+          >
+            <option value="">— Sin asignar —</option>
+            {displays.map((d, i) => <option key={d.id} value={d.id}>{i + 1}. {d.label} ({d.bounds.width}×{d.bounds.height})</option>)}
+            {missing(s.outputs.stageDisplayId) && <option value={opt(s.outputs.stageDisplayId)}>Pantalla desconectada</option>}
+          </select>
+        </div>
+      </div>
+      {displays.length < 2 && <span style={{ color: 'var(--warn)' }}>Solo hay una pantalla conectada. Para proyectar necesitas un segundo monitor, TV o proyector.</span>}
+    </>
+  )
+}
+
+function Backups(): JSX.Element {
+  const { settings, updateSettings, run, notify } = useApp()
+  const s = settings!
+  const [list, setList] = useState<BackupInfo[]>([])
+  const load = (): void => void run(() => api('backup:list')).then((l) => l && setList(l))
+  useEffect(load, [run])
+  return (
+    <>
+      <div className="grid2">
+        <label className="row">
+          <input type="checkbox" checked={s.backups.onStartup} onChange={(e) => void updateSettings({ backups: { onStartup: e.target.checked } })} />
+          Copia automática al iniciar el programa
+        </label>
+        <div className="row">
+          Conservar las últimas
+          <input type="number" min={1} max={100} value={s.backups.keep} style={{ width: 70 }}
+            onChange={(e) => {
+              const n = Number(e.target.value)
+              if (n >= 1 && n <= 100) void updateSettings({ backups: { keep: n } })
+            }} />
+          copias automáticas
+        </div>
+      </div>
+      <div className="row">
+        <button className="primary" onClick={() => void run(() => api('backup:now')).then((b) => { if (b) { notify(`Copia creada: ${b.file}`); load() } })}>
+          Crear copia ahora
+        </button>
+        <button onClick={() => void api('app:openDataFolder')}>Abrir carpeta</button>
+        <button className="ghost icon" onClick={load} title="Actualizar"><RefreshCw size={14} /></button>
+        <span className="muted">Las copias manuales nunca se borran solas. Restaurar una copia: Fase 6.</span>
+      </div>
+      <div style={{ maxHeight: 260, overflow: 'auto', border: '1px solid var(--line)', borderRadius: 6 }}>
+        <table className="grid">
+          <thead><tr><th>Fecha</th><th>Motivo</th><th style={{ width: 90 }}>Tamaño</th></tr></thead>
+          <tbody>
+            {list.map((b) => (
+              <tr key={b.file} title={b.path}><td>{dateTime(b.createdAt)}</td><td>{b.reason}</td><td>{bytes(b.sizeBytes)}</td></tr>
+            ))}
+            {!list.length && <tr><td colSpan={3} className="muted">Sin copias todavía.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+const FONTS = ['Tahoma', 'Arial', 'Verdana', 'Segoe UI', 'Calibri', 'Trebuchet MS', 'Georgia', 'Times New Roman', 'Century Gothic', 'Impact']
+
+function FontField(props: { label: string; value: string; onChange: (v: string) => void }): JSX.Element {
+  return (
+    <div className="field">
+      <label>{props.label}</label>
+      <select value={props.value} onChange={(e) => props.onChange(e.target.value)} style={{ fontFamily: props.value }}>
+        {FONTS.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}{f === 'Tahoma' ? ' (recomendada)' : ''}</option>)}
+      </select>
+      <span style={{ fontFamily: props.value, fontSize: 18, padding: '6px 10px', background: 'var(--bg-deep)', borderRadius: 6 }}>Cuán grande es Él</span>
+    </div>
+  )
+}

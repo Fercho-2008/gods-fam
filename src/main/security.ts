@@ -1,0 +1,55 @@
+import { app, session, shell, type WebContents } from 'electron'
+import type { Logger } from './logger'
+
+const DEV_URL = process.env.ELECTRON_RENDERER_URL
+
+/**
+ * Política de seguridad y de funcionamiento offline:
+ *  - Las ventanas solo cargan contenido local.
+ *  - Toda petición http(s) desde las ventanas se bloquea (salvo el servidor de desarrollo local).
+ *  - Sin navegación a otras páginas ni ventanas emergentes no previstas.
+ *  - Permisos: solo cámara/micrófono/pantalla (necesarios en la Fase 4) y pantalla completa.
+ */
+export function applySecurity(log: Logger): void {
+  const ses = session.defaultSession
+  // El corrector ortográfico de Chromium descarga diccionarios de Internet: desactivado.
+  ses.setSpellCheckerEnabled(false)
+  ses.setSpellCheckerLanguages([])
+
+  ses.webRequest.onBeforeRequest((details, cb) => {
+    const u = details.url
+    const local =
+      u.startsWith('file:') || u.startsWith('devtools:') || u.startsWith('data:') || u.startsWith('blob:') ||
+      u.startsWith('chrome-extension:') || (DEV_URL && (u.startsWith(DEV_URL) || u.startsWith(DEV_URL.replace('http', 'ws'))))
+    if (local) return cb({})
+    log.warn(`Petición externa bloqueada (modo offline): ${u}`)
+    cb({ cancel: true })
+  })
+
+  ses.webRequest.onHeadersReceived((details, cb) => {
+    const csp = DEV_URL
+      ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file:"
+      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file:; media-src 'self' blob: file: mediastream:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } })
+  })
+
+  const allowed = new Set(['media', 'display-capture', 'fullscreen', 'clipboard-sanitized-write'])
+  ses.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.has(permission)))
+  ses.setPermissionCheckHandler((_wc, permission) => allowed.has(permission))
+
+  app.on('web-contents-created', (_e, wc) => hardenWebContents(wc, log))
+}
+
+function hardenWebContents(wc: WebContents, log: Logger): void {
+  wc.on('will-navigate', (e, url) => {
+    if (DEV_URL && url.startsWith(DEV_URL)) return
+    e.preventDefault()
+    log.warn(`Navegación bloqueada: ${url}`)
+  })
+  wc.setWindowOpenHandler(({ url }) => {
+    // Enlaces de ayuda externos se abren en el navegador del sistema, nunca dentro de la app.
+    if (/^https:\/\//.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  wc.on('will-attach-webview', (e) => e.preventDefault())
+}

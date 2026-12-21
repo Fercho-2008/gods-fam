@@ -1,0 +1,33 @@
+appId: org.maranatha.godsfam
+productName: "GOD'S FAM"
+executableName: GodsFam
+copyright: "Iglesia Maranatha"
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources
+    to: resources
+    filter: ["**/*"]
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: GodsFam-Setup-${version}-x64.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: "GOD'S FAM"
+  uninstallDisplayName: "GOD'S FAM ${version}"
+  deleteAppDataOnUninstall: false
+linux:
+  target: dir
+publish: null

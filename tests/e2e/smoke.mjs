@@ -1,0 +1,172 @@
+// Prueba de humo de extremo a extremo: arranca la app REAL (Electron) y la maneja como un usuario.
+// Uso: npm run build && npm run test:e2e   (en Linux sin pantalla: xvfb-run -a npm run test:e2e)
+import { _electron as electron } from 'playwright-core'
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const root = new URL('../../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')
+const dataDir = mkdtempSync(join(tmpdir(), 'godsfam-e2e-'))
+const shotDir = process.env.GF_SHOTS || ''
+const results = []
+const step = async (name, fn) => {
+  try {
+    await fn()
+    results.push(['✔', name])
+  } catch (e) {
+    results.push(['✘', name, e.message])
+    throw e
+  }
+}
+
+async function launch() {
+  const app = await electron.launch({
+    args: [join(root, 'out/main/index.js'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    cwd: root,
+    env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '' }
+  })
+  const page = await app.firstWindow()
+  await page.setViewportSize({ width: 1600, height: 900 }).catch(() => {})
+  await page.waitForSelector('.app', { timeout: 20000 })
+  return { app, page }
+}
+
+let app
+try {
+  let page
+  ;({ app, page } = await launch())
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+
+  await step('arranca y muestra la interfaz principal', async () => {
+    assert.match(await page.textContent('.brand'), /GOD'S FAM/)
+    for (const m of ['Archivo', 'Editar', 'Ver', 'Insertar', 'Herramientas', 'Configuración', 'Ayuda'])
+      assert.ok(await page.isVisible(`.menu-btn:has-text("${m}")`), m)
+    assert.match(await page.textContent('.service-name'), /Culto/)
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    assert.equal(await page.textContent('.ver'), `v${pkg.version}`)
+    assert.equal(await page.locator('.lib-tab').count(), 8)
+  })
+
+  await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
+    assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
+    assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v1/)
+  })
+
+  await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
+    const r = await page.evaluate(() => ({
+      require: typeof globalThis.require,
+      process: typeof globalThis.process,
+      gf: Object.keys(window.gf).sort().join(',')
+    }))
+    assert.deepEqual(r, { require: 'undefined', process: 'undefined', gf: 'invoke,on,platform' })
+    const bad = await page.evaluate(() => window.gf.invoke('fs:readFile', '/etc/passwd').then(() => 'ok', (e) => e.message))
+    assert.match(bad, /no permitido/)
+  })
+
+  await step('IPC rechaza datos no válidos', async () => {
+    const r = await page.evaluate(() => window.gf.invoke('songs:create', { title: '' }))
+    assert.equal(r.ok, false)
+    assert.match(r.error, /título/i)
+  })
+
+  await step('modo offline: las peticiones a Internet desde la interfaz se bloquean', async () => {
+    const r = await page.evaluate(() => fetch('https://example.com/').then(() => 'red', (e) => 'bloqueado:' + e.message))
+    assert.match(r, /^bloqueado/)
+  })
+
+  await step('crear canción desde la interfaz', async () => {
+    await page.click('button:has-text("Nueva canción")')
+    await page.fill('.dialog input >> nth=0', 'Cuán Grande Es Él')
+    await page.fill('.dialog input >> nth=1', 'Tradicional')
+    await page.fill('.dialog input >> nth=4', 'adoración, clásico')
+    await page.fill('.dialog textarea >> nth=0', '[Verso 1]\nSeñor mi Dios\nal contemplar los cielos\n\n[Coro]\nMi corazón entona la canción')
+    await page.fill('.dialog textarea >> nth=1', 'Tono: Si bemol')
+    await page.click('.dialog button:has-text("Guardar")')
+    await page.waitForSelector('table.grid td:has-text("Cuán Grande Es Él")')
+    await page.waitForSelector('.lyrics-preview:has-text("Notas privadas")')
+  })
+
+  await step('búsqueda sin acentos', async () => {
+    await page.click('button:has-text("Nueva canción")')
+    await page.fill('.dialog input >> nth=0', 'Otra canción')
+    await page.click('.dialog button:has-text("Guardar")')
+    await page.waitForSelector('table.grid td:has-text("Otra canción")')
+    await page.fill('.search input', 'corazon')
+    await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr').length === 1)
+    assert.match(await page.textContent('table.grid tbody'), /Cuán Grande/)
+    await page.fill('.search input', '')
+    await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr').length === 2)
+  })
+
+  await step('añadir al servicio (doble clic), duplicar y quitar', async () => {
+    await page.dblclick('table.grid td:has-text("Cuán Grande Es Él")')
+    await page.dblclick('table.grid td:has-text("Otra canción")')
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 2)
+    await page.click('.svc-item >> nth=0')
+    await page.keyboard.press('Control+D')
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 3)
+    await page.click('.svc-item >> nth=1')
+    await page.keyboard.press('Delete')
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 2)
+  })
+
+  await step('reordenar el servicio arrastrando', async () => {
+    await page.dragAndDrop('.svc-item >> nth=1', '.svc-item >> nth=0')
+    await page.waitForFunction(() => document.querySelector('.svc-item .nm div')?.textContent === 'Otra canción')
+  })
+
+  await step('configuración: pantallas detectadas y elección guardada', async () => {
+    await page.keyboard.press('Control+,')
+    await page.click('.tabs-h button:has-text("Pantallas")')
+    assert.ok((await page.locator('.disp').count()) >= 1)
+    const id = await page.locator('.disp').count()
+    assert.ok(id >= 1)
+    const first = await page.locator('select >> nth=0').locator('option >> nth=1').getAttribute('value')
+    await page.selectOption('select >> nth=0', first)
+    await page.waitForFunction(() => document.querySelector('.statusbar')?.textContent?.includes('Proyección: ') && !document.querySelector('.statusbar')?.textContent?.includes('sin asignar'))
+    await page.click('.tabs-h button:has-text("Copias")')
+    await page.click('.dialog button:has-text("Crear copia ahora")')
+    await page.waitForSelector('.dialog td:has-text("manual")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'settings.png') })
+    await page.keyboard.press('Escape')
+  })
+
+  await step('menús desplegables', async () => {
+    await page.click('.menu-btn:has-text("Archivo")')
+    await page.waitForSelector('.dropdown .item:has-text("Nuevo servicio")')
+    assert.ok(await page.isDisabled('.dropdown .item:has-text("Importar")'))
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'menu.png') })
+    await page.keyboard.press('Escape')
+  })
+
+  if (shotDir) {
+    await page.click('table.grid td:has-text("Cuán Grande Es Él")')
+    await page.click('.svc-item >> nth=1')
+    await page.screenshot({ path: join(shotDir, 'main.png') })
+  }
+
+  await step('sin errores de JavaScript en la interfaz', async () => assert.deepEqual(errors, []))
+
+  await app.close()
+
+  await step('tras reiniciar, todo sigue guardado', async () => {
+    ;({ app, page } = await launch())
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 2)
+    assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
+    await page.waitForSelector('table.grid td:has-text("Cuán Grande Es Él")')
+    assert.doesNotMatch(await page.textContent('.statusbar'), /sin asignar/)
+    await app.close()
+    app = null
+  })
+} catch (e) {
+  console.error(e)
+  process.exitCode = 1
+} finally {
+  if (app) await app.close().catch(() => {})
+  for (const [s, n, m] of results) console.log(`${s} ${n}${m ? ' — ' + m : ''}`)
+  rmSync(dataDir, { recursive: true, force: true })
+}

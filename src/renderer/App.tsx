@@ -1,0 +1,63 @@
+import logo from './assets/logo-256.png'
+import { Toasts } from './components/Toasts'
+import { useCommands } from './layout/commands'
+import { StatusBar } from './layout/StatusBar'
+import { TitleBar } from './layout/TitleBar'
+import { Toolbar } from './layout/Toolbar'
+import { Workspace } from './layout/Workspace'
+import { useShortcuts } from './hooks/useShortcuts'
+import { AboutDialog, ShortcutsDialog } from './modules/help/HelpDialogs'
+import { ServicesDialog } from './modules/services/ServicesDialog'
+import { SettingsDialog } from './modules/settings/SettingsDialog'
+import { AppProvider, useApp } from './state/AppState'
+
+function Shell(): JSX.Element {
+  const { ready, dialog } = useApp()
+  const cmd = useCommands()
+  useShortcuts({
+    'Ctrl+N': cmd.newService,
+    'Ctrl+O': cmd.openServices,
+    F2: cmd.renameService,
+    'Ctrl+Shift+N': cmd.newSong,
+    'Ctrl+F': cmd.focusSearch,
+    'Ctrl+D': cmd.duplicateItem,
+    Delete: cmd.removeItem,
+    'Ctrl+Shift+B': cmd.backupNow,
+    'Ctrl+,': () => cmd.settings('general'),
+    F11: cmd.toggleFullscreen,
+    F1: cmd.shortcuts,
+    'Ctrl+R': cmd.reload,
+    'Ctrl+Shift+I': cmd.devTools
+  })
+
+  if (!ready)
+    return (
+      <div className="splash">
+        <img src={logo} alt="" />
+        <h1>GOD'S FAM</h1>
+        <p>One family. One purpose. One worship.</p>
+      </div>
+    )
+
+  return (
+    <div className="app">
+      <TitleBar cmd={cmd} />
+      <Toolbar cmd={cmd} />
+      <Workspace />
+      <StatusBar />
+      {dialog === 'settings' && <SettingsDialog />}
+      {dialog === 'about' && <AboutDialog />}
+      {dialog === 'shortcuts' && <ShortcutsDialog />}
+      {dialog === 'services' && <ServicesDialog />}
+      <Toasts />
+    </div>
+  )
+}
+
+export function App(): JSX.Element {
+  return (
+    <AppProvider>
+      <Shell />
+    </AppProvider>
+  )
+}

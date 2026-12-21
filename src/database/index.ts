@@ -1,0 +1,55 @@
+import { existsSync, mkdirSync, statSync } from 'node:fs'
+import { dirname } from 'node:path'
+import type { DbStatus } from '@shared/types'
+import { createBackup } from './backup'
+import { Db } from './db'
+import { LATEST_VERSION, migrate } from './migrations'
+import { ServicesRepo } from './repositories/services'
+import { SettingsRepo } from './repositories/settings'
+import { SongsRepo } from './repositories/songs'
+
+export interface Database {
+  db: Db
+  settings: SettingsRepo
+  songs: SongsRepo
+  services: ServicesRepo
+  status(): DbStatus
+  integrity: { ok: boolean; detail: string }
+  applied: number[]
+}
+
+/**
+ * Abre la base de datos, comprueba integridad, hace copia antes de migrar
+ * y aplica migraciones pendientes.
+ */
+export function openDatabase(path: string, backupDir: string, log: (m: string) => void = () => {}): Database {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
+  const isNew = path === ':memory:' || !existsSync(path)
+  const db = new Db(path)
+  const integrity = db.quickCheck()
+  if (!integrity.ok) log(`ATENCIÓN: comprobación de integridad fallida: ${integrity.detail}`)
+
+  const before = db.userVersion
+  if (!isNew && before < LATEST_VERSION) {
+    const b = createBackup(db, backupDir, `pre-migracion-v${before}`)
+    log(`Copia previa a migración: ${b.file}`)
+  }
+  const applied = migrate(db)
+  if (applied.length) log(`Migraciones aplicadas: ${applied.join(', ')} (esquema ${db.userVersion})`)
+
+  return {
+    db,
+    integrity,
+    applied,
+    settings: new SettingsRepo(db),
+    songs: new SongsRepo(db),
+    services: new ServicesRepo(db),
+    status: () => ({
+      path,
+      schemaVersion: db.userVersion,
+      integrity: integrity.ok ? 'ok' : 'error',
+      integrityDetail: integrity.ok ? undefined : integrity.detail,
+      sizeBytes: path === ':memory:' ? 0 : statSync(path).size
+    })
+  }
+}
