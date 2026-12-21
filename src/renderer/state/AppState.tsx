@@ -1,3 +1,4 @@
+import { defaultServiceName, serviceDayAction } from '@shared/serviceDay'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AppInfo, DbStatus, DisplayInfo, ServiceWithItems, Settings } from '@shared/types'
 import { api, errMsg } from '../api'
@@ -82,7 +83,17 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
           api('app:info'), api('settings:get'), api('displays:list'), api('services:current'), api('db:status')
         ])
         if (!alive) return
-        setInfo(i); setSettings(s); setDisplays(d); setService(svc); setDb(st)
+        // el servicio con nombre automático pasa al día de hoy (el de otro día con elementos queda guardado)
+        const today = defaultServiceName()
+        const action = serviceDayAction(svc, today)
+        let cur = svc
+        if (action === 'rename') cur = await api('services:rename', svc.id, today)
+        else if (action === 'new') {
+          cur = await api('services:create', today)
+          notify(`Nuevo servicio para hoy. «${svc.name}» sigue guardado: ábrelo con el icono de la carpeta.`, 'info')
+        }
+        if (!alive) return
+        setInfo(i); setSettings(s); setDisplays(d); setService(cur); setDb(st)
       } catch (e) {
         notify(`No se pudo cargar: ${errMsg(e)}`, 'error')
       } finally {

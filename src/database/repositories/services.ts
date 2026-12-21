@@ -39,9 +39,7 @@ const toItem = (r: ItemRow): ServiceItem => {
   return { id: r.id, serviceId: r.service_id, position: r.position, kind: r.kind, refId: r.ref_id, title: r.title, data }
 }
 
-export function defaultServiceName(d = new Date()): string {
-  return 'Culto ' + d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-}
+export { defaultServiceName } from '@shared/serviceDay'
 
 export class ServicesRepo {
   constructor(private db: Db) {}
