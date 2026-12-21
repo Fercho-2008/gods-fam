@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeBook, isBookPart, nextStep, typedLength } from '../../src/shared/bibleRef'
+import { completeBook, completeRef, isBookPart, nextStep, typedLength } from '../../src/shared/bibleRef'
 
 const books = [
   { number: 1, name: 'Génesis', abbrev: 'Gn' },
@@ -32,5 +32,25 @@ describe('cita bíblica: LIBRO CAPÍTULO:VERSÍCULO', () => {
     expect(nextStep('Juan 3:16', books)).toBeNull()
     // buscando palabras, la tecla funciona normal
     expect(nextStep('amor', books)).toBeNull()
+  })
+})
+
+describe('completar la cita al pulsar Intro', () => {
+  const none = (): undefined => undefined
+  it('sin capítulo ni versículo va al 1:1', () => {
+    expect(completeRef('juan', books, none)).toBe('Juan 1:1')
+    expect(completeRef('juan1', books, none)).toBe('Juan 1:1')
+    expect(completeRef('Juan 3', books, none)).toBe('Juan 3:1')
+    expect(completeRef('Juan 3:', books, none)).toBe('Juan 3:1')
+  })
+  it('usa lo de la última vez, pero respeta lo escrito', () => {
+    const last = (b: number) => (b === 43 ? { chapter: 3, verse: 16 } : undefined)
+    expect(completeRef('juan', books, last)).toBe('Juan 3:16')
+    expect(completeRef('juan 3', books, last)).toBe('Juan 3:16')
+    expect(completeRef('juan 5', books, last)).toBe('Juan 5:1')
+    expect(completeRef('juan 5:2-4', books, last)).toBe('Juan 5:2-4')
+  })
+  it('palabras sueltas no son una cita', () => {
+    expect(completeRef('amor de dios', books, none)).toBeNull()
   })
 })

@@ -50,7 +50,9 @@ export const SettingsSchema = z.object({
   outputs: z
     .object({
       projectionDisplayId: z.number().int().nullable().default(null),
-      stageDisplayId: z.number().int().nullable().default(null)
+      stageDisplayId: z.number().int().nullable().default(null),
+      /** Abrir la proyección al iniciar el programa (solo si hay una segunda pantalla). */
+      openOnStartup: z.boolean().default(true)
     })
     .prefault({}),
   service: z.object({ currentServiceId: id.nullable().default(null) }).prefault({}),
@@ -75,7 +77,11 @@ export const SettingsSchema = z.object({
       transitionMs: z.number().int().min(0).max(3000).default(500)
     })
     .prefault({}),
-  bible: z.object({ currentId: id.nullable().default(null) }).prefault({}),
+  bible: z.object({
+    currentId: id.nullable().default(null),
+    /** Orden de las pestañas de traducciones (arrastrándolas). */
+    order: z.array(id).max(200).default([])
+  }).prefault({}),
   /** Editor de canciones: mayúsculas automáticas (palabras referidas a Dios, nombres bíblicos…). */
   songs: z
     .object({

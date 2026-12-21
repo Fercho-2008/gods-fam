@@ -48,6 +48,12 @@ export class OutputManager {
     return { display: target, windowed: target.id === ctrl }
   }
 
+  /** Al arrancar: proyecta solo si hay otra pantalla (con una sola taparía el programa). */
+  openIfSecondScreen(): void {
+    if (this.win || this.pick().windowed) return
+    this.open()
+  }
+
   open(): OutputStatus {
     if (this.win) return this.status()
     const { display, windowed } = this.pick()

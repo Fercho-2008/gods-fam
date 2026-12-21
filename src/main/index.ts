@@ -104,6 +104,10 @@ if (!app.requestSingleInstanceLock()) {
 
     installBibles(data, paths.bibles, log)
     control = createControlWindow(icon)
+    // Proyectar al abrir el programa (ajuste «Proyectar al abrir», activado por defecto; solo con segunda pantalla).
+    control.webContents.once('did-finish-load', () => {
+      if (data!.settings.get().outputs.openOnStartup) output.openIfSecondScreen()
+    })
     control.on('closed', () => {
       control = null
       output.close()

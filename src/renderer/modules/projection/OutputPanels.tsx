@@ -6,7 +6,7 @@ import { errMsg } from '../../api'
 import { SlideView } from '../../components/SlideView'
 import { useApp } from '../../state/AppState'
 import { itemToPresentation } from '../../state/loaders'
-import { projection, useProjection } from '../../state/projection'
+import { backgroundPending, projection, useProjection } from '../../state/projection'
 
 /**
  * Paneles Preparado / En directo.
@@ -15,7 +15,8 @@ import { projection, useProjection } from '../../state/projection'
  */
 export function PreviewPanel(): JSX.Element {
   const { service, selectedItemId, settings, songsRevision, notify } = useApp()
-  const { preview, previewIndex, previewItemId, backgrounds } = useProjection()
+  const state = useProjection()
+  const { preview, previewIndex, previewItemId, backgrounds } = state
   const item = service?.items.find((i) => i.id === selectedItemId)
   const itemKey = item ? `${item.id}|${item.refId}|${JSON.stringify(item.data)}` : ''
 
@@ -32,7 +33,8 @@ export function PreviewPanel(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemKey, songsRevision, settings?.projection])
 
-  const empty = !preview
+  const pending = backgroundPending(state)
+  const empty = !preview && !pending
   const noSlides = preview && preview.slides.length === 0
   return (
     <section className="panel">
@@ -41,15 +43,20 @@ export function PreviewPanel(): JSX.Element {
         <span className="sub">{preview?.title ?? item?.title ?? ''}</span>
       </div>
       <div className="monitor-wrap">
-        <div className={`monitor prep${preview && !noSlides ? ' has-slide' : ''}`}>
+        <div className={`monitor prep${(preview && !noSlides) || (!preview && pending) ? ' has-slide' : ''}`}>
           <span className="badge">PREVIA</span>
           {empty && <span>{item ? 'Este tipo de elemento todavía no se puede proyectar' : 'Selecciona un elemento del servicio o de la biblioteca'}</span>}
           {noSlides && <span>«{preview.title}» no tiene letra. Edítala para crear sus diapositivas.</span>}
           {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} />}
+          {!preview && pending && <SlideView presentation={null} index={0} mode="clear" backgrounds={backgrounds} />}
         </div>
       </div>
       <div className="controls">
-        <span className="muted">Doble clic en una diapositiva o «Enviar a directo» (arriba) para proyectarla</span>
+        {pending ? (
+          <span className="pending-bg">Fondo nuevo en Preparado: pulsa «Enviar a directo» (o Intro) para ponerlo en la pantalla</span>
+        ) : (
+          <span className="muted">Doble clic en una diapositiva o «Enviar a directo» (arriba) para proyectarla</span>
+        )}
         <span className="spacer" />
         {preview && !noSlides && <span className="muted">Diapositiva {previewIndex + 1} de {preview.slides.length}</span>}
       </div>
@@ -72,7 +79,7 @@ export function PreviewPanel(): JSX.Element {
 }
 
 export function LivePanel(): JSX.Element {
-  const { live, liveIndex, mode, status, backgrounds, transitionMs } = useProjection()
+  const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs } = useProjection()
   const on = status.open
   const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
   return (
@@ -126,7 +133,8 @@ function Thumbs({ p, current, kind, onPick, onActivate }: {
   onPick(i: number): void
   onActivate(i: number): void
 }): JSX.Element {
-  const { backgrounds: bgs } = useProjection()
+  const { backgrounds, liveBackgrounds } = useProjection()
+  const bgs = kind === 'live' ? liveBackgrounds : backgrounds
   useEffect(() => {
     document.querySelector(`.thumbs.${kind} .thumb.cur`)?.scrollIntoView({ block: 'nearest' })
   }, [current, kind, p])

@@ -18,6 +18,8 @@ export interface ProjectionState {
   status: OutputStatus
   /** Fondos por defecto de canciones y Biblia (null = degradado oscuro). */
   backgrounds: DefaultBackgrounds
+  /** Fondos que se ven en la pantalla. Un fondo nuevo se ve primero en Preparado y pasa aquí con «Enviar a directo». */
+  liveBackgrounds: DefaultBackgrounds
   transitionMs: number
 }
 
@@ -30,6 +32,7 @@ let state: ProjectionState = {
   mode: 'show',
   status: { open: false, displayId: null, displayLabel: null, windowed: false },
   backgrounds: { song: null, bible: null },
+  liveBackgrounds: { song: null, bible: null },
   transitionMs: 500
 }
 const subs = new Set<() => void>()
@@ -37,7 +40,13 @@ const subs = new Set<() => void>()
 function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
-  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.backgrounds, transitionMs: state.transitionMs }).catch(() => {})
+  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs }).catch(() => {})
+}
+
+/** ¿Hay un fondo elegido que todavía no está en la pantalla? */
+export function backgroundPending(s: ProjectionState = state): boolean {
+  const id = (b: DefaultBackgrounds['song']): string | null => b?.mediaId ?? null
+  return id(s.backgrounds.song) !== id(s.liveBackgrounds.song) || id(s.backgrounds.bible) !== id(s.liveBackgrounds.bible)
 }
 
 export function useProjection(): ProjectionState {
@@ -61,12 +70,16 @@ export const projection = {
   },
   /** Envía lo preparado a directo (en la diapositiva indicada). */
   goLive(index = state.previewIndex): void {
-    if (!state.preview || state.preview.slides.length === 0) return
-    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show' }, true)
+    if (!state.preview || state.preview.slides.length === 0) {
+      // Sin nada preparado, «Enviar a directo» solo aplica el fondo nuevo.
+      if (backgroundPending()) set({ liveBackgrounds: state.backgrounds }, true)
+      return
+    }
+    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds }, true)
   },
   /** Pone en directo una presentación sin pasar por Preparado. */
   showNow(p: Presentation, index = 0): void {
-    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show' }, true)
+    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds }, true)
   },
   goTo(i: number): void {
     if (!state.live) return
@@ -90,8 +103,10 @@ export const projection = {
   setTransition(ms: number): void {
     set({ transitionMs: ms }, true)
   },
-  setBackgrounds(patch: Partial<DefaultBackgrounds>): void {
-    set({ backgrounds: { ...state.backgrounds, ...patch } }, true)
+  /** Cambia el fondo en Preparado; live = también en la pantalla (al arrancar). */
+  setBackgrounds(patch: Partial<DefaultBackgrounds>, live = false): void {
+    const backgrounds = { ...state.backgrounds, ...patch }
+    set(live ? { backgrounds, liveBackgrounds: backgrounds } : { backgrounds }, live)
   },
   setStatus(s: OutputStatus): void {
     set({ status: s })

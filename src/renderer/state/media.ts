@@ -58,5 +58,5 @@ export async function applyBackground(m: MediaItem | null, target: BgTarget, sav
 export async function restoreBackgrounds(s: Settings | null): Promise<void> {
   if (!s) return
   const r = resolverFor(await mediaIndex())
-  projection.setBackgrounds({ song: r(s.projection.songBackgroundId), bible: r(s.projection.bibleBackgroundId) })
+  projection.setBackgrounds({ song: r(s.projection.songBackgroundId), bible: r(s.projection.bibleBackgroundId) }, true)
 }

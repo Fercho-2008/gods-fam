@@ -52,3 +52,25 @@ export function nextStep<B extends BookLike>(text: string, books: readonly B[]):
   if (m && completeBook(m[1], books)) return { kind: 'verse', text: `${m[1]} ${m[2]}:` }
   return null
 }
+
+export interface LastRef {
+  chapter: number
+  verse: number
+}
+
+/**
+ * Completa la cita al pulsar Intro, respetando siempre lo escrito:
+ * «juan» → «Juan 1:1» (o el capítulo y versículo de la última vez), «juan1» / «juan 3» → «Juan 3:1»
+ * (o el último versículo si la última vez fue ese mismo capítulo). Con versículo, se deja igual.
+ * Devuelve null si el texto no es una cita (entonces se buscan palabras).
+ */
+export function completeRef<B extends BookLike>(text: string, books: readonly B[], last: (book: number) => LastRef | undefined): string | null {
+  const m = /^\s*([1-3]?\s*\p{L}[\p{L}\s.]*?)\s*(\d{1,3})?\s*(?::\s*(\d{1,3}(?:\s*-\s*\d{1,3})?)\s*)?:?\s*$/u.exec(text)
+  if (!m) return null
+  const b = completeBook(m[1], books)
+  if (!b) return null
+  const prev = last(b.number)
+  const chapter = m[2] ? Number(m[2]) : (prev?.chapter ?? 1)
+  const verse = m[3] ? m[3].replace(/\s+/g, '') : String(prev && prev.chapter === chapter ? prev.verse : 1)
+  return `${b.name} ${chapter}:${verse}`
+}

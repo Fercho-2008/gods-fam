@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileDown, ListPlus, Search, Star, Trash2, X } from 'lucide-react'
 import { biblePresentation } from '@shared/slides'
-import { completeBook, isBookPart, nextStep, typedLength } from '@shared/bibleRef'
+import { completeBook, completeRef, isBookPart, nextStep, typedLength, type LastRef } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
 import { api, errMsg } from '../../api'
 import { useApp } from '../../state/AppState'
@@ -13,15 +13,31 @@ import { listen } from '../../utils/events'
  * Estilo fijo de proyección (números de versículo y referencia abajo), igual para todas las traducciones.
  * Clic en un versículo lo prepara; Mayús+clic elige un rango; doble clic lo proyecta.
  */
+// Último capítulo y versículo proyectado de cada libro (para completar «juan» → donde se quedó).
+const LAST_KEY = 'gf.bible.lastRefs'
+function lastRefs(): Record<number, LastRef> {
+  try {
+    return JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}') as Record<number, LastRef>
+  } catch {
+    return {}
+  }
+}
+function saveLastRef(book: number, r: LastRef): void {
+  localStorage.setItem(LAST_KEY, JSON.stringify({ ...lastRefs(), [book]: r }))
+}
+
 export function BibleLibrary(): JSX.Element {
   const { run, notify, settings, updateSettings, service, setService, selectItem } = useApp()
   const [bibles, setBibles] = useState<BibleInfo[] | null>(null)
   const [books, setBooks] = useState<BibleBook[]>([])
-  const [book, setBook] = useState(43)
+  // Al entrar en la Biblia: Génesis 1:1 marcado (sin tocar lo que haya en Preparado).
+  const [book, setBook] = useState(1)
   const [chapter, setChapter] = useState(1)
   const [verses, setVerses] = useState<BibleVerse[]>([])
-  const [sel, setSel] = useState<{ from: number; to: number } | null>(null)
-  const [anchor, setAnchor] = useState<number | null>(null)
+  const [sel, setSel] = useState<{ from: number; to: number } | null>({ from: 1, to: 1 })
+  const firstPick = useRef(true)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [anchor, setAnchor] = useState<number | null>(1)
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<{ list: BibleHit[]; total: number } | null>(null)
   const [message, setMessage] = useState('')
@@ -30,6 +46,20 @@ export function BibleLibrary(): JSX.Element {
   const [passage, setPassage] = useState<BiblePassage | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
+  // Pestañas de traducciones en el orden elegido por el usuario (las nuevas, al final).
+  const order = settings?.bible.order ?? []
+  const tabs = bibles ? [...bibles].sort((a, b) => rank(a.id) - rank(b.id)) : []
+  function rank(id: string): number {
+    const i = order.indexOf(id)
+    return i < 0 ? 1000 : i
+  }
+  const dropTab = (target: string): void => {
+    if (!dragId || dragId === target) return
+    const ids = tabs.map((t) => t.id).filter((x) => x !== dragId)
+    ids.splice(ids.indexOf(target), 0, dragId)
+    setDragId(null)
+    void updateSettings({ bible: { order: ids } })
+  }
   const bibleId = bibles?.find((b) => b.id === settings?.bible.currentId)?.id ?? bibles?.[0]?.id ?? null
   const bible = bibles?.find((b) => b.id === bibleId) ?? null
   const bookInfo = books.find((b) => b.number === book)
@@ -71,6 +101,10 @@ export function BibleLibrary(): JSX.Element {
       .then((p) => {
         if (!alive) return
         setPassage(p)
+        if (firstPick.current) {
+          firstPick.current = false
+          return
+        }
         selectItem(null)
         projection.setPreview(presentationOf(p))
       })
@@ -92,20 +126,13 @@ export function BibleLibrary(): JSX.Element {
     setHits(null)
   }
 
-  // Posición del cursor/selección a aplicar tras actualizar el cuadro de cita (autocompletado).
-  const pendingSel = useRef<[number, number] | null>(null)
-  useLayoutEffect(() => {
-    const el = searchRef.current
-    const s = pendingSel.current
-    if (!el || !s) return
-    pendingSel.current = null
-    el.setSelectionRange(s[0], s[1])
-  }, [q])
-
   /** Intro: una cita (Juan 3:16) sale directamente en la pantalla; si son palabras, se buscan. */
   const goRef = async (): Promise<void> => {
     if (!bibleId || !q.trim()) return
-    const text = q.replace(/[:\s]+$/, '')
+    // «juan» → «Juan 1:1» (o donde se quedó la última vez), «juan 3» → «Juan 3:1»; lo escrito se respeta.
+    const full = completeRef(q, books, (b) => lastRefs()[b])
+    if (full && full !== q) setQ(full)
+    const text = full ?? q.trim()
     const r = await run(() => api('bibles:search', bibleId, text))
     if (!r) return
     setMessage('')
@@ -154,6 +181,7 @@ export function BibleLibrary(): JSX.Element {
     if (!p) return
     projection.showNow(presentationOf(p))
     remember('recent', p)
+    saveLastRef(p.book, { chapter: p.chapter, verse: p.from })
   }
 
   const importBibles = (): void =>
@@ -196,15 +224,31 @@ export function BibleLibrary(): JSX.Element {
   return (
     <>
       <div className="lib-tools">
-        <select
-          value={bibleId ?? ''}
-          onChange={(e) => void updateSettings({ bible: { currentId: e.target.value } })}
-          aria-label="Traducción"
-          title="Traducción"
-          className="bible-pick"
-        >
-          {bibles.map((b) => <option key={b.id} value={b.id}>{b.abbrev} — {b.name}</option>)}
-        </select>
+        <div className="bible-tabs" role="tablist" aria-label="Traducción">
+          {tabs.map((b) => (
+            <button
+              key={b.id}
+              draggable
+              onDragStart={(e) => {
+                setDragId(b.id)
+                e.dataTransfer.effectAllowed = 'move'
+              }}
+              onDragOver={(e) => dragId && e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault()
+                dropTab(b.id)
+              }}
+              onDragEnd={() => setDragId(null)}
+              role="tab"
+              aria-selected={b.id === bibleId}
+              className={'btab' + (b.id === bibleId ? ' on' : '')}
+              onClick={() => void updateSettings({ bible: { currentId: b.id } })}
+              title={` · arrástrala para cambiar el orden`}
+            >
+              {b.abbrev}
+            </button>
+          ))}
+        </div>
         <button onClick={importBibles} title="Importar más traducciones (.ewb)"><FileDown size={14} /> Importar…</button>
         <button className="icon danger" onClick={removeBible} title="Quitar esta traducción"><Trash2 size={14} /></button>
         <span className="tool-sep" />
@@ -222,7 +266,9 @@ export function BibleLibrary(): JSX.Element {
               if (inserting && el.selectionStart === v.length && isBookPart(v)) {
                 const b = completeBook(v, books)
                 if (b && b.name.length > typedLength(v, b.name)) {
-                  pendingSel.current = [typedLength(v, b.name), b.name.length]
+                  // se aplica ya mismo: si la propuesta no cambia («Génesis» otra vez) React no volvería a pintar
+                  el.value = b.name
+                  el.setSelectionRange(typedLength(v, b.name), b.name.length)
                   setQ(b.name)
                   return
                 }
@@ -241,7 +287,8 @@ export function BibleLibrary(): JSX.Element {
                 const step = nextStep(el.value, books)
                 if (!step) return
                 e.preventDefault()
-                pendingSel.current = [step.text.length, step.text.length]
+                el.value = step.text
+                el.setSelectionRange(step.text.length, step.text.length)
                 setQ(step.text)
                 if (step.kind === 'book') goTo(step.book, 1)
                 else {

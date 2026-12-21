@@ -127,13 +127,14 @@ export interface Settings {
   outputs: {
     projectionDisplayId: number | null
     stageDisplayId: number | null
+    openOnStartup: boolean
   }
   service: { currentServiceId: string | null }
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
   projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
-  bible: { currentId: string | null }
+  bible: { currentId: string | null; order: string[] }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
 }

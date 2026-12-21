@@ -146,6 +146,13 @@ function Displays(): JSX.Element {
           </div>
         </div>
       ))}
+      <div className="field">
+        <label className="row">
+          <input type="checkbox" checked={s.outputs.openOnStartup} onChange={(e) => void updateSettings({ outputs: { openOnStartup: e.target.checked } })} />
+          Proyectar automáticamente al abrir el programa
+        </label>
+        <span className="muted">Solo si hay una segunda pantalla o proyector conectado; con una sola pantalla no se abre para no tapar el programa.</span>
+      </div>
       <div className="grid2">
         <div className="field">
           <label>Pantalla de proyección (congregación)</label>

@@ -1,6 +1,6 @@
 import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
-import { projection, useProjection } from '../state/projection'
+import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
 import type { Commands } from './commands'
 
@@ -8,8 +8,10 @@ import type { Commands } from './commands'
  * Barra de herramientas: archivo a la izquierda; «Enviar a directo» en el centro, bien visible; directo (alertas, logo, negro, blanco, limpiar, proyectar) a la derecha.
  */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
-  const { mode, status, preview } = useProjection()
-  const canGoLive = !!preview && preview.slides.length > 0
+  const ps = useProjection()
+  const { mode, status, preview } = ps
+  const pending = backgroundPending(ps)
+  const canGoLive = (!!preview && preview.slides.length > 0) || pending
   const ic = { size: 24, strokeWidth: 1.9 }
   const act = (m: 'logo' | 'black' | 'white' | 'clear'): string => (mode === m ? 'tb-btn active' : 'tb-btn')
   return (
@@ -28,7 +30,7 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         Copia
       </button>
       </div>
-      <button className="tb-golive" disabled={!canGoLive} onClick={() => projection.goLive()} title="Envía la diapositiva elegida en Preparado a la pantalla (Intro)">
+      <button className={'tb-golive' + (pending ? ' pending' : '')} disabled={!canGoLive} onClick={() => projection.goLive()} title="Envía la diapositiva elegida en Preparado a la pantalla (Intro)">
         <Play size={22} fill="currentColor" />
         <span>Enviar a directo</span>
       </button>
