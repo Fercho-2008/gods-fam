@@ -259,6 +259,16 @@ try {
     await page.waitForFunction(() => document.querySelector('.panel-head.live .sub')?.textContent?.includes('Juan 3:16-17'))
     await page.waitForSelector('.monitor.live .sv-ref:has-text("Juan 3:16 (BPR)")')
     await page.waitForSelector('.monitor.live .sv-stage.bv-sombra')
+    // con un versículo elegido, lo que se teclee va directo al cuadro de cita (sin hacer clic en él)
+    await page.click('.vr:has-text("versiculo 15")')
+    await page.keyboard.type('gen')
+    assert.equal(await page.inputValue('.search input.bible-ref'), 'Génesis')
+    assert.equal(await page.evaluate(() => document.activeElement?.className), 'bible-ref')
+    await page.keyboard.press('Escape')
+    await page.click('.vr:has-text("versiculo 16")')
+    // la B no puso la pantalla en negro: se escribió en el cuadro
+    await page.keyboard.type('b')
+    assert.notEqual(await page.getAttribute('.toolbar .tb-btn:has-text("Negro")', 'class'), 'tb-btn active')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible.png') })
     // los otros aspectos se eligen en Ajustes y se ven al momento en Preparado
     for (const st of ['franja', 'limpio', 'contorno', 'sombra']) {

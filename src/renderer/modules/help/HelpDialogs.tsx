@@ -22,7 +22,8 @@ export const SHORTCUTS: [string, string][] = [
   ['B', 'Pantalla en negro'],
   ['W', 'Pantalla en blanco'],
   ['L', 'Logotipo'],
-  ['C', 'Limpiar: quitar el texto y dejar el fondo']
+  ['C', 'Limpiar: quitar el texto y dejar el fondo'],
+  ['Letras y números en la pestaña Biblia', 'Empiezan una cita nueva (Juan 3:16); allí B, W, L y C se escriben y no hacen su atajo']
 ]
 
 export function ShortcutsDialog(): JSX.Element {

@@ -70,6 +70,28 @@ export function BibleLibrary(): JSX.Element {
   useEffect(() => void loadBibles(), [loadBibles])
   useEffect(() => listen('focus-search', () => searchRef.current?.focus()), [])
 
+  // Con la pestaña Biblia abierta, cualquier letra o número que se teclee (sin estar escribiendo en otro campo) empieza
+  // una cita nueva en el cuadro: más rápido durante el culto. Flechas, Espacio, Intro y Ctrl+… siguen con sus funciones.
+  // Solo llega cuando GOD'S FAM es la ventana activa (si se ha hecho clic en otro programa, Windows no le pasa las teclas).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const el = searchRef.current
+      if (!el || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return
+      if (!/[\p{L}\p{N}]/u.test(e.key)) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
+      if (document.querySelector('[data-modal-open], .ctxmenu, .bgpop')) return
+      // la tecla no hace su atajo (B, W, L, C…): se escribe en el cuadro como el comienzo de una cita
+      e.stopPropagation()
+      el.value = ''
+      setQ('')
+      el.dataset.fresh = '0'
+      el.focus()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
   // Libros de la traducción elegida
   useEffect(() => {
     if (!bibleId) return setBooks([])
@@ -240,7 +262,7 @@ export function BibleLibrary(): JSX.Element {
   }, [refText])
   const selectBook = (): void => {
     const el = searchRef.current
-    if (el && bookInfo && el.value.startsWith(bookInfo.name)) el.setSelectionRange(0, bookInfo.name.length)
+    if (el && bookInfo && el.value === refText && el.value.startsWith(bookInfo.name)) el.setSelectionRange(0, bookInfo.name.length)
   }
   const chapterStep = (d: number): void => {
     const c = chapter + d
