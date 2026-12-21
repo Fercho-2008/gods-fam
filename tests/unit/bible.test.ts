@@ -97,6 +97,10 @@ describe('Biblias en la base de datos', () => {
     const ph = d.bibles.search('PRB', '"el amor es"')
     expect(ph.kind === 'words' && ph.hits[0].reference).toBe('1 Corintios 13:4')
     expect(d.bibles.search('PRB', 'zzzz').kind).toBe('none')
+    // modo cita: las palabras no se buscan (evita accidentes); modo palabras: no se interpreta como cita
+    expect(d.bibles.search('PRB', 'amo dios', 'ref').kind).toBe('none')
+    expect(d.bibles.search('PRB', 'jn 3:16', 'ref').kind).toBe('passage')
+    expect(d.bibles.search('PRB', 'amo dios', 'words').kind).toBe('words')
   })
 
   it('capítulo completo cuando no se indican versículos', () => {

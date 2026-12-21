@@ -164,7 +164,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('bibles:books', (_e, id) => data.bibles.books(id))
   handle('bibles:chapter', (_e, id, book, chapter) => data.bibles.chapter(id, book, chapter))
   handle('bibles:passage', (_e, id, ref) => data.bibles.passage(id, ref))
-  handle('bibles:search', (_e, id, q) => data.bibles.search(id, q))
+  handle('bibles:search', (_e, id, q, mode) => data.bibles.search(id, q, mode))
   handle('bibles:marks', (_e, kind) => data.bibles.marks(kind))
   handle('bibles:addMark', (_e, kind, ref, label) => data.bibles.addMark(kind, ref, label))
   handle('bibles:removeMark', (_e, id) => data.bibles.removeMark(id))

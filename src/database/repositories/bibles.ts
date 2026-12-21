@@ -120,11 +120,13 @@ export class BiblesRepo {
     }
   }
 
-  search(bibleId: string, query: string, limit = 200): BibleSearchResult {
+  /** mode: 'ref' solo citas, 'words' solo palabras, 'auto' (por defecto) lo que encaje. */
+  search(bibleId: string, query: string, mode: 'auto' | 'ref' | 'words' = 'auto', limit = 200): BibleSearchResult {
     const q = query.trim()
     if (!q) return { kind: 'none', message: '' }
     const books = this.books(bibleId)
-    const ref = parseReference(books, q)
+    const ref = mode === 'words' ? null : parseReference(books, q)
+    if (!ref && mode === 'ref') return { kind: 'none', message: `«${q}» no es una cita. Para buscar palabras, pulsa la lupa.` }
     if (ref) {
       const from = ref.from ?? 1
       const to = ref.to ?? Math.max(...this.chapter(bibleId, ref.book, ref.chapter).map((v) => v.verseTo), 1)

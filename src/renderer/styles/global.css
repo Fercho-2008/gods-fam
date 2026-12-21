@@ -506,3 +506,8 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .out-modes button { justify-content: flex-start; height: 23px; }
 .out-modes button.active { background: #4a2525; border-color: var(--live); color: #fff; }
 .out-info { overflow: hidden; }
+/* Biblia: botón lupa (buscar palabras) / Biblia (volver a citas) junto al cuadro */
+.bible-mode { margin-left: 3px; }
+.bible-mode.words { background: var(--sel); border-color: #4a6da3; color: #fff; }
+.search .bible-mode svg, .search button svg { position: static; color: inherit; pointer-events: none; }
+.search input.bible-ref { padding-left: 8px; }

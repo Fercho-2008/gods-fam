@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settings, Star, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settings, Star, X } from 'lucide-react'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
@@ -41,6 +41,10 @@ export function BibleLibrary(): JSX.Element {
   const [dragId, setDragId] = useState<string | null>(null)
   const [anchor, setAnchor] = useState<number | null>(1)
   const [q, setQ] = useState('')
+  /** Lupa: buscar palabras dentro de los versículos en vez de citas. */
+  const [words, setWords] = useState(false)
+  const wordsRef = useRef(false)
+  wordsRef.current = words
   const [hits, setHits] = useState<{ list: BibleHit[]; total: number } | null>(null)
   const [message, setMessage] = useState('')
   const [marksTab, setMarksTab] = useState<'recent' | 'favorite'>('recent')
@@ -153,11 +157,20 @@ export function BibleLibrary(): JSX.Element {
   /** Intro: una cita (Juan 3:16) sale directamente en la pantalla; si son palabras, se buscan. */
   const goRef = async (): Promise<void> => {
     if (!bibleId || !q.trim()) return
+    // modo palabras (lupa): se busca el texto tal cual, nunca se interpreta como cita
+    if (words) {
+      const r = await run(() => api('bibles:search', bibleId, q.trim(), 'words'))
+      if (!r) return
+      setMessage(r.kind === 'none' ? r.message : '')
+      setHits(r.kind === 'words' ? { list: r.hits, total: r.total } : null)
+      return
+    }
     // «juan» → «Juan 1:1» (o donde se quedó la última vez), «juan 3» → «Juan 3:1»; lo escrito se respeta.
     const full = completeRef(q, books, (b) => lastRefs()[b])
     if (full && full !== q) setQ(full)
     const text = full ?? q.trim()
-    const r = await run(() => api('bibles:search', bibleId, text))
+    // modo cita: si no es una cita no se busca nada (así no hay accidentes en pleno culto)
+    const r = await run(() => api('bibles:search', bibleId, text, 'ref'))
     if (!r) return
     setMessage('')
     if (r.kind === 'passage') {
@@ -257,7 +270,7 @@ export function BibleLibrary(): JSX.Element {
   // El cuadro muestra la cita actual («Génesis 1:1»); al entrar en él queda seleccionado el libro y lo que se escriba la sustituye.
   const refText = bookInfo && sel ? `${bookInfo.name} ${chapter}:${sel.from}${sel.to !== sel.from ? '-' + sel.to : ''}` : ''
   useEffect(() => {
-    if (document.activeElement !== searchRef.current && !hits) setQ(refText)
+    if (document.activeElement !== searchRef.current && !hits && !wordsRef.current) setQ(refText)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refText])
   const selectBook = (): void => {
@@ -326,7 +339,6 @@ export function BibleLibrary(): JSX.Element {
         <button className="icon bible-gear" onClick={openGear} title="Opciones: importar traducciones, mostrar libros y capítulos, traducciones ocultas" aria-label="Opciones de la Biblia"><Settings size={15} /></button>
         <span className="tool-sep" />
         <div className="search">
-          <Search size={14} />
           <input
             ref={searchRef}
             className="bible-ref"
@@ -336,7 +348,7 @@ export function BibleLibrary(): JSX.Element {
               const v = el.value
               const inserting = (e.nativeEvent as InputEvent).inputType?.startsWith('insert')
               // Autocompletar el libro: se escribe el nombre entero y queda seleccionado lo que falta.
-              if (inserting && el.selectionStart === v.length && isBookPart(v)) {
+              if (!words && inserting && el.selectionStart === v.length && isBookPart(v)) {
                 const b = completeBook(v, books)
                 if (b && b.name.length > typedLength(v, b.name)) {
                   // se aplica ya mismo: si la propuesta no cambia («Génesis» otra vez) React no volvería a pintar
@@ -362,7 +374,7 @@ export function BibleLibrary(): JSX.Element {
             onKeyDown={(e) => {
               const el = e.currentTarget
               // con la cita actual a la vista y el libro seleccionado, lo que se escribe empieza una cita nueva
-              if (e.key.length === 1 && !e.ctrlKey && !e.altKey && el.value === refText && el.selectionStart === 0 && (el.selectionEnd ?? 0) > 0) {
+              if (!words && e.key.length === 1 && !e.ctrlKey && !e.altKey && el.value === refText && el.selectionStart === 0 && (el.selectionEnd ?? 0) > 0) {
                 el.value = ''
                 setQ('')
               }
@@ -372,7 +384,7 @@ export function BibleLibrary(): JSX.Element {
                 return
               }
               // Espacio o →: libro → capítulo → versículo (solo con el cursor al final)
-              if ((e.key === ' ' || e.key === 'ArrowRight') && el.selectionEnd === el.value.length) {
+              if (!words && (e.key === ' ' || e.key === 'ArrowRight') && el.selectionEnd === el.value.length) {
                 const step = nextStep(el.value, books)
                 if (!step) return
                 e.preventDefault()
@@ -386,10 +398,25 @@ export function BibleLibrary(): JSX.Element {
                 }
               }
             }}
-            placeholder="Libro capítulo:versículo (p. ej. Juan 3:16) o palabras · Intro proyecta"
+            placeholder={words ? 'Palabras de un versículo (p. ej. amor paciente) · Intro busca' : 'Libro capítulo:versículo (p. ej. Juan 3:16) · Intro proyecta'}
             aria-label="Buscar en la Biblia"
           />
-          {hits && <button className="ghost icon" onClick={() => { setHits(null); setMessage(''); setQ(refText) }} aria-label="Cerrar la búsqueda"><X size={13} /></button>}
+          {hits && <button className="ghost icon" onClick={() => { setHits(null); setMessage(''); setQ(words ? '' : refText) }} aria-label="Cerrar la búsqueda"><X size={13} /></button>}
+          <button
+            className={'icon bible-mode' + (words ? ' words' : '')}
+            onClick={() => {
+              const next = !words
+              setWords(next)
+              setHits(null)
+              setMessage('')
+              setQ(next ? '' : refText)
+              requestAnimationFrame(() => searchRef.current?.focus())
+            }}
+            title={words ? 'Volver a las citas bíblicas (Juan 3:16)' : 'Buscar palabras dentro de los versículos'}
+            aria-label={words ? 'Volver a las citas bíblicas' : 'Buscar palabras'}
+          >
+            {words ? <BookOpen size={15} /> : <Search size={15} />}
+          </button>
         </div>
         <span className="spacer" />
         <button className="icon" disabled={!passage} onClick={() => passage && remember('favorite', passage)} title="Guardar en favoritos">

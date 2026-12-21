@@ -175,7 +175,7 @@ export const ipcSchemas = {
   'bibles:books': z.tuple([id]),
   'bibles:chapter': z.tuple([id, num(90), num(200)]),
   'bibles:passage': z.tuple([id, BibleRefSchema]),
-  'bibles:search': z.tuple([id, text(300)]),
+  'bibles:search': z.tuple([id, text(300), z.enum(['auto', 'ref', 'words']).optional()]),
   'bibles:marks': z.tuple([markKind]),
   'bibles:addMark': z.tuple([markKind, BibleRefSchema, text(200)]),
   'bibles:removeMark': z.tuple([id]),

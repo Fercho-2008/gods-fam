@@ -269,6 +269,19 @@ try {
     // la B no puso la pantalla en negro: se escribió en el cuadro
     await page.keyboard.type('b')
     assert.notEqual(await page.getAttribute('.toolbar .tb-btn:has-text("Negro")', 'class'), 'tb-btn active')
+    // modo cita: unas palabras no se buscan (sin accidentes)
+    await page.fill('.search input.bible-ref', 'texto de prueba')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.bcol.verses .empty:has-text("no es una cita")')
+    assert.equal(await page.locator('.vr.hit').count(), 0)
+    // la lupa pasa a buscar palabras; el icono de la Biblia vuelve a las citas
+    await page.click('.bible-mode')
+    await page.keyboard.type('versiculo 12')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.vr.hit:has-text("versiculo 12")')
+    await page.click('.bible-mode')
+    await page.waitForFunction(() => document.querySelectorAll('.vr.hit').length === 0)
+    assert.match(await page.inputValue('.search input.bible-ref'), /^Juan 3:16/)
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible.png') })
     // los otros aspectos se eligen en Ajustes y se ven al momento en Preparado
     for (const st of ['franja', 'limpio', 'contorno', 'sombra']) {
