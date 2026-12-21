@@ -1,7 +1,7 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical, Tag } from 'lucide-react'
-import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind } from '@shared/slides'
+import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
 import { useProjection } from '../../state/projection'
@@ -351,6 +351,20 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                   setLyrics(v)
                   setCur(slideAtCaret(v, el.selectionStart, songPresentation({ id: 'x', title: '', lyrics: v }, 'Tahoma').slides.length))
                 }}
+                onPaste={(e) => {
+                  // Letra larga pegada: se divide sola en diapositivas (sin etiquetas, en trozos parecidos)
+                  const text = e.clipboardData.getData('text/plain')
+                  if (text.split('\n').filter((l) => l.trim()).length < 5) return
+                  e.preventDefault()
+                  const el = e.currentTarget
+                  const a = el.selectionStart
+                  const b = el.selectionEnd
+                  const split = autoSplit(caps ? capsAll(text, caps) : text)
+                  const before = lyrics.slice(0, a).replace(/\s+$/, '')
+                  const after = lyrics.slice(b).replace(/^\s+/, '')
+                  const head = before ? before + '\n\n' : ''
+                  apply(head + split + (after ? '\n\n' + after : ''), (head + split).length)
+                }}
                 onClick={syncCaret}
                 onKeyUp={syncCaret}
                 spellCheck={false}
@@ -358,7 +372,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                 autoFocus={!!s}
               />
               </div>
-              <div className="se-help muted">Línea en blanco = diapositiva nueva · Las etiquetas como [Coro] no se proyectan.</div>
+              <div className="se-help muted">Línea en blanco = diapositiva nueva · Al pegar una letra larga se divide sola · Las etiquetas como [Coro] no se proyectan.</div>
             </Panel>
             <Separator />
             <Panel id="preview" defaultSize="55" minSize="30" className="se-right">

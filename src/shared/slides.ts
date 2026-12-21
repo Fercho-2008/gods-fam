@@ -168,3 +168,45 @@ export function sectionKind(label?: string): SectionKind | null {
   if (/^(final|outro|coda|ending)/.test(l)) return 'final'
   return 'otra'
 }
+
+/**
+ * Divide en diapositivas una letra pegada, sin poner etiquetas.
+ * Respeta las estrofas que ya vengan separadas por líneas en blanco; las muy largas (o la letra entera si viene seguida)
+ * se parten en trozos parecidos de hasta `maxLines` líneas, cortando mejor donde una línea acaba en signo de puntuación.
+ * Las líneas muy largas cuentan como dos. Las etiquetas que ya traiga se quedan donde están.
+ */
+export function autoSplit(text: string, maxLines = 4): string {
+  const clean = text.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim()
+  if (!clean) return ''
+  const weight = (l: string): number => (l.length > 42 ? 2 : 1)
+  const out: string[] = []
+  for (const block of clean.split(/\n\s*\n+/)) {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean)
+    const head = lines[0] && /^\[[^\]]+\]$/.test(lines[0]) ? lines.shift()! + '\n' : ''
+    const total = lines.reduce((s, l) => s + weight(l), 0)
+    // reparto parecido: el tamaño ideal se recalcula con lo que queda (10 líneas → 3 + 4 + 3)
+    let partsLeft = Math.ceil(total / maxLines)
+    let remaining = total
+    const chunks: string[][] = []
+    let cur: string[] = []
+    let w = 0
+    lines.forEach((l, i) => {
+      cur.push(l)
+      w += weight(l)
+      const next = lines[i + 1]
+      if (next === undefined) return
+      const target = remaining / partsLeft
+      const punct = /[.!?;:,]$/.test(l)
+      if (w + weight(next) > maxLines || (w >= target - 0.5 && punct) || w >= Math.round(target)) {
+        chunks.push(cur)
+        remaining -= w
+        partsLeft = Math.max(1, partsLeft - 1)
+        cur = []
+        w = 0
+      }
+    })
+    if (cur.length) chunks.push(cur)
+    out.push(head + chunks.map((c) => c.join('\n')).join('\n\n'))
+  }
+  return out.join('\n\n')
+}

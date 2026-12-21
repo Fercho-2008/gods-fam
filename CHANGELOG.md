@@ -15,6 +15,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **Formato propio de Biblias (.gfb)**, cifrado: solo GOD'S FAM puede abrirlo. Las Biblias que se dejan en `%APPDATA%\GodsFam\bibles` se instalan solas al abrir el programa. Conversor: `npm run biblias:convertir`.
 - **Botón Fondo** en la barra: desplegable con miniaturas de imágenes y vídeos de la biblioteca de medios; el fondo elegido se guarda. Los vídeos se reproducen en bucle en la proyección.
 - **Biblioteca de medios** (pestañas Imágenes, Vídeos y Fondos): los archivos se enlazan desde su carpeta, no se copian. Se muestran con una dirección segura que solo da acceso a los archivos añadidos.
+- Editor: al **pegar una letra larga** (5 líneas o más) se **divide sola** en diapositivas, sin etiquetas: respeta las estrofas que ya vengan separadas y parte las largas en trozos parecidos de 2 a 4 líneas (`autoSplit` en `src/shared/slides.ts`). Ctrl+Z la deja como estaba.
 - Miniaturas de diapositivas **más pequeñas** (caben más) con la letra a todo lo que da la miniatura.
 - Barra: **Ajustes a la izquierda**; «Nuevo» pasa a llamarse «Nuevo servicio» y «Canción» «Nueva canción».
 - Editor: las etiquetas **[Verso 1]**, **[Coro]**… van **de color dentro de la letra**; botón **«Función»** que etiqueta lo seleccionado (o la diapositiva del cursor) con un nombre de la lista o uno nuevo.

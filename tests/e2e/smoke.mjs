@@ -122,6 +122,17 @@ try {
     // se quita para no cambiar el resto de la prueba
     for (let i = 0; i < 8 && (await page.inputValue('.se-lyrics')) !== full; i++) await page.keyboard.press('Control+z')
     assert.equal(await page.inputValue('.se-lyrics'), full)
+    // pegar una letra larga seguida: se divide sola en diapositivas, sin etiquetas
+    await page.keyboard.press('Control+End')
+    await page.evaluate(() => {
+      const dt = new DataTransfer()
+      dt.setData('text/plain', Array.from({ length: 10 }, (_, i) => `línea pegada ${i + 1}`).join('\n'))
+      document.querySelector('.se-lyrics').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
+    })
+    await page.waitForFunction(() => document.querySelectorAll('.se-thumbs .thumb').length === 5)
+    assert.match(await page.inputValue('.se-lyrics'), /canción\n\nlínea pegada 1\nlínea pegada 2\nlínea pegada 3\n\nlínea pegada 4/)
+    await page.keyboard.press('Control+z')
+    assert.equal(await page.inputValue('.se-lyrics'), full)
     await page.click('.tabs-h button:has-text("Datos")')
     await page.fill('#se-author', 'Tradicional')
     await page.fill('#se-tags', 'adoración, clásico')
