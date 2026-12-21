@@ -12,6 +12,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **Editor de canciones por diapositivas**: botones Verso, Coro, Pre-coro, Puente, Intro, Final, Nueva diapositiva y Dividir cada N líneas, con vista previa grande y lista de diapositivas. Ctrl+S guarda; avisa si se cierra con cambios sin guardar.
 - Acceso directo «GOD'S FAM» en el escritorio (`scripts/abrir-gods-fam.ps1`): actualiza desde GitHub, recompila si hace falta y abre la app.
 
+- **Formato propio de Biblias (.gfb)**, cifrado: solo GOD'S FAM puede abrirlo. Las Biblias que se dejan en `%APPDATA%\GodsFam\bibles` se instalan solas al abrir el programa. Conversor: `npm run biblias:convertir`.
+- Lectura de Biblias .ewb del formato antiguo además del moderno.
+- La proyección se abre a pantalla completa y sin bordes; con una sola pantalla, Esc vuelve al programa.
+- Ningún texto del programa menciona otros programas de proyección.
+
 ### Corregido
 - Las copias previas a una actualización de la base de datos ya no se borran solas; cada copia se comprueba al crearla.
 

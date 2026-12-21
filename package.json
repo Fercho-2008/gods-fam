@@ -2,7 +2,7 @@
   "name": "gods-fam",
   "productName": "GOD'S FAM",
   "version": "0.1.0",
-  "description": "GOD'S FAM — software de proyección y realización audiovisual para iglesias. One family. One purpose. One worship.",
+  "description": "GOD'S FAM â€” software de proyecciÃ³n y realizaciÃ³n audiovisual para iglesias. One family. One purpose. One worship.",
   "author": "Iglesia Maranatha",
   "license": "UNLICENSED",
   "private": true,
@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/smoke.mjs",
+    "biblias:convertir": "node scripts/convertir-biblias.mts",
     "dist:win": "npm run build && electron-builder --win --x64",
     "dist:zip": "npm run build && electron-builder --win zip --x64",
     "dist:dir": "npm run build && electron-builder --dir"

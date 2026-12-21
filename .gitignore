@@ -9,3 +9,7 @@ test-results/
 # Biblias con copyright y bases de datos: nunca al repositorio (es publico)
 *.ewb
 *.db
+
+# Biblias en formato propio (tienen copyright: nunca al repositorio)
+*.gfb
+_biblias-*/

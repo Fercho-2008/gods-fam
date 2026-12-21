@@ -171,7 +171,7 @@ export function BibleLibrary(): JSX.Element {
     return (
       <div className="empty">
         <h4>Todavía no hay ninguna Biblia</h4>
-        Importa las traducciones que uses desde sus archivos de EasyWorship (.ewb). Se guardan dentro de GOD'S FAM y funcionan sin Internet.
+        Importa tus Biblias en formato GOD'S FAM (.gfb). Se guardan dentro del programa y funcionan sin Internet.
         <button className="primary" onClick={importBibles} style={{ marginTop: 6 }}>
           <FileDown size={15} /> Importar Biblias…
         </button>

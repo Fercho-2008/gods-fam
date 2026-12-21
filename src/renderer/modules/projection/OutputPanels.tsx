@@ -76,7 +76,7 @@ export function PreviewPanel(): JSX.Element {
 export function LivePanel(): JSX.Element {
   const { live, liveIndex, mode, status } = useProjection()
   const on = status.open
-  const where = status.windowed ? `${status.displayLabel} (en ventana: solo hay una pantalla)` : status.displayLabel
+  const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
   return (
     <section className="panel">
       <div className="panel-head live">

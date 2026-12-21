@@ -10,7 +10,7 @@ import { SongEditor } from './SongEditor'
 
 /**
  * Biblioteca de canciones: lista a todo el ancho. Al elegir una canción, sus diapositivas aparecen en «Preparado»
- * (como en EasyWorship); doble clic la añade al servicio. Las acciones están en la barra de la biblioteca.
+ * (como en los programas de proyección habituales); doble clic la añade al servicio. Las acciones están en la barra de la biblioteca.
  */
 export function SongsLibrary(): JSX.Element {
   const { run, service, setService, notify, songsRevision, bumpSongs, settings, selectItem } = useApp()

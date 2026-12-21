@@ -97,7 +97,7 @@ export function useCommands(): Commands {
       toggleOutput: () =>
         void run(async () => {
           const s = await projection.toggleOutput()
-          notify(s.open ? `Proyectando en ${s.displayLabel}${s.windowed ? ' (en ventana: solo hay una pantalla)' : ''}` : 'Proyección apagada', 'info')
+          notify(s.open ? `Proyectando en ${s.displayLabel}${s.windowed ? '. Solo hay una pantalla: pulsa Esc para volver al programa' : ''}` : 'Proyección apagada', 'info')
         })
     }),
     [app, run, setService, service, selectedItemId, selectItem, setDialog, refreshDb, notify]

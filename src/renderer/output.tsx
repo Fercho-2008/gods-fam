@@ -12,7 +12,16 @@ function Output(): JSX.Element {
   const [s, setS] = useState<OutputState>({ mode: 'show', presentation: null, index: 0 })
   useEffect(() => {
     void api('output:get').then(setS).catch(() => {})
-    return window.gf.on('output:state', (x) => setS(x as OutputState))
+    // Con una sola pantalla la proyección la tapa: Esc vuelve al programa.
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') void api('output:close').catch(() => {})
+    }
+    window.addEventListener('keydown', onKey)
+    const off = window.gf.on('output:state', (x) => setS(x as OutputState))
+    return () => {
+      off()
+      window.removeEventListener('keydown', onKey)
+    }
   }, [])
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#000', cursor: 'none' }}>

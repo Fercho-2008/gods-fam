@@ -103,6 +103,13 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
 - e2e nuevas: editor, proyección (2.ª ventana, flechas, negro), Biblia sintética (`writeFakeEwb` importado desde el .mjs; Node la ejecuta quitando tipos).
 - Acceso directo del escritorio `GOD'S FAM.lnk` → `scripts/abrir-gods-fam.ps1` (git pull --ff-only si no hay cambios locales, npm install si
   cambió el lock, build si cambió el commit, abre `electron.exe .`). Así el usuario siempre abre la última versión subida.
+- **Biblias en formato propio .gfb** (`src/database/bible/gfb.ts`: AES-256-GCM + gzip, clave dentro del programa; `loadBible.ts` abre .gfb/.ewb
+  moderno/.ewb antiguo `ewb2009.ts`). Al arrancar, `src/main/bibles.ts` instala los .gfb de `%APPDATA%\GodsFam\bibles` y los mueve a `instaladas`.
+  Conversor: `npm run biblias:convertir -- <origen> <destino> [--instalar]`. Las 8 del usuario convertidas en `C:\Users\82sev\Desktop\APP\Biblias GOD'S FAM`
+  (originales extraídas en `C:\Users\82sev\Desktop\APP\_biblias-ew8-originales`). NUNCA subir .ewb ni .gfb (repo público, la clave está en el código).
+  El usuario NO quiere que la app mencione «EasyWorship» en ningún texto visible.
+- Proyección: siempre pantalla completa sin bordes; con una sola pantalla Esc cierra (como EasyWorship 8, petición del usuario).
+- PENDIENTE pedido por el usuario: botón «Fondo» en la barra (desplegable con miniaturas de imágenes y vídeos, enlazado a la biblioteca de medios).
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos
 - El usuario pasó 8 Biblias (.ewb): DHH, LBLA, NTV, NVI, NVIS (solo NT), PDT, RVR60, TLA. Tienen copyright: **NUNCA subirlas al repositorio**

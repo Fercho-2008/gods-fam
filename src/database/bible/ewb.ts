@@ -1,5 +1,5 @@
 /**
- * Lector de Biblias en formato .ewb (EasyWorship 6/7).
+ * Lector de Biblias en formato .ewb (formato de otros programas, versión moderna).
  *
  * Formato (deducido y verificado con 8 traducciones):
  *  - Es una base de datos SQLite.
@@ -68,7 +68,7 @@ export function parseEwb(path: string): ParsedBible {
   try {
     const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => String(r.name)))
     for (const t of ['header', 'books', 'streams'])
-      if (!tables.has(t)) throw new Error('El archivo no es una Biblia de EasyWorship válida (.ewb)')
+      if (!tables.has(t)) throw new Error('El archivo no es una Biblia válida (.ewb)')
 
     const h = db.prepare('SELECT name, abbrev_name, lang_code, copyright FROM header LIMIT 1').get() as
       | { name: string; abbrev_name: string; lang_code: string; copyright: string | null }

@@ -18,7 +18,7 @@ function slideAtCaret(lyrics: string, pos: number, total: number): number {
 }
 
 /**
- * Editor de canciones por diapositivas (inspirado en el editor de EasyWorship):
+ * Editor de canciones por diapositivas:
  * a la izquierda la letra con botones para marcar secciones y cortar diapositivas,
  * a la derecha la vista previa grande y la lista de diapositivas resultante. Ctrl+S guarda.
  */

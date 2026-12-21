@@ -7,7 +7,7 @@ import type { BibleImportResult, IpcResult, ServiceWithItems } from '@shared/typ
 import type { Database } from '@database/index'
 import { createBackup, listBackups } from '@database/backup'
 import { defaultServiceName } from '@database/repositories/services'
-import { parseEwb } from '@database/bible/ewb'
+import { loadBibleFile } from '@database/bible/loadBible'
 import type { OutputManager } from '../windows/outputWindow'
 import { listDisplays } from '../displays'
 import { APP_VERSION } from '../version'
@@ -137,14 +137,14 @@ export function registerIpc(ctx: IpcContext): void {
       title: 'Importar Biblias',
       buttonLabel: 'Importar',
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Biblias de EasyWorship (*.ewb)', extensions: ['ewb'] }]
+      filters: [{ name: 'Biblias (*.gfb, *.ewb)', extensions: ['gfb', 'ewb'] }]
     }
     const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
     if (r.canceled || r.filePaths.length === 0) return null
     const out: BibleImportResult = { imported: [], errors: [] }
     for (const f of r.filePaths) {
       try {
-        const info = data.bibles.importParsed(parseEwb(f), basename(f))
+        const info = data.bibles.importParsed(loadBibleFile(f), basename(f))
         out.imported.push(info)
         log.info(`Biblia importada: ${info.abbrev} (${info.verseCount} versículos) desde ${basename(f)}`)
       } catch (err) {

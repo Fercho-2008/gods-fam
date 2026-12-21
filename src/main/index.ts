@@ -9,6 +9,7 @@ import { watchDisplays } from './displays'
 import { createControlWindow } from './windows/controlWindow'
 import { OutputManager } from './windows/outputWindow'
 import { registerIpc } from './ipc/register'
+import { installBibles } from './bibles'
 import { APP_VERSION } from './version'
 
 // Sin tráfico de red en segundo plano de Chromium (actualizaciones de componentes, diccionarios…).
@@ -98,6 +99,7 @@ if (!app.requestSingleInstanceLock()) {
       }
     })
 
+    installBibles(data, paths.bibles, log)
     control = createControlWindow(icon)
     control.on('closed', () => {
       control = null

@@ -52,10 +52,17 @@ export class OutputManager {
     if (this.win) return this.status()
     const { display, windowed } = this.pick()
     const b = display.bounds
+    // Siempre a pantalla completa y sin bordes, como un proyector. Si es la misma pantalla que la de control
+    // (solo hay una), se puede enfocar para volver con Esc.
     const win = new BrowserWindow({
-      ...(windowed
-        ? { width: 960, height: 540, x: b.x + Math.round((b.width - 960) / 2), y: b.y + Math.round((b.height - 540) / 2), frame: true }
-        : { x: b.x, y: b.y, width: b.width, height: b.height, frame: false, fullscreen: true, focusable: false, skipTaskbar: true }),
+      x: b.x,
+      y: b.y,
+      width: b.width,
+      height: b.height,
+      frame: false,
+      fullscreen: true,
+      focusable: windowed,
+      skipTaskbar: !windowed,
       show: false,
       title: "GOD'S FAM — Proyección",
       backgroundColor: '#000000',
@@ -73,6 +80,12 @@ export class OutputManager {
     })
     win.setMenu(null)
     if (!windowed) win.setAlwaysOnTop(true, 'screen-saver')
+    win.webContents.on('before-input-event', (e, input) => {
+      if (input.type === 'keyDown' && input.key === 'Escape') {
+        e.preventDefault()
+        this.close()
+      }
+    })
     win.once('ready-to-show', () => (windowed ? win.show() : win.showInactive()))
     win.on('closed', () => {
       this.win = null

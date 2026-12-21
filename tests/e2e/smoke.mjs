@@ -7,6 +7,9 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { writeFakeEwb } from '../helpers/fakeEwb.ts'
+import { parseEwb } from '../../src/database/bible/ewb.ts'
+import { encodeGfb } from '../../src/database/bible/gfb.ts'
+import { writeFileSync } from 'node:fs'
 
 const root = new URL('../../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')
 const dataDir = mkdtempSync(join(tmpdir(), 'godsfam-e2e-'))
@@ -156,7 +159,8 @@ try {
       await page.screenshot({ path: join(shotDir, 'live.png') })
       await out.screenshot({ path: join(shotDir, 'output.png') })
     }
-    await page.keyboard.press('F5')
+    // con una sola pantalla, Esc en la proyección vuelve al programa
+    await out.keyboard.press('Escape').catch(() => {}) // la ventana se cierra durante la pulsación
     await page.waitForSelector('.live-state:not(.on)')
   })
 
@@ -220,8 +224,15 @@ try {
 
   await app.close()
 
-  await step('tras reiniciar, todo sigue guardado', async () => {
+  await step('tras reiniciar, todo sigue guardado y se instala una Biblia .gfb dejada en la carpeta', async () => {
+    const tmp = join(dataDir, 'otra.ewb')
+    writeFakeEwb(tmp, 'Otra Biblia', 'OTB', [{ number: 43, name: 'Juan', abbrev: 'Jn', alt: 'Jua', chapters: [['Uno.']] }])
+    writeFileSync(join(dataDir, 'bibles', 'OTB.gfb'), encodeGfb(parseEwb(tmp)))
     ;({ app, page } = await launch())
+    assert.ok(existsSync(join(dataDir, 'bibles', 'instaladas', 'OTB.gfb')))
+    await page.click('.lib-tab:has-text("Biblia")')
+    await page.waitForSelector('.bible-pick option:has-text("OTB")', { state: 'attached' })
+    await page.click('.lib-tab:has-text("Canciones")')
     await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 3)
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
     // el pasaje bíblico del servicio se vuelve a cargar en Preparado
