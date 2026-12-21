@@ -134,6 +134,14 @@ function General(): JSX.Element {
           </select>
         </div>
         <div className="field">
+          <label htmlFor="set-tpos">Posición del texto en la pantalla</label>
+          <select id="set-tpos" value={s.projection.textPos ?? 'center'} onChange={(e) => void updateSettings({ projection: { textPos: e.target.value as 'top' | 'center' | 'bottom' } })}>
+            <option value="top">Arriba (si algo tapa la parte de abajo, p. ej. el predicador)</option>
+            <option value="center">Centro (normal)</option>
+            <option value="bottom">Abajo</option>
+          </select>
+        </div>
+        <div className="field">
           <label htmlFor="set-verses">Versículos por diapositiva</label>
           <select id="set-verses" value={s.projection.bibleVersesPerSlide} onChange={(e) => void updateSettings({ projection: { bibleVersesPerSlide: Number(e.target.value) } })}>
             {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}

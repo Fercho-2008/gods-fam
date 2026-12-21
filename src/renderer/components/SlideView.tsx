@@ -72,7 +72,7 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
     <div ref={outer} className={`sv${fill ? ' fill' : ''}${thumb ? ' sv-mini' : ''}${className ? ' ' + className : ''}`}>
       {scale > 0 && (
         <div
-          className={`sv-stage ${style} mode-${mode} bv-${presentation?.look?.variant ?? 'sombra'}`}
+          className={`sv-stage ${style} mode-${mode} bv-${presentation?.look?.variant ?? 'sombra'} pos-${presentation?.look?.pos ?? 'center'}`}
           style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, ['--ref-scale' as string]: presentation?.look?.refScale ?? 0.82, fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
         >
           <Fade k={bgKey} ms={transition}>{bgNode}</Fade>
@@ -158,7 +158,7 @@ function SlideText({ slide, style, credits, look }: { slide: Slide; style: 'song
     const best = fitFontSize(lim.min, lim.max, fits)
     t.style.fontSize = `${best}px`
     setSize(best)
-  }, [slide.text, slide.parts, style, look?.variant, look?.max, look?.refScale])
+  }, [slide.text, slide.parts, style, look?.variant, look?.max, look?.refScale, look?.pos])
 
   return (
     <>

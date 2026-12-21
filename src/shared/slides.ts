@@ -190,8 +190,8 @@ export function biblePresentation(p: BiblePassage, versesPerSlide: number, font:
 }
 
 /** Aspecto de la letra a partir de los ajustes. */
-export function lookOf(p?: { bibleStyle: TextLook['variant']; textMax: number; refScale: number } | null): TextLook {
-  return { variant: p?.bibleStyle ?? 'sombra', max: p?.textMax ?? 110, refScale: p?.refScale ?? 0.82 }
+export function lookOf(p?: { bibleStyle: TextLook['variant']; textMax: number; refScale: number; textPos?: TextLook['pos'] } | null): TextLook {
+  return { variant: p?.bibleStyle ?? 'sombra', max: p?.textMax ?? 110, refScale: p?.refScale ?? 0.82, pos: p?.textPos ?? 'center' }
 }
 
 /** Tipo de sección de una etiqueta («Verso 2», «Coro», «Pre-coro»…) para darle su color en las miniaturas. */

@@ -314,6 +314,21 @@ try {
       await page.waitForSelector(`.monitor.prep .sv-stage.bv-${st}`)
       if (shotDir && st !== 'sombra') await page.locator('.monitor.prep').screenshot({ path: join(shotDir, `bible-${st}.png`) })
     }
+    // posición del texto: arriba deja libre la parte baja de la pantalla
+    for (const pos of ['top', 'bottom', 'center']) {
+      await page.keyboard.press('Control+,')
+      await page.selectOption('#set-tpos', pos)
+      await page.click('.dialog button:has-text("Cerrar")')
+      await page.waitForSelector(`.monitor.prep .sv-stage.pos-${pos}`)
+      const r = await page.evaluate(() => {
+        const st = document.querySelector('.monitor.prep .sv-stage').getBoundingClientRect()
+        const tx = document.querySelector('.monitor.prep .sv-text').getBoundingClientRect()
+        return { top: (tx.top - st.top) / st.height, bottom: (tx.bottom - st.top) / st.height }
+      })
+      if (pos === 'top') assert.ok(r.bottom < 0.6, `arriba: el texto llega al ${Math.round(r.bottom * 100)} %`)
+      if (pos === 'bottom') assert.ok(r.top > 0.4, `abajo: el texto empieza en el ${Math.round(r.top * 100)} %`)
+      if (shotDir && pos !== 'center') await page.locator('.monitor.prep').screenshot({ path: join(shotDir, `pos-${pos}.png`) })
+    }
     await page.click('.lib-tab:has-text("Canciones")')
   })
 

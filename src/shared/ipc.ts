@@ -77,6 +77,7 @@ export const SettingsSchema = z.object({
       textMax: z.number().int().min(60).max(200).default(110),
       /** Tamaño de la cita y la traducción respecto al texto (0,5 – 1). */
       refScale: z.number().min(0.5).max(1).default(0.82),
+      textPos: z.enum(['top', 'center', 'bottom']).default('center'),
       /** Fondos por defecto (imagen o vídeo de la biblioteca de medios); null = degradado oscuro. */
       songBackgroundId: id.nullable().default(null),
       bibleBackgroundId: id.nullable().default(null),
@@ -130,7 +131,7 @@ export const OutputStateSchema = z.object({
       copyright: text(1000).optional(),
       slides: z.array(SlideSchema).max(2000),
       background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
-      look: z.object({ variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']), max: z.number().min(40).max(240), refScale: z.number().min(0.4).max(1) }).optional()
+      look: z.object({ variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']), max: z.number().min(40).max(240), refScale: z.number().min(0.4).max(1), pos: z.enum(['top', 'center', 'bottom']).optional() }).optional()
     })
     .nullable(),
   index: z.number().int().min(0),

@@ -56,7 +56,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const split = useDefaultLayout({ id: 'gf-song-editor', storage: localStorage })
   const pres = useMemo(
     () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)),
-    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale]
+    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
   )
   const total = pres.slides.length
   const sections = useMemo(() => sectionNames(lyrics), [lyrics])

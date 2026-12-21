@@ -143,3 +143,8 @@
   -webkit-text-stroke: 0.075em #000;
   text-shadow: 0.06em 0.06em 0 #000, 0.075em 0.085em 0.03em rgba(0, 0, 0, 0.85), 0 0 0.15em rgba(0, 0, 0, 0.5);
 }
+
+/* Posición del texto (Ajustes → General): arriba deja libre la parte baja (p. ej. una pantalla detrás del predicador). */
+.sv .sv-stage.pos-top .sv-area { bottom: 42% !important; align-items: flex-start; }
+.sv .sv-stage.pos-bottom .sv-area { top: 42% !important; align-items: flex-end; }
+.sv .sv-stage.pos-top .sv-credits { top: calc(58% + 12px); bottom: auto; }

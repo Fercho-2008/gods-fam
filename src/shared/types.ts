@@ -135,7 +135,7 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
@@ -263,7 +263,11 @@ export interface TextLook {
   max: number
   /** Tamaño de la cita y la traducción respecto al texto. */
   refScale: number
+  /** Dónde va el texto: arriba (si algo tapa la parte baja de la pantalla), centro o abajo. */
+  pos?: TextPos
 }
+
+export type TextPos = 'top' | 'center' | 'bottom'
 
 export interface Background {
   mediaId: string
