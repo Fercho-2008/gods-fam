@@ -119,6 +119,13 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   `bibleBackgroundId` (sustituyen a `backgroundId`), columna `songs.backgrounds` JSON `{song, slides:{índice:mediaId}}` (migración v4),
   `remapSlideBackgrounds` mantiene el fondo con su diapositiva al editar la letra. SlideView resuelve diapositiva → canción → por defecto.
 - ✅ «Enviar a directo» en el centro de la barra (`.tb-golive`); quitado del panel Preparado.
+- ▶ SIGUIENTE (pedido del usuario, 21-12-2026), en este orden:
+  1. Búsqueda de la Biblia como en EW8: al escribir la referencia, el libro se autocompleta antes de terminarlo (p. ej. «gen» → «Génesis»)
+     y **Intro proyecta directamente** el versículo en la pantalla (sin pasar por Preparado).
+  2. Estética de los versículos: referencia visual del usuario = letra blanca muy gruesa con contorno/sombra negra, centrada, sobre fondo,
+     abreviatura «(RVR)» al final del texto y la cita («Génesis 1:2») abajo a la derecha. Ofrecer **pocos estilos** a elegir
+     (p. ej. «Clásico con contorno», «Limpio», «Con franja») y la letra **siempre lo más grande posible** ocupando toda la pantalla según la cantidad de texto
+     (ya existe `fitFontSize`; subir `FONT_LIMITS.bible` y reducir márgenes).
 - Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos
