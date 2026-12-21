@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Film, Plus } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, Film, Music, Plus } from 'lucide-react'
 import type { MediaItem } from '@shared/types'
 import { api } from '../../api'
 import { mediaChanged, mediaUrl } from '../../state/media'
@@ -18,21 +18,68 @@ export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
   )
 }
 
-/** Marcas que dicen dónde se usa un fondo («Canciones», «Biblia», «Esta diapositiva»…). */
-export function Badges({ list }: { list: string[] }): JSX.Element | null {
+export type BadgeKind = 'song' | 'bible'
+
+/** Marcas pequeñas que dicen dónde es fondo por defecto: ♪ canciones, libro = versículos. */
+export function Badges({ list }: { list: BadgeKind[] }): JSX.Element | null {
   if (!list.length) return null
-  return <span className="badges">{list.map((b) => <span key={b}>{b}</span>)}</span>
+  return (
+    <span className="badges">
+      {list.includes('song') && <span title="Fondo por defecto de las canciones"><Music size={11} /></span>}
+      {list.includes('bible') && <span title="Fondo por defecto de los versículos"><BookOpen size={11} /></span>}
+    </span>
+  )
 }
 
-/** Cuadrícula de fondos: «Ninguno»/«Por defecto», los medios de la biblioteca y «Añadir…». */
+export interface MenuItem {
+  label: string
+  onClick(): void
+}
+
+/** Menú contextual (clic derecho) sencillo, como el de Windows. */
+export function ContextMenu({ at, items, onClose }: { at: { x: number; y: number }; items: MenuItem[]; onClose(): void }): JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const down = (e: MouseEvent): void => {
+      if (!box.current?.contains(e.target as Node)) onClose()
+    }
+    const key = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('mousedown', down, true)
+    window.addEventListener('keydown', key, true)
+    return () => {
+      window.removeEventListener('mousedown', down, true)
+      window.removeEventListener('keydown', key, true)
+    }
+  }, [onClose])
+  // que no se salga de la ventana
+  const x = Math.min(at.x, window.innerWidth - 270)
+  const y = Math.min(at.y, window.innerHeight - items.length * 26 - 12)
+  return (
+    <div ref={box} className="ctxmenu" role="menu" style={{ left: x, top: y }}>
+      {items.map((it) => (
+        <button key={it.label} role="menuitem" onClick={() => { onClose(); it.onClick() }}>{it.label}</button>
+      ))}
+    </div>
+  )
+}
+
+/** Cuadrícula de fondos: «Ninguno»/«Por defecto», los medios de la biblioteca y «Añadir…». Clic derecho = menú. */
 export function MediaGrid(props: {
   items: MediaItem[]
   none?: { label: string; title: string; current: boolean; onPick(): void }
-  badges?: (m: MediaItem) => string[]
+  badges?: (m: MediaItem) => BadgeKind[]
   current?: (m: MediaItem) => boolean
   onPick(m: MediaItem): void
   onAdded?(added: MediaItem[]): void
+  menu?: (m: MediaItem) => MenuItem[]
+  names?: boolean
 }): JSX.Element {
+  const [ctx, setCtx] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
   const add = async (): Promise<void> => {
     const added = await api('media:add', 'any')
     if (!added.length) return
@@ -40,24 +87,35 @@ export function MediaGrid(props: {
     props.onAdded?.(added)
   }
   return (
-    <div className="bggrid">
+    <div className={'bggrid' + (props.names ? ' names' : '')}>
       {props.none && (
         <button className={'bgtile' + (props.none.current ? ' cur' : '')} onClick={props.none.onPick} title={props.none.title}>
-          <span className="mthumb none" />
-          <span className="nm">{props.none.label}</span>
+          <span className="mthumb none"><span>{props.none.label}</span></span>
+          {props.names && <span className="nm">{props.none.label}</span>}
         </button>
       )}
       {props.items.map((m) => (
-        <button key={m.id} className={'bgtile' + (props.current?.(m) ? ' cur' : '')} onClick={() => props.onPick(m)} title={m.path}>
+        <button
+          key={m.id}
+          className={'bgtile' + (props.current?.(m) ? ' cur' : '')}
+          onClick={() => props.onPick(m)}
+          onContextMenu={(e) => {
+            if (!props.menu) return
+            e.preventDefault()
+            setCtx({ m, x: e.clientX, y: e.clientY })
+          }}
+          title={`${m.name}${props.menu ? '\nClic derecho: más opciones' : ''}`}
+        >
           <MediaThumb m={m} />
           <Badges list={props.badges?.(m) ?? []} />
-          <span className="nm">{m.name}</span>
+          {props.names && <span className="nm">{m.name}</span>}
         </button>
       ))}
       <button className="bgtile add" onClick={() => void add().catch((e) => alert(String(e?.message ?? e)))} title="Añadir imágenes o vídeos a la biblioteca">
         <span className="mthumb plus"><Plus size={22} /></span>
-        <span className="nm">Añadir…</span>
+        {props.names && <span className="nm">Añadir…</span>}
       </button>
+      {ctx && props.menu && <ContextMenu at={ctx} items={props.menu(ctx.m)} onClose={() => setCtx(null)} />}
     </div>
   )
 }
@@ -69,6 +127,7 @@ export function Popover({ open, onClose, className, children, anchor }: { open: 
     if (!open) return
     const down = (e: MouseEvent): void => {
       const t = e.target as Node
+      if ((t as HTMLElement).closest?.('.ctxmenu')) return
       if (!box.current?.contains(t) && !anchor.current?.contains(t)) onClose()
     }
     const key = (e: KeyboardEvent): void => {

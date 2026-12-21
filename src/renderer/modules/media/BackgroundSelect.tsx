@@ -34,6 +34,7 @@ export function BackgroundSelect(props: {
         </button>
         <Popover open={open} onClose={() => setOpen(false)} anchor={btn} className="up">
           <MediaGrid
+            names
             items={props.items}
             none={{ label: 'Por defecto', title: props.defaultLabel, current: !props.value, onPick: () => pick(null) }}
             current={(x) => x.id === props.value}

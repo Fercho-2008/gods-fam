@@ -5,7 +5,8 @@ import { api } from '../../api'
 import { useApp } from '../../state/AppState'
 import { applyBackground, mediaChanged, useMedia, type BgTarget } from '../../state/media'
 import { useProjection } from '../../state/projection'
-import { Badges, MediaThumb } from './MediaTile'
+import { Badges, ContextMenu, MediaThumb } from './MediaTile'
+import { backgroundMenu } from './BackgroundPicker'
 
 const plural = (n: number): string => (n === 1 ? '1 archivo' : `${n} archivos`)
 
@@ -19,6 +20,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
   const { backgrounds } = useProjection()
   const { items } = useMedia(kind)
   const [sel, setSel] = useState<MediaItem | null>(null)
+  const [ctx, setCtx] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
   const what = kind === 'image' ? 'imágenes' : kind === 'video' ? 'vídeos' : 'imágenes o vídeos'
 
   const add = (): void =>
@@ -41,7 +43,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
     })
   }
   const use = (m: MediaItem | null, t: BgTarget): void => {
-    const where = t === 'both' ? 'canciones y Biblia' : t === 'song' ? 'canciones' : 'Biblia'
+    const where = t === 'both' ? 'canciones y versículos' : t === 'song' ? 'canciones' : 'versículos'
     void run(() => applyBackground(m, t, updateSettings), m ? `Fondo de ${where}: ${m.name}` : `Sin fondo en ${where}`)
   }
   const byId = (b: Background | null): MediaItem | undefined => (b ? items.find((m) => m.id === b.mediaId) : undefined)
@@ -52,9 +54,9 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
         <button className="primary" onClick={add}><Plus size={15} /> Añadir {what}…</button>
         <span className="tool-sep" />
         <span className="muted" style={{ fontSize: 12 }}>Usar el elegido en:</span>
-        <button disabled={!sel} onClick={() => sel && use(sel, 'both')} title="También con doble clic">Canciones y Biblia</button>
+        <button disabled={!sel} onClick={() => sel && use(sel, 'both')} title="También con doble clic">Canciones y versículos</button>
         <button disabled={!sel} onClick={() => sel && use(sel, 'song')}>Solo canciones</button>
-        <button disabled={!sel} onClick={() => sel && use(sel, 'bible')}>Solo Biblia</button>
+        <button disabled={!sel} onClick={() => sel && use(sel, 'bible')}>Solo versículos</button>
         <button className="icon danger" disabled={!sel} onClick={() => sel && remove(sel)} title="Quitar de la biblioteca (el archivo no se borra)"><Trash2 size={15} /></button>
         <span className="spacer" />
         <span className="muted" style={{ fontSize: 12 }}>{plural(items.length)}</span>
@@ -62,7 +64,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       {!kind && (
         <div className="bgdefaults">
           <DefaultSlot label="Fondo de las canciones" m={byId(backgrounds.song)} onClear={() => use(null, 'song')} />
-          <DefaultSlot label="Fondo de la Biblia" m={byId(backgrounds.bible)} onClear={() => use(null, 'bible')} />
+          <DefaultSlot label="Fondo de los versículos" m={byId(backgrounds.bible)} onClear={() => use(null, 'bible')} />
           <span className="muted">Las canciones y diapositivas con fondo propio (se elige en el editor de la canción) mantienen el suyo.</span>
         </div>
       )}
@@ -80,14 +82,26 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                 className={'bgtile big' + (sel?.id === m.id ? ' sel' : '')}
                 onClick={() => setSel(m)}
                 onDoubleClick={() => use(m, 'both')}
-                title={`${m.path}\nDoble clic: fondo de canciones y Biblia`}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setSel(m)
+                  setCtx({ m, x: e.clientX, y: e.clientY })
+                }}
+                title={`${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
               >
                 <MediaThumb m={m} />
-                <Badges list={[...(backgrounds.song?.mediaId === m.id ? ['Canciones'] : []), ...(backgrounds.bible?.mediaId === m.id ? ['Biblia'] : [])]} />
+                <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : [])]} />
                 <span className="nm">{m.name}</span>
               </button>
             ))}
           </div>
+        )}
+        {ctx && (
+          <ContextMenu
+            at={ctx}
+            onClose={() => setCtx(null)}
+            items={[...backgroundMenu(ctx.m, (m, t) => use(m, t)), { label: 'Quitar de la biblioteca', onClick: () => remove(ctx.m) }]}
+          />
         )}
       </div>
     </>

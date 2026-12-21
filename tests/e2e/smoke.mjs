@@ -246,16 +246,31 @@ try {
     await page.keyboard.press('Escape')
     await page.click('.lib-tab:has-text("Fondos")')
     // aplicado a canciones y Biblia: marcas en la miniatura y en los fondos por defecto
-    await page.waitForSelector('.mgrid .bgtile .badges:has-text("Canciones"):has-text("Biblia")')
+    await page.waitForFunction(() => document.querySelectorAll('.mgrid .bgtile .badges span').length === 2)
     assert.equal(await page.locator('.bgdefaults .bgslot .nm').first().textContent(), 'icon')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'fondos-tab.png') })
-    // «Solo canciones» → Ninguno: la Biblia conserva su fondo
+    // «Ninguno» quita los dos; clic derecho → «por defecto en versículos» pone solo el de la Biblia
     await page.click('.bgpick .tb-btn')
-    await page.click('.bghead button:has-text("Solo canciones")')
     await page.click('.bgpop .bgtile:has-text("Ninguno")')
+    await page.waitForFunction(() => document.querySelectorAll('.mgrid .badges span').length === 0)
+    await page.click('.bgpop .bgtile[title^="icon"]', { button: 'right' })
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'fondo-menu.png') })
+    await page.click('.ctxmenu button:has-text("Establecer por defecto en versículos")')
     await page.waitForFunction(() => document.querySelectorAll('.mgrid .badges span').length === 1)
-    assert.equal(await page.textContent('.mgrid .badges'), 'Biblia')
+    assert.equal(await page.getAttribute('.mgrid .badges span', 'title'), 'Fondo por defecto de los versículos')
+    // y en la biblioteca, clic derecho → «por defecto en canciones»
     await page.keyboard.press('Escape')
+    await page.click('.mgrid .bgtile', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Establecer por defecto en canciones")')
+    await page.waitForFunction(() => document.querySelectorAll('.mgrid .badges span').length === 2)
+    // vuelve a dejar solo el de versículos para el paso del editor
+    await page.click('.bgpick .tb-btn')
+    await page.click('.bgpop .bgtile:has-text("Ninguno")')
+    await page.click('.bgpop .bgtile[title^="icon"]', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Establecer por defecto en versículos")')
+    await page.waitForFunction(() => document.querySelectorAll('.mgrid .badges span').length === 1)
+    await page.keyboard.press('Escape')
+    await page.click('.toolbar .tb-golive')
     await page.waitForSelector('.monitor.live .sv-bg')
     // un id inventado no da acceso a ningún archivo
     const st = await page.evaluate(() => fetch('gfmedia://no-existe/').then((r) => r.status, () => 'error'))
