@@ -133,7 +133,7 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[] }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
@@ -229,8 +229,8 @@ export interface Presentation {
   title: string
   /** Estilo fijo: canciones o Biblia. */
   style: 'song' | 'bible'
-  /** Aspecto de los versículos (Ajustes → General). */
-  variant?: BibleStyle
+  /** Aspecto de la letra (Ajustes → General). */
+  look?: TextLook
   font: string
   copyright?: string
   slides: Slide[]
@@ -252,7 +252,16 @@ export interface MediaItem {
 
 /** Fondo de la proyección: se envía con la dirección segura gfmedia://<id>. */
 /** Aspectos de los versículos: con contorno (por defecto), limpio o sobre una franja oscura. */
-export type BibleStyle = 'contorno' | 'limpio' | 'franja'
+export type BibleStyle = 'sombra' | 'contorno' | 'limpio' | 'franja'
+
+/** Aspecto de la letra proyectada (Ajustes → General). */
+export interface TextLook {
+  variant: BibleStyle
+  /** Tamaño máximo de letra (px del lienzo de 1920). */
+  max: number
+  /** Tamaño de la cita y la traducción respecto al texto. */
+  refScale: number
+}
 
 export interface Background {
   mediaId: string

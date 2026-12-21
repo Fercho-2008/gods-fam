@@ -125,6 +125,9 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   1b. ✅ Pestañas de traducciones (orden en `bible.order`, arrastrar), abre en Génesis 1:1, `completeRef` al pulsar Intro (último cap:vers por libro
      en localStorage `gf.bible.lastRefs`), proyectar al abrir (`outputs.openOnStartup`, solo con 2.ª pantalla), fondo pendiente en Preparado
      (`liveBackgrounds` en el almacén; pasa con goLive/showNow).
+  2b. ✅ Aspecto por defecto «sombra» (imagen del usuario, EW actual), `Presentation.look` = {variant, max, refScale} con ajustes
+      `projection.textMax` (110) y `refScale` (0,82); cita + traducción juntas «Génesis 1:5 (RVA)» en `.sv-ref`. Ajustes antiguos sin
+      `textMax` pasan a «sombra» (SettingsRepo.get). OJO: todo campo nuevo de Presentation/Slide debe añadirse a `OutputStateSchema`.
   2. ✅ HECHO: ajuste `projection.bibleStyle` (contorno/limpio/franja), clases `bv-*` en slideview.css, `Slide.abbrev` al final del texto,
      `FONT_LIMITS` máx. 120 en canciones y Biblia (el usuario lo pidió: 230 quedaba demasiado grande). Las canciones usan el mismo
      `bibleStyle` (`Presentation.variant`, clases `bv-*` + `.song.bv-*`). Traducción «(RVR)» a 0,72 em y cita en la línea siguiente a la derecha. Antes decía — Estética de los versículos: referencia visual del usuario = letra blanca muy gruesa con contorno/sombra negra, centrada, sobre fondo,

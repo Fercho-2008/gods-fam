@@ -6,7 +6,7 @@
  *  - Una línea en blanco = nueva diapositiva.
  *  - Una etiqueta en su propia línea empieza una sección: «[Coro]», «[Verso 2]» o simplemente «Coro», «Verso 2», «Puente»…
  */
-import type { BiblePassage, BibleStyle, Presentation, Slide, Background, SongBackgrounds } from './types'
+import type { BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -86,7 +86,7 @@ export function songPresentation(
   /** Convierte el id de un medio en fondo (null si ya no existe en la biblioteca). */
   resolveBg?: (mediaId: string | null | undefined) => Background | null,
   /** Mismo aspecto que los versículos (Ajustes → General). */
-  variant: BibleStyle = 'contorno'
+  look?: TextLook
 ): Presentation {
   const credits = [song.author, song.copyright].filter(Boolean).join(' · ')
   const slides = songSlides(song.lyrics)
@@ -96,7 +96,7 @@ export function songPresentation(
     if (b) s.background = b
   })
   return {
-    key: `song:${song.id}`, title: song.title, style: 'song', variant, font, copyright: credits || undefined, slides,
+    key: `song:${song.id}`, title: song.title, style: 'song', look, font, copyright: credits || undefined, slides,
     background: resolveBg && bgs ? resolveBg(bgs.song) : null
   }
 }
@@ -121,7 +121,7 @@ export function remapSlideBackgrounds(map: Record<string, string>, oldTexts: str
 }
 
 /** Estilo fijo de la Biblia: N versículos por diapositiva, número del versículo y referencia abajo. */
-export function biblePresentation(p: BiblePassage, versesPerSlide: number, font: string, variant: BibleStyle = 'contorno'): Presentation {
+export function biblePresentation(p: BiblePassage, versesPerSlide: number, font: string, look?: TextLook): Presentation {
   const per = Math.max(1, versesPerSlide)
   const slides: Slide[] = []
   for (let i = 0; i < p.verses.length; i += per) {
@@ -143,9 +143,14 @@ export function biblePresentation(p: BiblePassage, versesPerSlide: number, font:
     key: `bible:${p.bibleId}:${p.book}:${p.chapter}:${p.from}-${p.to}`,
     title: `${p.reference} (${p.bibleAbbrev})`,
     style: 'bible',
-    variant,
+    look,
     font,
     copyright: p.copyright || undefined,
     slides
   }
+}
+
+/** Aspecto de la letra a partir de los ajustes. */
+export function lookOf(p?: { bibleStyle: TextLook['variant']; textMax: number; refScale: number } | null): TextLook {
+  return { variant: p?.bibleStyle ?? 'sombra', max: p?.textMax ?? 110, refScale: p?.refScale ?? 0.82 }
 }

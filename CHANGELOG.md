@@ -15,6 +15,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **Formato propio de Biblias (.gfb)**, cifrado: solo GOD'S FAM puede abrirlo. Las Biblias que se dejan en `%APPDATA%\GodsFam\bibles` se instalan solas al abrir el programa. Conversor: `npm run biblias:convertir`.
 - **Botón Fondo** en la barra: desplegable con miniaturas de imágenes y vídeos de la biblioteca de medios; el fondo elegido se guarda. Los vídeos se reproducen en bucle en la proyección.
 - **Biblioteca de medios** (pestañas Imágenes, Vídeos y Fondos): los archivos se enlazan desde su carpeta, no se copian. Se muestran con una dirección segura que solo da acceso a los archivos añadidos.
+- Nuevo aspecto por defecto **«Con sombra»** (letra blanca gruesa con sombra, centrada; «Génesis 1:5 (RVA)» debajo a la derecha). Ajustes de **tamaño máximo de la letra** y **tamaño de la cita y la traducción**.
+- Corregido: la ventana de proyección perdía el fondo propio de canciones/diapositivas, el aspecto y la traducción (no estaban en la validación del IPC).
 - Las **canciones** usan el mismo aspecto que los versículos (Tahoma, blanca y gruesa con contorno, tamaño máximo 120).
 - **Estilos de versículo** (Ajustes → General): «Con contorno» por defecto (letra blanca gruesa con contorno negro, «(RVR)» al final y la cita abajo a la derecha), «Limpio» y «Sobre franja oscura». Tahoma por defecto; la letra siempre lo más grande posible.
 - Biblia: traducciones en **pestañas** (se ordenan arrastrándolas), la pestaña abre en **Génesis 1:1**, e Intro completa la cita («juan» → Juan 1:1 o donde se quedó la última vez; «juan 3» → Juan 3:1).

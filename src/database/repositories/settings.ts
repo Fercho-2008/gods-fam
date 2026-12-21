@@ -25,6 +25,9 @@ export class SettingsRepo {
     } catch {
       stored = {}
     }
+    // Ajustes guardados antes de existir «textMax»: pasan al nuevo aspecto por defecto («Con sombra»), como pidió el usuario.
+    const proj = (stored as { projection?: Record<string, unknown> }).projection
+    if (proj && proj.textMax === undefined) proj.bibleStyle = 'sombra'
     const parsed = SettingsSchema.safeParse(stored)
     // Si algo guardado no es válido (p. ej. tras un cambio de versión) se usan los valores por defecto.
     return parsed.success ? parsed.data : SettingsSchema.parse({})

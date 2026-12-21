@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical } from 'lucide-react'
-import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery } from '@shared/slides'
+import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
 import { useProjection } from '../../state/projection'
@@ -50,8 +50,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const resolve = useMemo(() => resolverFor(new Map(media.map((m) => [m.id, m]))), [media])
 
   const pres = useMemo(
-    () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, settings?.projection.bibleStyle),
-    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle]
+    () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)),
+    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale]
   )
   const total = pres.slides.length
   const shown = Math.min(cur, Math.max(0, total - 1))

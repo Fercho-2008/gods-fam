@@ -71,7 +71,11 @@ export const SettingsSchema = z.object({
       bibleFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleVersesPerSlide: z.number().int().min(1).max(4).default(1),
       /** Aspecto de los versículos. */
-      bibleStyle: z.enum(['contorno', 'limpio', 'franja']).default('contorno'),
+      bibleStyle: z.enum(['sombra', 'contorno', 'limpio', 'franja']).default('sombra'),
+      /** Tamaño máximo de la letra proyectada (px del lienzo de 1920). */
+      textMax: z.number().int().min(60).max(200).default(110),
+      /** Tamaño de la cita y la traducción respecto al texto (0,5 – 1). */
+      refScale: z.number().min(0.5).max(1).default(0.82),
       /** Fondos por defecto (imagen o vídeo de la biblioteca de medios); null = degradado oscuro. */
       songBackgroundId: id.nullable().default(null),
       bibleBackgroundId: id.nullable().default(null),
@@ -105,7 +109,9 @@ const SlideSchema = z.object({
   label: text(80).optional(),
   text: text(20_000),
   parts: z.array(z.object({ number: text(20), text: text(5000) })).max(20).optional(),
-  footer: text(400).optional()
+  footer: text(400).optional(),
+  abbrev: text(40).optional(),
+  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -116,7 +122,9 @@ export const OutputStateSchema = z.object({
       style: z.enum(['song', 'bible']),
       font: text(80),
       copyright: text(1000).optional(),
-      slides: z.array(SlideSchema).max(2000)
+      slides: z.array(SlideSchema).max(2000),
+      background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
+      look: z.object({ variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']), max: z.number().min(40).max(240), refScale: z.number().min(0.4).max(1) }).optional()
     })
     .nullable(),
   index: z.number().int().min(0),

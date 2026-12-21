@@ -8,7 +8,7 @@
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
-import type { Background, DefaultBackgrounds, OutputMode, Presentation, Slide } from '@shared/types'
+import type { Background, DefaultBackgrounds, OutputMode, Presentation, Slide, TextLook } from '@shared/types'
 import logo from '../assets/logo-256.png'
 import './slideview.css'
 
@@ -60,7 +60,7 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
     mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
     : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
-        <SlideText slide={slide} style={style} variant={presentation?.variant} credits={index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
+        <SlideText slide={slide} style={style} look={presentation?.look} credits={index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
       </div>
     ) : null
 
@@ -68,8 +68,8 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
     <div ref={outer} className={`sv${fill ? ' fill' : ''}${className ? ' ' + className : ''}`}>
       {scale > 0 && (
         <div
-          className={`sv-stage ${style} mode-${mode}${' bv-' + (presentation?.variant ?? 'contorno')}`}
-          style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
+          className={`sv-stage ${style} mode-${mode} bv-${presentation?.look?.variant ?? 'sombra'}`}
+          style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, ['--ref-scale' as string]: presentation?.look?.refScale ?? 0.82, fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
         >
           <Fade k={bgKey} ms={transition}>{bgNode}</Fade>
           <Fade k={contentKey} ms={transition}>{contentNode}</Fade>
@@ -136,7 +136,7 @@ function creditsOf(p: Presentation): string | undefined {
   return [p.title, p.copyright].filter(Boolean).join(' · ') || undefined
 }
 
-function SlideText({ slide, style, credits, variant }: { slide: Slide; style: 'song' | 'bible'; credits?: string; variant?: string }): JSX.Element {
+function SlideText({ slide, style, credits, look }: { slide: Slide; style: 'song' | 'bible'; credits?: string; look?: TextLook }): JSX.Element {
   const area = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<number>(FONT_LIMITS[style].max)
@@ -145,7 +145,8 @@ function SlideText({ slide, style, credits, variant }: { slide: Slide; style: 's
     const a = area.current
     const t = inner.current
     if (!a || !t) return
-    const lim = FONT_LIMITS[style]
+    // el máximo lo elige el usuario en Ajustes (sin bajar del mínimo de su estilo)
+    const lim = { min: FONT_LIMITS[style].min, max: Math.max(FONT_LIMITS[style].min, look?.max ?? FONT_LIMITS[style].max) }
     const fits = (s: number): boolean => {
       t.style.fontSize = `${s}px`
       return t.scrollHeight <= a.clientHeight + 1 && t.scrollWidth <= a.clientWidth + 1
@@ -153,7 +154,7 @@ function SlideText({ slide, style, credits, variant }: { slide: Slide; style: 's
     const best = fitFontSize(lim.min, lim.max, fits)
     t.style.fontSize = `${best}px`
     setSize(best)
-  }, [slide.text, slide.parts, style, variant])
+  }, [slide.text, slide.parts, style, look?.variant, look?.max, look?.refScale])
 
   return (
     <>
@@ -168,9 +169,8 @@ function SlideText({ slide, style, credits, variant }: { slide: Slide; style: 's
                 </span>
               ))
             : slide.text}
-          {slide.abbrev && <span className="sv-abbr">({slide.abbrev})</span>}
-          {/* Biblia: la cita una línea más abajo, a la derecha del todo, del mismo tamaño que la traducción */}
-          {style === 'bible' && slide.footer && <span className="sv-ref">{slide.footer}</span>}
+          {/* Biblia: cita y traducción juntas debajo, a la derecha del todo, algo más pequeñas que el versículo */}
+          {style === 'bible' && slide.footer && <span className="sv-ref">{slide.footer}{slide.abbrev ? ` (${slide.abbrev})` : ''}</span>}
         </div>
       </div>
       {style !== 'bible' && slide.footer && <div className="sv-footer">{slide.footer}</div>}

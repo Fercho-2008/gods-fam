@@ -126,3 +126,13 @@
 .song.bv-limpio .sv-text { text-align: center; }
 .song.bv-franja .sv-area { inset: 40px 0 90px; }
 .bv-contorno .sv-credits { paint-order: stroke fill; -webkit-text-stroke: 4px #000; opacity: 0.9; }
+
+/* Tamaño de la cita + traducción: lo elige el usuario (Ajustes → General), siempre menor que el texto. */
+.bible .sv-ref { font-size: calc(var(--ref-scale, 0.82) * 1em); margin-top: 0.45em; }
+
+/* Sombra (por defecto, como la referencia del usuario): letra blanca gruesa con sombra negra marcada, centrada, con aire alrededor. */
+.bv-sombra .sv-area { inset: 60px 30px 50px; justify-content: center; }
+.bv-sombra .sv-text { padding: 0 80px; text-align: center; font-weight: bold; line-height: 1.18; text-shadow: 0.05em 0.07em 0.05em rgba(0, 0, 0, 0.95), 0 0 0.12em rgba(0, 0, 0, 0.6); }
+.bible.bv-sombra .sv-ref { margin-right: -80px; }
+.song.bv-sombra .sv-area { inset: 50px 90px 80px; }
+.bv-sombra .sv-credits { text-shadow: 0 2px 4px #000; opacity: 0.9; }

@@ -110,9 +110,27 @@ function General(): JSX.Element {
         <div className="field">
           <label htmlFor="set-bstyle">Aspecto de la letra (canciones y versículos)</label>
           <select id="set-bstyle" value={s.projection.bibleStyle} onChange={(e) => void updateSettings({ projection: { bibleStyle: e.target.value } })}>
-            <option value="contorno">Con contorno (letra gruesa, cita abajo a la derecha)</option>
+            <option value="sombra">Con sombra (letra gruesa centrada)</option>
+            <option value="contorno">Con contorno negro</option>
             <option value="limpio">Limpio (a la izquierda, sombra suave)</option>
             <option value="franja">Sobre franja oscura</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="set-tmax">Tamaño máximo de la letra</label>
+          <select id="set-tmax" value={s.projection.textMax} onChange={(e) => void updateSettings({ projection: { textMax: Number(e.target.value) } })}>
+            {[[70, 'Muy pequeño'], [90, 'Pequeño'], [110, 'Normal'], [130, 'Grande'], [150, 'Muy grande'], [180, 'Enorme']].map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+            {![70, 90, 110, 130, 150, 180].includes(s.projection.textMax) && <option value={s.projection.textMax}>Personalizado</option>}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="set-rscale">Tamaño de la cita y la traducción</label>
+          <select id="set-rscale" value={s.projection.refScale} onChange={(e) => void updateSettings({ projection: { refScale: Number(e.target.value) } })}>
+            {[[0.6, '60 % del texto'], [0.7, '70 % del texto'], [0.82, '82 % del texto (normal)'], [0.9, '90 % del texto'], [1, 'Igual que el texto']].map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
           </select>
         </div>
         <div className="field">

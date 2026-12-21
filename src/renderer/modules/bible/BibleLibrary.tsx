@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileDown, ListPlus, Search, Star, Trash2, X } from 'lucide-react'
-import { biblePresentation } from '@shared/slides'
+import { biblePresentation, lookOf } from '@shared/slides'
 import { completeBook, completeRef, isBookPart, nextStep, typedLength, type LastRef } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
 import { api, errMsg } from '../../api'
@@ -116,7 +116,7 @@ export function BibleLibrary(): JSX.Element {
   }, [refKey, settings?.projection])
 
   const presentationOf = (p: BiblePassage) =>
-    biblePresentation(p, settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', settings?.projection.bibleStyle)
+    biblePresentation(p, settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', lookOf(settings?.projection))
 
   const goTo = (b: number, c: number, from?: number, to?: number): void => {
     setBook(b)
