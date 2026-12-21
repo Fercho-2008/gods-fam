@@ -1,65 +1,146 @@
-# GOD'S FAM — Hoja de ruta
+# GOD'S FAM — Máster de desarrollo y hoja de ruta
 
-Versionado semántico: `0.x` = desarrollo, `1.0.0` = primera versión estable para usar en el culto.
+> One family. One purpose. One worship.
+
+Este documento es el **máster vigente** del proyecto (actualizado el 21-12-2026). Todas las decisiones de desarrollo
+lo respetan salvo que el usuario indique expresamente un cambio. Las fases son **orientativas**: no obligan a hacerlo
+todo a la vez, pero sí a respetar las dependencias (no se empieza algo cuya base no funciona).
+
+Documentos relacionados: `CLAUDE.md` (memoria y preferencias) · `ARCHITECTURE.md` (técnica y preparación para fases
+futuras) · `docs/VERSIONES-Y-ACTUALIZACIONES.md` (versiones, publicación y actualizaciones) · `TODO.md` (estado real).
 
 Estados que se usan en todo el proyecto:
-
-* ✅ **Implementada y probada**
-* 🟡 **Implementada parcialmente**
-* ⏳ **Pendiente**
-* 🔌 **Requiere hardware** (programada, falta probarla con el equipo real)
-* 📜 **Requiere licencia**
-* ❔ **No probada**
+✅ implementada y probada · 🟡 parcial · ⏳ pendiente · 🔌 requiere hardware · 📜 requiere licencia · ❔ no probada
 
 ---
 
-## Fase 1 — Fundamentos (`0.1.x`)
+## 1. Principios que no cambian
 
-**Objetivo:** un programa de escritorio que arranca sin Internet, con la interfaz principal, base de datos y configuración funcionando de verdad.
+1. Fiabilidad antes que espectacularidad.
+2. Funcionamiento offline real de todas las funciones principales.
+3. Interfaz sencilla para voluntarios y potente para operadores avanzados.
+4. Nada que comprometa la estabilidad del núcleo.
+5. No reconstruir la aplicación desde cero para añadir módulos futuros.
+6. Compatibilidad con los datos y servicios de versiones anteriores.
+7. Optimizada para ordenadores modestos (referencia: i7-6700K, 16 GB, GeForce 940M).
+8. Ninguna función se declara terminada sin haberla probado de verdad.
+9. Arquitectura modular, preparada para ampliaciones.
+10. Sin suscripciones ni dependencias online obligatorias.
+11. Estabilidad y protección de los datos por encima de la comodidad de actualizar.
 
-Criterios de aceptación:
+## 2. Prioridad actual
 
-1. La app arranca con `npm run dev` y con la versión empaquetada, sin conexión.
-2. Ventana principal con la distribución de paneles definitiva, redimensionable y que recuerda tamaños.
-3. Barra de menús propia (Archivo, Editar, Ver, Insertar, Herramientas, Configuración, Ayuda), nombre del servicio, indicador de conexión y versión.
-4. Base de datos SQLite creada en la carpeta de datos, con migraciones versionadas.
-5. Copia de seguridad automática al iniciar y manual desde el menú.
-6. Comprobación de integridad al iniciar.
-7. Configuración persistente y validada (incluida la elección de pantallas).
-8. Detección de monitores conectados.
-9. Biblioteca de canciones mínima conectada a la base de datos (listar, buscar sin acentos, crear, borrar, favorito) para demostrar todo el circuito.
-10. Servicio actual guardado en la base de datos (añadir, reordenar, duplicar, quitar).
-11. IPC seguro y validado; renderer sin acceso a Node.
-12. Registro de errores en archivo.
-13. Pruebas unitarias de base de datos y una prueba de arranque real de Electron.
-14. Primera compilación para Windows x64.
+**Conseguir una versión que se pueda usar en un culto real.** Eso es la Fase 1. Las funciones nuevas de este máster
+**no se desarrollan todavía**: se planifican aquí y solo se prepara en el código lo imprescindible para no tener que
+rehacer nada después (ver `ARCHITECTURE.md` §8). El trabajo en curso es el «PUNTO DE CONTINUACIÓN» de `CLAUDE.md`
+(Biblia, editor de canciones por diapositivas, proyección en otra pantalla).
 
-## Fase 2 — Proyección (`0.2.x`)
+---
 
-Editor completo de canciones (estrofas, coros, puentes, orden de interpretación, repeticiones, notas privadas), editor de diapositivas, Biblia offline (importar paquetes, búsqueda por referencia y por palabras, rangos, favoritos, recientes), plantillas de texto, fondos básicos, **ventana de proyección** en el monitor elegido, preparado/directo, negro/blanco/logo, atajos.
+## 3. Fases
 
-Aceptación: proyectar un culto de canciones y versículos de principio a fin en una segunda pantalla real.
+### FASE 0 — Fundamentos (`0.1.x`) — casi terminada
 
-## Fase 3 — Multimedia (`0.3.x`)
+| Elemento | Estado |
+|---|---|
+| Arquitectura Electron + React + TypeScript, procesos aislados | ✅ |
+| Base de datos SQLite con migraciones versionadas y búsqueda sin acentos | ✅ |
+| Interfaz principal (menús, paneles, barra de estado) | ✅ |
+| Seguridad (aislamiento, sandbox, IPC cerrado y validado, CSP, modo offline) | ✅ |
+| Sistema de módulos (carpetas por módulo, ErrorBoundary por módulo) | ✅ |
+| Datos del usuario separados de la instalación (`%APPDATA%\GodsFam`) | ✅ |
+| Copias de seguridad al iniciar, manuales y antes de migrar | ✅ (ver riesgo R1) |
+| Estructura de versiones (versión incrustada al compilar, CHANGELOG) | ✅ |
+| Git y GitHub, CI en Windows real | ✅ |
+| Instalador Windows NSIS | 🟡 se genera en GitHub Actions; ❔ sin instalar aún en un PC real |
+| Actualizaciones | ⏳ Fase 1.5 (ver `docs/VERSIONES-Y-ACTUALIZACIONES.md`) |
 
-Biblioteca de imágenes y vídeos (archivos por referencia, miniaturas, archivos perdidos), reproducción en la salida con controles, audio, bucle, fondos de vídeo, transiciones, presentaciones (PDF e imágenes; PowerPoint mediante exportación a PDF/imágenes).
+### FASE 1 — Núcleo funcional (`0.2.x → 0.5.x`) — EN CURSO, prioridad absoluta
 
-Aceptación: vídeo 1080p H.264 fluido en el PC de referencia sin bloquear la interfaz.
+Objetivo: proyectar un culto completo de canciones, versículos, imágenes y vídeos en una segunda pantalla real.
 
-## Fase 4 — Directo (`0.4.x`)
+* **Biblias**: importar los `.ewb` del usuario, buscar por referencia y por palabras, rangos, recientes y favoritos,
+  estilo fijo de proyección. (Base de datos ✅; pestaña ⏳.)
+* **Canciones**: editor por diapositivas (verso, coro, puente…, dividir cada N líneas, orden), vista previa fiel.
+* **Servicios**: ✅ básicos; cargar cada elemento en Preparado.
+* **Motor de diapositivas** (✅ en `src/shared/slides.ts`) y **componente único de dibujo** de diapositivas.
+* **Preparado y En directo**, anterior/siguiente, Negro, Blanco, Logo, Limpiar, atajos de teclado.
+* **Proyección** en la pantalla elegida, con recuperación si se desconecta. 🔌 Probar con 2 pantallas reales.
+* **Autoajuste** de diapositivas (fase 1.0 del máster): tamaño de letra automático, saltos de línea naturales,
+  márgenes seguros, sin texto cortado, distintas proporciones, vista previa idéntica a la proyección,
+  y opción de desactivarlo y ajustar a mano.
+* **Multimedia básica**: imágenes y vídeos por referencia (ruta + huella), reproducción en la salida.
+* **Fondos** básicos (color, degradado, imagen, vídeo) y plantillas de texto (Tahoma por defecto).
+* **Backups y recuperación básica**: restaurar una copia desde la app, copias que no se pierden (R1),
+  verificación de la copia antes de migrar.
+* **Instalador Windows** probado en un PC real; versiones internas de prueba.
+* **Pruebas de instalación y de migración** de la base de datos con datos reales.
 
-Cámaras (USB, capturadoras HDMI, UVC, OBS Virtual Camera), captura de pantalla/ventana, resolución y FPS, alertas con plantillas, reloj, cronómetro, cuenta atrás, control de audio.
+Aceptación: un culto real de principio a fin en el PC de la iglesia con proyector, sin fallos bloqueantes.
 
-Aceptación: cambiar entre cámara, letra y vídeo en directo con el equipo real.
+### FASE 1.5 — Experiencia y fiabilidad (`0.6.x → 1.0.0`)
 
-## Fase 5 — Integraciones (`0.5.x`)
+Se ordena por prioridad. Las marcadas ★ son prioritarias para la `1.0.0`.
 
-OBS WebSocket (escenas, fuentes, enviar texto de diapositiva), salida gráfica para OBS, NDI (enviar/recibir — 📜🔌), pantalla de escenario (actual, siguiente, notas, reloj).
+| # | Función | Prioridad | Depende de |
+|---|---|---|---|
+| H | ★ **Detector de errores y comprobación previa del culto** + **modo ensayo** (recorrer el servicio sin proyectar al público). Informe con errores críticos, advertencias y recomendaciones: medios inexistentes, vídeos que no abren, imágenes perdidas, diapositivas vacías, canciones sin contenido, Biblias no disponibles, fuentes no instaladas, pantallas mal configuradas, problemas de resolución. | **Máxima** | Servicios, multimedia por referencia, perfiles de pantalla |
+| I | ★ **Modo emergencia**: volver a negro o a una diapositiva segura con una tecla, detener un vídeo bloqueado, recuperar la proyección si se pierde una pantalla, mensaje/fondo de emergencia, que un fallo multimedia no cierre la app. | **Máxima** | Ventana de proyección (Fase 1) |
+| — | ★ **Actualizaciones desde la app** (electron-updater + GitHub Releases), CHANGELOG, protección de datos | Alta | Instalador NSIS probado, migraciones seguras |
+| D | ★ **Historial y recuperación**: deshacer/rehacer, historial de cambios de canciones, recuperar servicios y diapositivas borradas, restaurar versiones, copias automáticas, protección ante cierres inesperados. | Alta | Repositorios (todas las escrituras pasan por ellos) |
+| J | **Perfiles de pantalla y configuración**: resolución, pantalla de proyección, monitor de operador, escenario, posición de ventanas, aspecto, fuentes, plantillas. | Alta | Proyección (Fase 1) |
+| A | **Buscador universal** (canciones, versículos, presentaciones, imágenes, vídeos, fondos), sin tildes ni mayúsculas; complementa, no sustituye, a los buscadores de cada biblioteca. | Media | Bibliotecas con búsqueda FTS propia |
+| C1 | **Modo Domingo**: interfaz simplificada (canciones, Biblia, servicio, Preparado/Directo, botones grandes, Negro/Blanco/Logo/Limpiar). Mismo motor y mismos datos que el Modo Producción. | Media | Comandos centralizados |
+| K | **Importación inteligente**: canciones y bibliotecas de otros programas, PowerPoint, imágenes, vídeos, servicios; conservar formato, informar de incompatibilidades y revisar antes de incorporar. | Media | Bibliotecas de Fase 1 |
+| G | **Centro de anuncios y eventos**: bienvenida, anuncios, próximos eventos, cumpleaños, cuenta atrás, reloj, temporizadores, presentación automática antes del culto, plantillas. | Media | Multimedia, plantillas, servicios |
 
-Aceptación: prueba real con OBS y NDI en red local.
+**`1.0.0` (primera versión estable)** = Fase 1 completa + las ★ de la Fase 1.5 probadas en cultos reales
+(propuesta: un mes de cultos sin fallos bloqueantes). El resto de la Fase 1.5 puede llegar en `1.x`.
 
-## Fase 6 — Estabilización (`0.9.x → 1.0.0`)
+### FASE 2 — Producción audiovisual (`1.x → 2.0.0`)
 
-Pruebas, rendimiento, auditoría de seguridad, restauración de copias, actualizaciones opcionales con electron-updater + GitHub Releases, instalador definitivo firmado, documentación de usuario.
+* **Modo Producción** (C2): todas las herramientas — fuentes, multimedia, cámaras, OBS, transiciones,
+  configuración avanzada. Mismo motor y datos que el Modo Domingo.
+* **Stage Display** (E): pantalla para músicos y predicadores (actual, siguiente, letra, referencia, reloj,
+  temporizador, notas privadas, perfiles). Las notas privadas **nunca** llegan a la ventana pública.
+* **Cámaras** USB/UVC y capturadoras HDMI (🔌), OBS Virtual Camera, fuentes de vídeo de red.
+* **OBS** mediante OBS WebSocket v5 (escenas, fuentes cuando sea compatible) — local, sin Internet.
+* **NDI** (📜🔌) respetando el SDK y su licencia, en proceso aislado.
+* Cambio entre cámaras y fuentes, fondos y capas, transiciones, controles avanzados.
+* **Registro de actividad** (L): qué se modificó o eliminó y cuándo (y quién, si algún día hay varios usuarios),
+  consultable sin afectar al rendimiento.
+* El sistema de actualizaciones sigue siendo compatible con los nuevos módulos y recursos.
 
-Aceptación: un mes de cultos reales sin fallos bloqueantes → `1.0.0`.
+Regla: ninguna integración se simula; cada una se prueba con dispositivos o entornos reales.
+
+### FASE 3 — Automatización e inteligencia (futuro, **APLAZADA**)
+
+**No se desarrollan ni se priorizan ahora.** No se añaden dependencias, costes ni complejidad por ellas.
+Cuando llegue el momento se estudiarán como **módulos independientes**:
+
+* **JARVIS**: asistente por voz, palabra de activación, reconocimiento de órdenes, IA, automatización por voz.
+* **GOD'S FAM Remote**: app móvil, control desde teléfonos o tablets, control por red local.
+* **Subtítulos en directo**: reconocimiento del habla, transcripción de predicaciones, traducción en tiempo real.
+* Automatizaciones avanzadas.
+
+---
+
+## 4. Correspondencia con el máster anterior
+
+| Máster anterior | Ahora |
+|---|---|
+| Fase 1 Fundamentos | Fase 0 (+ instalador y copias en Fase 1) |
+| Fase 2 Proyección | Fase 1 |
+| Fase 3 Multimedia | Multimedia básica y fondos → Fase 1; transiciones y presentaciones avanzadas → Fase 1.5 (importación) / Fase 2 |
+| Fase 4 Directo | Reloj, cuenta atrás, alertas → Fase 1.5 (centro de anuncios); cámaras y audio → Fase 2 |
+| Fase 5 Integraciones | Fase 2 (OBS, NDI, Stage Display) |
+| Fase 6 Estabilización | Restauración de copias e instalador → Fase 1; actualizaciones → Fase 1.5; `1.0.0` al cerrar la 1.5 ★ |
+
+## 5. Criterio de desarrollo (resumen)
+
+1. No empezar funciones nuevas de forma indiscriminada ni desviar el trabajo de la versión actual.
+2. No tocar código solo para «incorporar» una función al máster.
+3. Preparar ahora solo lo que evita rehacer después, explicando qué y por qué (`ARCHITECTURE.md` §8).
+4. Sin dependencias innecesarias.
+5. Documentación siempre al día (`CLAUDE.md`, `TODO.md`, `CHANGELOG.md`, este archivo).
+6. Respetar lo que ya funciona y evitar regresiones (pruebas antes de dar nada por hecho).

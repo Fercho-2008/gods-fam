@@ -37,6 +37,14 @@
 - [ ] Carpetas y categorías; importar canciones (TXT, OpenLyrics…)
 - [ ] Deshacer
 
+Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de protección de datos detectados (Fase 1):
+- [ ] R1 La copia previa a una migración se borra sola tras 10 arranques (`prune()` solo protege las manuales)
+- [ ] R2 Verificar la copia (integrity_check + versión) antes de migrar
+- [ ] R3 Tabla `schema_history`
+- [ ] R4 Restaurar copia desde la app
+- [ ] R5 Mensaje claro si la base de datos es de una versión más nueva
+
 ## Pendiente de decisión del usuario
-- Repositorio de GitHub donde guardar el código y publicar versiones
-- Traducciones bíblicas a usar y su licencia
+- Repositorio público (decisión actual) o privado: con privado, las actualizaciones automáticas necesitarían otro repositorio público para las Releases
+- Firma de código del instalador (tiene coste anual; sin ella Windows avisa al instalar)
+- Traducciones bíblicas a usar y su licencia (de momento solo en el PC del usuario, nunca en el repositorio)

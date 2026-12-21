@@ -142,7 +142,8 @@ Identidad: **logotipo oficial de GOD'S FAM proporcionado por la iglesia** (coron
 * `build/icon.ico`: 256/128/64/48 px con el logotipo completo; 32/24/16 px con una **variante simplificada** (solo corona y corazón, trazos engrosados), porque el texto no se lee a esos tamaños.
 * `build/icon.png` (1024 px), `resources/icon.png` (ventana), `src/renderer/assets/` (interfaz).
 
-Paleta: fondo grafito `#0E1013`, paneles `#161A1F`, **rojo de marca** `#B30D0C` (botones principales e identidad), blanco `#F4F1EC`, preparado **azul** `#3D8BFD`, directo **rojo vivo** `#FF453A` con la etiqueta LIVE.
+Paleta (preferencia del usuario: gris carbón, **no negro**; variables en `src/renderer/styles/global.css`): fondo `#1F2228`, paneles `#272B32`, **rojo de marca** `#B30D0C` (botones principales e identidad), blanco `#F4F1EC`, preparado **azul** `#3D8BFD`, directo **rojo vivo** `#FF453A` con la etiqueta LIVE. Interfaz en Arial; lo proyectado en Tahoma.
+(Nota: `BRAND_BG` de `src/main/windows/controlWindow.ts`, el color que se ve un instante antes de cargar la ventana, sigue en el antiguo `#0E1013`; alinearlo con `#1F2228` en la próxima tarea de código.)
 
 ## 7. Riesgos técnicos
 
@@ -156,3 +157,45 @@ Paleta: fondo grafito `#0E1013`, paneles `#161A1F`, **rojo de marca** `#B30D0C` 
 | Desconexión de monitores en pleno culto | alto | Escuchar `display-removed`; mover la salida al monitor principal en ventana y avisar; recolocar al volver. |
 | Compilar para Windows desde Linux | bajo | Sin módulos nativos en Fase 1–4. Para firma de código e icono incrustado se usará GitHub Actions con `windows-latest`. |
 | Apóstrofo en “GOD'S FAM” en rutas | bajo | Carpeta de datos y ejecutable sin apóstrofo (`GodsFam`, `GodsFam.exe`); el nombre visible sí lo lleva. |
+
+## 8. Preparación para las fases futuras del máster (revisión del 21-12-2026)
+
+Revisión de si la arquitectura actual permite las funciones del máster (`ROADMAP.md`) sin reconstruir nada.
+Conclusión: **sí**, sin cambiar de tecnología. Solo hay que tomar algunas decisiones **mientras se construye la Fase 1**,
+porque después saldrían caras. No se añade código para funciones futuras antes de tiempo.
+
+### 8.1 Preparar ya, dentro del trabajo de Fase 1 (sin funciones nuevas)
+
+| Qué | Por qué | Para |
+|---|---|---|
+| **Un único componente de dibujo de diapositivas** (`SlideView`, lienzo virtual 1920×1080 escalado) usado por la proyección, Preparado/Directo, miniaturas y editor. | Si cada sitio dibuja a su manera, la vista previa deja de ser fiel y el Stage Display tendría que duplicarlo. | Autoajuste, vista previa fiel, Stage Display |
+| **Autoajuste como función pura** en `src/shared/` (texto + caja + fuente → tamaño y saltos), con pruebas unitarias, y una opción por diapositiva/plantilla para desactivarlo. | Se puede probar sin pantalla y el resultado es idéntico en todas las ventanas. | Autoajuste, detector («texto que no cabe») |
+| **Los datos privados no viajan a la ventana pública**: el proceso principal construye el estado de cada salida filtrado (`OutputState` público sin notas). | Ocultar con CSS es un riesgo de que aparezcan en el proyector. | Stage Display, notas privadas |
+| **`OutputManager` pensado para varias salidas con rol** (`proyeccion`, después `escenario`) aunque hoy solo abra una. | Añadir el escenario sin reescribir la ventana de salida. | Stage Display, perfiles de pantalla |
+| **Vigilar la ventana de proyección**: `render-process-gone` de la salida → reabrirla con el último estado (hoy solo se recupera la ventana de control). | Base del modo emergencia; la salida ya es un proceso aparte, así que un fallo no tumba el control. | Modo emergencia |
+| **Guardar la pantalla elegida con algo más que el id** (nombre, resolución, posición). | En Windows el id de pantalla puede cambiar tras reiniciar; con esos datos se reconoce el proyector. | Perfiles de pantalla, detector |
+| **Multimedia por referencia** (ruta + tamaño + fecha), nunca dentro de SQLite. Ya previsto en §4. | Permite detectar archivos perdidos sin abrirlos. | Detector, importación |
+| **Cada biblioteca nueva con su tabla FTS5** (`remove_diacritics 2`) como canciones y Biblias. | El buscador universal solo tendrá que consultar todas y mezclar resultados. | Buscador universal |
+| **Todas las escrituras por los repositorios** de `src/database/repositories/` (ya es así). | Historial, deshacer y registro de actividad se enganchan en un solo sitio. | Historial, registro de actividad |
+| **Comandos centralizados** en `layout/commands.ts` (ya existe) y atajos en un único sitio. | Modo Domingo/Producción = mismo motor, distinto conjunto visible de comandos y paneles. | Modo Domingo / Producción |
+| **Copias de seguridad seguras (R1–R5 de `docs/VERSIONES-Y-ACTUALIZACIONES.md`)**. | Hoy la copia previa a una migración puede borrarse sola tras 10 arranques. | Actualizaciones, recuperación |
+
+### 8.2 No hace falta preparar nada ahora
+
+* **Historial / deshacer / papelera**: se añadirán con migraciones nuevas (`song_revisions`, columna `deleted_at`),
+  sin romper datos, porque todo pasa por los repositorios.
+* **Centro de anuncios**: reutiliza servicios, plantillas, multimedia y la ventana de salida.
+* **Registro de actividad**: tabla propia o archivo, escrito desde los repositorios; sin coste hasta que exista.
+* **Importación inteligente**: importadores independientes que producen los mismos objetos que la app.
+
+### 8.3 Riesgos y dependencias detectados
+
+| Riesgo | Detalle | Mitigación |
+|---|---|---|
+| Red y actualizaciones | `security.ts` bloquea toda petición del `defaultSession`. electron-updater usa su propia sesión, pero hay que **comprobarlo** al integrarlo. | Prueba real en Fase 1.5; nunca abrir la red a la interfaz. |
+| OBS WebSocket desde la interfaz | La CSP (`connect-src 'self'`) y el bloqueo de red impedirían `ws://localhost:4455` desde el renderer. | Hacer la conexión a OBS desde el proceso principal (también es más seguro). |
+| NDI | Necesita el SDK nativo de NDI (licencia) y un módulo nativo, que rompe la compilación cruzada sin módulos nativos. | Proceso aislado, compilar en el CI de Windows, decisión de licencia del usuario (📜). |
+| Vídeo bloqueado en la salida | Un `<video>` colgado bloquea la ventana de salida. | Vigilancia de la ventana + reabrir (8.1) y botón «detener vídeo» en el modo emergencia. |
+| `node:sqlite` experimental | Aviso `ExperimentalWarning` en las pruebas. | Capa única `db.ts` (ya); alternativa `better-sqlite3` si hiciera falta. |
+| Importar Biblias bloquea ~7 s el proceso principal | Aceptable hoy; en directo no debe ocurrir. | Mover a un `worker_thread` cuando se trabaje en importación (Fase 1.5). |
+| Repositorio público ↔ privado | Ver `docs/VERSIONES-Y-ACTUALIZACIONES.md` §7. | Decisión del usuario. |

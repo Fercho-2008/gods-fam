@@ -5,3 +5,7 @@ release/
 .DS_Store
 test-results/
 *.zip
+
+# Biblias con copyright y bases de datos: nunca al repositorio (es publico)
+*.ewb
+*.db

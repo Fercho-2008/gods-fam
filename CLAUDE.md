@@ -24,6 +24,12 @@ El usuario escribe en español: responde y escribe toda la interfaz y la documen
 - No copiar código, recursos ni marca de EasyWorship. No incluir Biblias con copyright sin licencia.
 - Al terminar cada fase informar: qué se hizo, qué funciona de verdad, qué falta, qué pruebas, cómo probarlo, qué sigue.
 - El prompt maestro completo del usuario está resumido en ROADMAP.md (fases) y ARCHITECTURE.md (técnica).
+- **Máster vigente desde el 21-12-2026: `ROADMAP.md`** (fases 0 / 1 / 1.5 / 2 / 3, prioridades, funciones aplazadas) +
+  `docs/VERSIONES-Y-ACTUALIZACIONES.md` (versiones, publicación, actualizaciones sin perder datos) + `ARCHITECTURE.md` §8
+  (qué preparar ya y riesgos). Todas las decisiones lo respetan salvo cambio expreso del usuario.
+  **Aplazados expresamente: JARVIS, GOD'S FAM Remote, subtítulos/traducción en directo** (no preparar nada para ellos).
+- El usuario quiere que Claude **trabaje solo** y use las skills del proyecto (`.claude/`, ver `.claude/README.md`):
+  `gods-fam-project` (normas), `gods-fam-qa` (pruebas), `gods-fam-review` (revisión), `frontend-design` y `/feature-dev` (oficiales).
 
 ## Hardware de la iglesia
 i7-6700K, 16 GB RAM, GeForce 940M (modesta: nada de efectos pesados). Cámaras previstas: Canon EOS 250D, XA40, XA60
@@ -63,10 +69,17 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 - Código en GitHub: **https://github.com/Fercho-2008/gods-fam** (rama `main`, PÚBLICO por decisión del usuario). Subir directo a `main`, sin pull requests.
   Al ser público: nunca subir Biblias .ewb, datos personales ni ZIPs.
 
+- Con el máster nuevo, lo que antes se llamaba «Fase 2 — Proyección» es ahora la **Fase 1 — Núcleo funcional** (ver ROADMAP.md §4).
+- PC Windows del usuario (`C:\Users\82sev\Desktop\APP\gods-fam`): Node en `C:\Users\82sev\tools\node-v22.23.5-win-x64`,
+  Git portátil oficial (MinGit 2.56.1) en `C:\Users\82sev\tools\mingit\cmd` (no está en el PATH: anteponerlo),
+  `http.sslBackend=schannel` en la config global. Allí `npm run typecheck` y `npm test` pasan (33 ✅, 1 saltada sin `GF_EWB_DIR`).
+
 ## Siguiente
-1. Terminar Fase 1: instalador válido, actualizar TODO.md/CHANGELOG, subir a GitHub (con permiso del usuario), entregar informe de fase.
-2. Fase 2 — Proyección: ventana de salida en el monitor elegido, generador de diapositivas desde la letra,
-   editor de canciones/diapositivas, Preparado→Directo, negro/blanco/logo, Biblia offline importable, plantillas (Tahoma), fondos.
+1. Fase 1 (núcleo funcional): seguir el PUNTO DE CONTINUACIÓN de abajo (SlideView con autoajuste, Preparado/Directo,
+   pestaña Biblia, editor de canciones por diapositivas, proyección en otra pantalla), aplicando lo de ARCHITECTURE.md §8.1.
+2. También en Fase 1: arreglar las copias de seguridad (R1–R5 de `docs/VERSIONES-Y-ACTUALIZACIONES.md`; **R1: la copia
+   previa a migrar se borra sola tras 10 arranques**), restaurar copia desde la app, instalador probado en Windows real.
+3. Pendiente de decisión del usuario: repositorio público/privado (afecta a las actualizaciones) y firma de código.
 
 
 ## ▶ PUNTO DE CONTINUACIÓN (leer primero) — trabajo en curso: Biblias + diapositivas + proyección
