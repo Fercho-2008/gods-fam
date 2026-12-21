@@ -16,7 +16,7 @@ interface Props {
   presentation: Presentation | null
   index: number
   mode?: OutputMode
-  /** Ocupa todo su contenedor adaptándose a su proporción (ventana de proyección). Si no, 16:9. */
+  /** Ocupa todo su contenedor adaptándose a su proporción (ventana de proyección). Si no, la forma del proyector (--out-ar). */
   fill?: boolean
   className?: string
   /** Miniatura: la letra ocupa todo lo posible (sin el tope de tamaño de la proyección) para leerla aunque sea pequeña. */
@@ -44,7 +44,9 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   }, [])
 
   const scale = box.w > 0 ? box.w / STAGE.width : 0
-  const stageH = fill && box.w > 0 ? Math.round((STAGE.width * box.h) / box.w) : STAGE.height
+  // el lienzo toma la forma de su hueco: la ventana de proyección, o las vistas previas, que siguen la forma
+  // del proyector elegido (variable CSS --out-ar: 16 / 9, 4 / 3…)
+  const stageH = box.w > 0 && box.h > 0 ? Math.round((STAGE.width * box.h) / box.w) : STAGE.height
   const slide = presentation?.slides[index]
   const style = presentation?.style ?? 'song'
   // Prioridad: fondo de la diapositiva → de la canción → por defecto de su tipo (canciones o Biblia).

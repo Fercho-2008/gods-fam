@@ -109,10 +109,12 @@ export const projection = {
     set(live ? { backgrounds, liveBackgrounds: backgrounds } : { backgrounds }, live)
   },
   setStatus(s: OutputStatus): void {
+    applyAspect(s)
     set({ status: s })
   },
   async toggleOutput(): Promise<OutputStatus> {
     const s = await api(state.status.open ? 'output:close' : 'output:open')
+    applyAspect(s)
     set({ status: s }, true)
     return s
   }
@@ -122,4 +124,14 @@ export const projection = {
 export function initProjection(): () => void {
   void api('output:status').then((s) => projection.setStatus(s)).catch(() => {})
   return window.gf.on('output:status', (s) => projection.setStatus(s as OutputStatus))
+}
+
+/** Las vistas previas toman la forma de la pantalla de proyección (4:3, 16:9, 16:10…). Sin dato: 16:9. */
+function applyAspect(s: OutputStatus): void {
+  const ok = !!s.width && !!s.height && s.width / s.height > 0.5 && s.width / s.height < 4
+  const w = ok ? s.width! : 16
+  const h = ok ? s.height! : 9
+  const root = document.documentElement.style
+  root.setProperty('--out-ar', `${w} / ${h}`)
+  root.setProperty('--out-arn', String(w / h))
 }

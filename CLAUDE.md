@@ -139,8 +139,9 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   editor de canciones con `gf-song-editor`. Petición del usuario: que toda la interfaz que se pueda sea redimensionable.
 - ✅ Preparado/En directo como lista (`SlideList` en `OutputPanels.tsx`, clases `.thumbs.slist .thumb.srow` para que las e2e sigan valiendo)
   + salida pequeña abajo (`gf-prep-split` / `gf-live-split`). Color por sección con `sectionKind` (`src/shared/slides.ts`).
-- Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente.
-- Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
+- Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente. **Requisito del usuario (22-12-2026): los vídeos de FONDO
+  van siempre sin sonido; los vídeos como elemento propio (pestaña Vídeos / medios) SÍ con audio** (con volumen y pausa).
+- Conocido: importar 8 Biblias bloquea ~7 s el proceso principal. ✅ Resuelto: las vistas previas siguen la forma del proyector (`--out-ar`).
 ### Datos
 - El usuario pasó 8 Biblias (.ewb): DHH, LBLA, NTV, NVI, NVIS (solo NT), PDT, RVR60, TLA. Tienen copyright: **NUNCA subirlas al repositorio**
   (que además es PÚBLICO). Pedirle la carpeta donde las tiene en su PC para probar.

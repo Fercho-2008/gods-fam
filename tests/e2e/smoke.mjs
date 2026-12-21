@@ -191,6 +191,29 @@ try {
     assert.match(await out.textContent('.sv-text'), /Señor mi Dios/)
     // la ventana de proyección recibe también el aspecto de la letra (antes se perdía por el camino)
     await out.waitForSelector('.sv-stage.bv-sombra')
+    // las vistas previas tienen la forma de la pantalla de proyección (no siempre 16:9)
+    const shape = await page.evaluate(() => {
+      const ar = getComputedStyle(document.documentElement).getPropertyValue('--out-ar').trim()
+      const [w, h] = ar.split('/').map(Number)
+      const m = document.querySelector('.monitor.live').getBoundingClientRect()
+      return { want: w / h, got: m.width / m.height, ar }
+    })
+    const outSize = await out.evaluate(() => window.innerWidth / window.innerHeight)
+    assert.ok(Math.abs(shape.want - outSize) < 0.02, `forma ${shape.ar} frente a la ventana ${outSize}`)
+    assert.ok(Math.abs(shape.got - shape.want) < 0.03, `monitor ${shape.got} frente a ${shape.want}`)
+    // con un proyector 4:3 las vistas previas pasan a 4:3 (se simula el aviso del proceso principal)
+    const sendStatus = (w, h) =>
+      app.evaluate(({ BrowserWindow }, [w, h]) => {
+        const c = BrowserWindow.getAllWindows().find((x) => !x.webContents.getURL().includes('output.html'))
+        c.webContents.send('output:status', { open: true, displayId: 1, displayLabel: 'Proyector', windowed: true, width: w, height: h })
+      }, [w, h])
+    await sendStatus(1024, 768)
+    await page.waitForFunction(() => {
+      const m = document.querySelector('.monitor.live').getBoundingClientRect()
+      return Math.abs(m.width / m.height - 4 / 3) < 0.03
+    })
+    const real = await page.evaluate(() => window.gf.invoke('output:status'))
+    await sendStatus(real.data.width, real.data.height)
     await page.waitForSelector('.live-state.on')
     await page.keyboard.press('ArrowRight')
     await out.waitForFunction(() => document.querySelector('.sv-text')?.textContent?.includes('Mi corazón'))

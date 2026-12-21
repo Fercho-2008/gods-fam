@@ -93,7 +93,12 @@ export function registerIpc(ctx: IpcContext): void {
 
   // --- configuración y pantallas
   handle('settings:get', () => data.settings.get())
-  handle('settings:update', (_e, patch) => data.settings.update(patch))
+  handle('settings:update', (_e, patch) => {
+    const s = data.settings.update(patch)
+    // la forma de las vistas previas sigue a la pantalla de proyección elegida
+    if (patch && typeof patch === 'object' && 'outputs' in patch) output.notify()
+    return s
+  })
   handle('displays:list', () => listDisplays())
 
   // --- canciones

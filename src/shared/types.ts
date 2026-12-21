@@ -296,4 +296,7 @@ export interface OutputStatus {
   displayLabel: string | null
   /** true si se abrió en ventana porque solo hay una pantalla. */
   windowed: boolean
+  /** Tamaño de la pantalla de proyección (la abierta o la que se usará): da la forma 4:3, 16:9… de las vistas previas. */
+  width?: number
+  height?: number
 }

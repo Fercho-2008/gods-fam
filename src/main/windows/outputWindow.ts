@@ -31,12 +31,20 @@ export class OutputManager {
   status(): OutputStatus {
     const all = screen.getAllDisplays()
     const i = this.display ? all.findIndex((d) => d.id === this.display!.id) : -1
+    const size = (this.win && this.display ? this.display : this.pick().display).bounds
     return {
+      width: size.width,
+      height: size.height,
       open: !!this.win,
       displayId: this.win && this.display ? this.display.id : null,
       displayLabel: this.win && this.display ? label(this.display, Math.max(0, i)) : null,
       windowed: !!this.win && this.windowed
     }
+  }
+
+  /** Avisa a la ventana de control (p. ej. al cambiar en Ajustes la pantalla de proyección). */
+  notify(): void {
+    this.o.onStatus(this.status())
   }
 
   /** Elige el monitor: el de Ajustes si existe; si no, el primero que no sea el de control. */

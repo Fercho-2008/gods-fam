@@ -2,7 +2,7 @@
 .sv {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--out-ar, 16 / 9);
   overflow: hidden;
   background: #000;
   contain: strict;
