@@ -129,7 +129,8 @@ export function SongsLibrary(): JSX.Element {
         <Panel id="detail" defaultSize="40" minSize="22">
           {song ? (
             <div className="detail">
-              <div style={{ padding: '12px 14px 8px', borderBottom: '1px solid var(--line)' }}>
+              <div className="panel-head"><h2>Canción seleccionada</h2></div>
+              <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid var(--seam)' }}>
                 <h3>{song.title}</h3>
                 <div className="meta">{[song.author, song.copyright, song.ccli && `CCLI ${song.ccli}`].filter(Boolean).join(' · ') || 'Sin autor'}</div>
                 <div className="row" style={{ marginTop: 8 }}>
@@ -155,7 +156,10 @@ export function SongsLibrary(): JSX.Element {
               </div>
             </div>
           ) : (
-            <div className="empty">Selecciona una canción para ver la letra.<br />Doble clic la añade al servicio.</div>
+            <div className="detail">
+              <div className="panel-head"><h2>Canción seleccionada</h2></div>
+              <div className="empty">Haz clic en una canción de la lista para ver aquí su letra y sus botones.<br />Con doble clic se añade directamente al servicio.</div>
+            </div>
           )}
         </Panel>
       </Group>
