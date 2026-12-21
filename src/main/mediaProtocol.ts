@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
-import { net, protocol } from 'electron'
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { extname } from 'node:path'
+import { Readable } from 'node:stream'
+import { protocol } from 'electron'
 import type { Database } from '@database/index'
 import type { Logger } from './logger'
 
@@ -10,11 +11,33 @@ import type { Logger } from './logger'
  */
 export const MEDIA_SCHEME = 'gfmedia'
 
+const TYPES: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
+  mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', ogv: 'video/ogg'
+}
+
 /** Debe llamarse antes de que la aplicación esté lista. */
 export function registerMediaScheme(): void {
   protocol.registerSchemesAsPrivileged([
     { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
   ])
+}
+
+/** «bytes=inicio-fin» → posiciones dentro del archivo (null si no se puede servir). */
+export function parseRange(header: string | null, size: number): { start: number; end: number } | null {
+  const m = header ? /^bytes=(\d*)-(\d*)$/.exec(header.trim()) : null
+  if (!m || (m[1] === '' && m[2] === '')) return null
+  let start: number
+  let end: number
+  if (m[1] === '') {
+    // «bytes=-500»: los últimos 500 bytes
+    start = Math.max(0, size - Number(m[2]))
+    end = size - 1
+  } else {
+    start = Number(m[1])
+    end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1)
+  }
+  return start <= end && start < size ? { start, end } : null
 }
 
 export function handleMediaProtocol(getData: () => Database | null, log: Logger): void {
@@ -26,6 +49,24 @@ export function handleMediaProtocol(getData: () => Database | null, log: Logger)
       log.warn(`Archivo de medios no encontrado: ${m.path}`)
       return new Response('Archivo no encontrado', { status: 404 })
     }
-    return net.fetch(pathToFileURL(m.path).toString(), { headers: req.headers })
+    // Se sirven trozos del archivo (cabecera Range): así el vídeo puede saltar a cualquier momento
+    // (miniatura elegida, «volver a empezar», vídeos grandes con el índice al final) sin leerlo entero.
+    const size = statSync(m.path).size
+    const type = TYPES[extname(m.path).slice(1).toLowerCase()] ?? 'application/octet-stream'
+    const range = req.headers.get('range')
+    const r = range ? parseRange(range, size) : null
+    if (range && !r) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } })
+    const start = r?.start ?? 0
+    const end = r?.end ?? size - 1
+    const body = Readable.toWeb(createReadStream(m.path, { start, end })) as ReadableStream
+    return new Response(body, {
+      status: r ? 206 : 200,
+      headers: {
+        'Content-Type': type,
+        'Content-Length': String(end - start + 1),
+        'Accept-Ranges': 'bytes',
+        ...(r ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {})
+      }
+    })
   })
 }

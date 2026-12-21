@@ -432,6 +432,15 @@ try {
     await page.waitForSelector('.media-main .phase-pill')
     await page.click('.media-side button:has-text("Vídeos")')
     await page.click('.lib-tools button:has-text("Añadir vídeos")')
+    // el vídeo se sirve por trozos (Range): puede saltar a cualquier momento sin leer el archivo entero
+    const vidId = await page.evaluate(async () => (await window.gf.invoke('media:list', 'video', 'media')).data[0].id)
+    const rg = await app.evaluate(async ({ net }, id) => {
+      const r = await net.fetch(`gfmedia://${id}/`, { headers: { Range: 'bytes=0-9' } })
+      return { status: r.status, range: r.headers.get('content-range'), len: (await r.arrayBuffer()).byteLength }
+    }, vidId)
+    assert.equal(rg.status, 206)
+    assert.match(rg.range, /^bytes 0-9\/\d+$/)
+    assert.equal(rg.len, 10)
     // clic = a Preparado
     await page.click('.mgrid .bgtile:has-text("prueba-video")')
     await page.waitForSelector('.monitor.prep video.sv-media')
