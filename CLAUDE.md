@@ -62,7 +62,7 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 
 ## Estado (actualizar siempre)
 **Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 38 pruebas unitarias · ✅ 15 pruebas e2e sobre Electron real.
+- ✅ 61 pruebas unitarias · ✅ 17 pasos e2e sobre Electron real (22-12-2026).
 - ✅ Interfaz principal (menús, barra de herramientas, Servicio/Preparado/En directo/Biblioteca, barra de estado),
   canciones (CRUD, búsqueda, favoritas, notas privadas), servicios (añadir, arrastrar, duplicar, quitar, abrir anteriores),
   configuración (pantallas, copias, fuentes Tahoma), copias de seguridad, modo offline.
