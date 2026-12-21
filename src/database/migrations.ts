@@ -179,6 +179,14 @@ export const migrations: Migration[] = [
     version: 6,
     name: 'Vídeos en bucle o una sola vez',
     up: (db) => db.exec(`ALTER TABLE media ADD COLUMN loop INTEGER NOT NULL DEFAULT 0;`)
+  },
+  {
+    version: 7,
+    name: 'Medios y Fondos como bibliotecas separadas',
+    // lo que ya había estaba en las dos (antes era una sola lista)
+    up: (db) =>
+      db.exec(`ALTER TABLE media ADD COLUMN in_media INTEGER NOT NULL DEFAULT 1;
+               ALTER TABLE media ADD COLUMN in_backgrounds INTEGER NOT NULL DEFAULT 1;`)
   }
 ]
 

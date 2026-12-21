@@ -93,7 +93,7 @@ export function MediaGrid(props: {
 }): JSX.Element {
   const [ctx, setCtx] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
   const add = async (): Promise<void> => {
-    const added = await api('media:add', 'any')
+    const added = await api('media:add', 'any', 'backgrounds')
     if (!added.length) return
     mediaChanged()
     props.onAdded?.(added)

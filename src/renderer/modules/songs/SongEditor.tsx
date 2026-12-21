@@ -48,7 +48,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   // Fondos propios: de toda la canción y de diapositivas concretas.
   const origBgs = s?.backgrounds ?? { song: null, slides: {} }
   const [bgs, setBgs] = useState<SongBackgrounds>(origBgs)
-  const { items: media } = useMedia()
+  const { items: media } = useMedia(undefined, 'backgrounds')
   const { backgrounds: defaults } = useProjection()
   const resolve = useMemo(() => resolverFor(new Map(media.map((m) => [m.id, m]))), [media])
 

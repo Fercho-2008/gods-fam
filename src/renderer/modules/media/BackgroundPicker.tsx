@@ -23,7 +23,7 @@ export function backgroundMenu(m: MediaItem, apply: (m: MediaItem | null, t: BgT
 export function BackgroundPicker(): JSX.Element {
   const { run, updateSettings, setLibraryTab } = useApp()
   const { backgrounds } = useProjection()
-  const { items } = useMedia()
+  const { items } = useMedia(undefined, 'backgrounds')
   const [open, setOpen] = useState(false)
   const btn = useRef<HTMLButtonElement>(null)
 

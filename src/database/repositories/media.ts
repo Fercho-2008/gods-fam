@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { basename, extname } from 'node:path'
-import type { MediaItem, MediaKind } from '@shared/types'
+import type { MediaItem, MediaKind, MediaLib } from '@shared/types'
 import { type Db, nowIso } from '../db'
 
 export const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
@@ -11,18 +11,28 @@ export function mediaKind(path: string): MediaKind | null {
   return IMAGE_EXT.includes(e) ? 'image' : VIDEO_EXT.includes(e) ? 'video' : null
 }
 
-interface Row { id: string; kind: MediaKind; name: string; path: string; loop: number; created_at: string }
-const toItem = (r: Row): MediaItem => ({ id: r.id, kind: r.kind, name: r.name, path: r.path, loop: !!r.loop, createdAt: r.created_at })
+interface Row { id: string; kind: MediaKind; name: string; path: string; loop: number; in_media: number; in_backgrounds: number; created_at: string }
+const toItem = (r: Row): MediaItem => ({
+  id: r.id, kind: r.kind, name: r.name, path: r.path, loop: !!r.loop, inMedia: !!r.in_media, inBackgrounds: !!r.in_backgrounds, createdAt: r.created_at
+})
+const COL: Record<MediaLib, string> = { media: 'in_media', backgrounds: 'in_backgrounds' }
 
 /** Biblioteca de medios: guarda solo la ruta del archivo (los archivos no se copian dentro de la base de datos). */
 export class MediaRepo {
   constructor(private db: Db) {}
 
-  list(kind?: MediaKind): MediaItem[] {
-    return (kind
-      ? this.db.all<Row>('SELECT * FROM media WHERE kind = ? ORDER BY name COLLATE NOCASE', [kind])
-      : this.db.all<Row>('SELECT * FROM media ORDER BY kind, name COLLATE NOCASE')
-    ).map(toItem)
+  /** Sin biblioteca: todos (para resolver fondos y elementos del servicio). */
+  list(kind?: MediaKind, lib?: MediaLib): MediaItem[] {
+    const where: string[] = []
+    const params: string[] = []
+    if (kind) {
+      where.push('kind = ?')
+      params.push(kind)
+    }
+    if (lib) where.push(`${COL[lib]} = 1`)
+    return this.db
+      .all<Row>(`SELECT * FROM media ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY kind, name COLLATE NOCASE`, params)
+      .map(toItem)
   }
 
   get(id: string): MediaItem | null {
@@ -31,7 +41,7 @@ export class MediaRepo {
   }
 
   /** Añade archivos; los que ya estaban se devuelven sin duplicarlos. Los de tipo no admitido se ignoran. */
-  add(paths: string[]): MediaItem[] {
+  add(paths: string[], lib: MediaLib = 'backgrounds'): MediaItem[] {
     const out: MediaItem[] = []
     this.db.tx(() => {
       for (const p of paths) {
@@ -39,11 +49,14 @@ export class MediaRepo {
         if (!kind) continue
         const existing = this.db.get<Row>('SELECT * FROM media WHERE path = ?', [p])
         if (existing) {
-          out.push(toItem(existing))
+          this.db.run(`UPDATE media SET ${COL[lib]} = 1 WHERE id = ?`, [existing.id])
+          out.push(this.get(existing.id)!)
           continue
         }
         const id = randomUUID()
-        this.db.run('INSERT INTO media (id, kind, name, path, created_at) VALUES (?,?,?,?,?)', [id, kind, basename(p, extname(p)), p, nowIso()])
+        this.db.run('INSERT INTO media (id, kind, name, path, in_media, in_backgrounds, created_at) VALUES (?,?,?,?,?,?,?)', [
+          id, kind, basename(p, extname(p)), p, lib === 'media' ? 1 : 0, lib === 'backgrounds' ? 1 : 0, nowIso()
+        ])
         out.push(this.get(id)!)
       }
     })
@@ -55,6 +68,17 @@ export class MediaRepo {
     this.db.run('UPDATE media SET loop = ? WHERE id = ?', [loop ? 1 : 0, id])
     const m = this.get(id)
     if (!m) throw new Error('El archivo ya no está en la biblioteca')
+    return m
+  }
+
+  /** Pone o quita el archivo de una biblioteca. Si ya no está en ninguna, se olvida (el archivo del ordenador no se borra). */
+  setLibrary(id: string, lib: MediaLib, on: boolean): MediaItem | null {
+    this.db.run(`UPDATE media SET ${COL[lib]} = ? WHERE id = ?`, [on ? 1 : 0, id])
+    const m = this.get(id)
+    if (m && !m.inMedia && !m.inBackgrounds) {
+      this.remove(id)
+      return null
+    }
     return m
   }
 

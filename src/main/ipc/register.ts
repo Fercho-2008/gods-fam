@@ -182,8 +182,8 @@ export function registerIpc(ctx: IpcContext): void {
   handle('output:get', () => output.getState())
 
   // --- medios (imágenes y vídeos enlazados por su ruta; se muestran con gfmedia://<id>)
-  handle('media:list', (_e, kind) => data.media.list(kind))
-  handle('media:add', async (e, kind) => {
+  handle('media:list', (_e, kind, lib) => data.media.list(kind, lib))
+  handle('media:add', async (e, kind, lib) => {
     const w = win(e)
     const exts = kind === 'image' ? IMAGE_EXT : kind === 'video' ? VIDEO_EXT : [...IMAGE_EXT, ...VIDEO_EXT]
     const opts: Electron.OpenDialogOptions = {
@@ -194,13 +194,17 @@ export function registerIpc(ctx: IpcContext): void {
     }
     const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
     if (r.canceled) return []
-    const added = data.media.add(r.filePaths)
+    const added = data.media.add(r.filePaths, lib ?? 'backgrounds')
     log.info(`Medios añadidos: ${added.length}`)
     return added
   })
   handle('media:setLoop', (_e, id, loop) => data.media.setLoop(id, loop))
-  handle('media:remove', (_e, id) => {
-    data.media.remove(id)
+  handle('media:setLibrary', (_e, id, lib, on) => data.media.setLibrary(id, lib, on))
+  // Quitar de una biblioteca (de las dos si no se indica). Al salir de Fondos deja de ser fondo por defecto.
+  handle('media:remove', (_e, id, lib) => {
+    if (lib) data.media.setLibrary(id, lib, false)
+    else data.media.remove(id)
+    if (lib === 'media') return
     const p = data.settings.get().projection
     if (p.songBackgroundId === id) data.settings.update({ projection: { songBackgroundId: null } })
     if (p.bibleBackgroundId === id) data.settings.update({ projection: { bibleBackgroundId: null } })

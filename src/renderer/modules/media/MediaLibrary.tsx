@@ -17,19 +17,20 @@ const plural = (n: number): string => (n === 1 ? '1 archivo' : `${n} archivos`)
  * Doble clic = canciones y Biblia.
  */
 export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
-  const { run, updateSettings, notify, service, setService, selectItem } = useApp()
+  const { run, updateSettings, notify, service, setService, selectItem, setLibraryTab } = useApp()
   // En Medios (imágenes y vídeos) cada archivo es un elemento que se proyecta solo (los vídeos con sonido);
   // en Fondos se elige el fondo de canciones y versículos.
   const asItem = !!kind
+  const lib = asItem ? 'media' : 'backgrounds'
   const { backgrounds } = useProjection()
-  const { items } = useMedia(kind)
+  const { items } = useMedia(kind, lib)
   const [sel, setSel] = useState<MediaItem | null>(null)
   const [ctx, setCtx] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
   const what = kind === 'image' ? 'imágenes' : kind === 'video' ? 'vídeos' : 'imágenes o vídeos'
 
   const add = (): void =>
     void run(async () => {
-      const added = await api('media:add', kind ?? 'any')
+      const added = await api('media:add', kind ?? 'any', lib)
       if (added.length) {
         mediaChanged()
         setSel(added[0])
@@ -37,9 +38,10 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       }
     })
   const remove = (m: MediaItem): void => {
-    if (!confirm(`¿Quitar «${m.name}» de la biblioteca? El archivo no se borra del ordenador.`)) return
+    const where = asItem ? 'Medios' : 'Fondos'
+    if (!confirm(`¿Quitar «${m.name}» de ${where}? El archivo no se borra del ordenador.`)) return
     void run(async () => {
-      await api('media:remove', m.id)
+      await api('media:remove', m.id, lib)
       if (backgrounds.song?.mediaId === m.id) await applyBackground(null, 'song', updateSettings)
       if (backgrounds.bible?.mediaId === m.id) await applyBackground(null, 'bible', updateSettings)
       setSel(null)
@@ -66,6 +68,11 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       notify(`Añadido al servicio: ${m.name}`)
     })
   }
+  const addToBackgrounds = (m: MediaItem): void =>
+    void run(async () => {
+      await api('media:setLibrary', m.id, 'backgrounds', true)
+      mediaChanged()
+    }, `Añadido a Fondos: ${m.name}`)
   const setLoop = (m: MediaItem, loop: boolean): void =>
     void run(async () => {
       const upd = await api('media:setLoop', m.id, loop)
@@ -85,7 +92,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
           <>
             <button disabled={!sel || !service} onClick={() => sel && addToService(sel)} title="Añade el archivo elegido al servicio"><ListPlus size={15} /> Añadir al servicio</button>
             <button className="go-live" disabled={!sel} onClick={() => sel && showNow(sel)} title="Lo pone en pantalla ahora (también con doble clic)"><MonitorPlay size={15} /> Proyectar ahora</button>
-            <span className="muted" style={{ fontSize: 12 }}>{kind === 'video' ? 'Los vídeos suenan; usados como fondo, no.' : 'Clic derecho: usar como fondo'}</span>
+            <span className="muted" style={{ fontSize: 12 }}>{kind === 'video' ? 'Los vídeos de Medios suenan; los de Fondos, no.' : 'Clic derecho: añadir a Fondos'}</span>
           </>
         ) : (
           <>
@@ -150,8 +157,12 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                   }]
                 : []),
               ...(asItem ? [{ label: 'Añadir al servicio', onClick: () => addToService(ctx.m) }, { label: 'Proyectar ahora', onClick: () => showNow(ctx.m) }] : []),
-              ...backgroundMenu(ctx.m, (m, t) => use(m, t)),
-              { label: 'Quitar de la biblioteca', onClick: () => remove(ctx.m) }
+              ...(asItem
+                ? [ctx.m.inBackgrounds
+                    ? { label: 'Ver en Fondos', onClick: () => setLibraryTab('backgrounds') }
+                    : { label: 'Añadir a fondos', onClick: () => addToBackgrounds(ctx.m) }]
+                : backgroundMenu(ctx.m, (m, t) => use(m, t))),
+              { label: asItem ? 'Quitar de Medios' : 'Quitar de Fondos', onClick: () => remove(ctx.m) }
             ]}
           />
         )}

@@ -57,7 +57,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v6/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v7/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -478,7 +478,16 @@ try {
     // el mismo vídeo como fondo va siempre sin sonido
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('video.sv-bg')].filter((v) => !v.muted).length), 0)
     await page.fill('.vctl input[type="range"]', '100')
+    // Medios y Fondos son bibliotecas separadas: la imagen añadida como fondo no sale en Medios
+    assert.equal(await page.locator('.ctxmenu').count(), 0)
+    await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
+    assert.equal(await page.locator('.ctxmenu button:has-text("Establecer por defecto")').count(), 0)
+    await page.click('.ctxmenu button:has-text("Añadir a fondos")')
     await page.click('.media-side button:has-text("Imágenes")')
+    await page.waitForSelector('.lib-main .empty')
+    assert.equal(await page.locator('.mgrid .bgtile:has-text("icon")').count(), 0)
+    await page.click('.lib-tab:has-text("Fondos")')
+    await page.waitForSelector('.mgrid .bgtile:has-text("prueba-video")')
     await page.waitForSelector('.mgrid .bgtile:has-text("icon")')
     await out.keyboard.press('Escape').catch(() => {})
     await page.waitForSelector('.live-state:not(.on)')

@@ -243,6 +243,8 @@ export interface Presentation {
 
 // ---------------- Medios ----------------
 export type MediaKind = 'image' | 'video'
+/** Biblioteca: Medios (elementos que se proyectan) o Fondos. Son independientes. */
+export type MediaLib = 'media' | 'backgrounds'
 
 export interface MediaItem {
   id: string
@@ -252,6 +254,10 @@ export interface MediaItem {
   path: string
   /** Vídeo: repetir al terminar (por defecto, una sola vez y se queda en el último fotograma). */
   loop: boolean
+  /** Está en la pestaña Medios (se proyecta como elemento propio). */
+  inMedia: boolean
+  /** Está en la pestaña Fondos (se puede usar de fondo). */
+  inBackgrounds: boolean
   createdAt: string
 }
 

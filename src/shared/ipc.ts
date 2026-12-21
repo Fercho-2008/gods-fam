@@ -188,9 +188,10 @@ export const ipcSchemas = {
   'output:status': z.tuple([]),
   'output:update': z.tuple([OutputStateSchema]),
   'output:get': z.tuple([]),
-  'media:list': z.tuple([z.enum(['image', 'video']).optional()]),
-  'media:add': z.tuple([z.enum(['image', 'video', 'any'])]),
-  'media:remove': z.tuple([id]),
+  'media:list': z.tuple([z.enum(['image', 'video']).optional(), z.enum(['media', 'backgrounds']).optional()]),
+  'media:add': z.tuple([z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']).optional()]),
+  'media:remove': z.tuple([id, z.enum(['media', 'backgrounds']).optional()]),
+  'media:setLibrary': z.tuple([id, z.enum(['media', 'backgrounds']), z.boolean()]),
   'media:setLoop': z.tuple([id, z.boolean()])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
@@ -245,5 +246,6 @@ export interface IpcResults {
   'media:list': MediaItem[]
   'media:add': MediaItem[]
   'media:remove': void
+  'media:setLibrary': MediaItem | null
   'media:setLoop': MediaItem
 }

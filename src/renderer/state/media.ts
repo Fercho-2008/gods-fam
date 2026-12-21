@@ -1,6 +1,6 @@
 /** Biblioteca de medios en el renderer: lista compartida, fondos por defecto y acciones. */
 import { useEffect, useState } from 'react'
-import type { Background, DefaultBackgrounds, MediaItem, MediaKind, Settings } from '@shared/types'
+import type { Background, DefaultBackgrounds, MediaItem, MediaKind, MediaLib, Settings } from '@shared/types'
 import { api } from '../api'
 import { emit, listen } from '../utils/events'
 import { projection } from './projection'
@@ -21,14 +21,14 @@ export const toBackground = (m: MediaItem | undefined | null): Background | null
 export const resolverFor = (idx: Map<string, MediaItem>) => (id: string | null | undefined): Background | null =>
   id ? toBackground(idx.get(id)) : null
 
-export function useMedia(kind?: MediaKind): { items: MediaItem[]; reload(): void } {
+export function useMedia(kind?: MediaKind, lib?: MediaLib): { items: MediaItem[]; reload(): void } {
   const [items, setItems] = useState<MediaItem[]>([])
-  const reload = (): void => void api('media:list', kind).then(setItems).catch(() => setItems([]))
+  const reload = (): void => void api('media:list', kind, lib).then(setItems).catch(() => setItems([]))
   useEffect(() => {
     reload()
     return listen('media-changed', reload)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind])
+  }, [kind, lib])
   return { items, reload }
 }
 
