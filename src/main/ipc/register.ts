@@ -198,6 +198,7 @@ export function registerIpc(ctx: IpcContext): void {
     log.info(`Medios añadidos: ${added.length}`)
     return added
   })
+  handle('media:setLoop', (_e, id, loop) => data.media.setLoop(id, loop))
   handle('media:remove', (_e, id) => {
     data.media.remove(id)
     const p = data.settings.get().projection

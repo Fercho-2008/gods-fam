@@ -250,6 +250,8 @@ export interface MediaItem {
   name: string
   /** Ruta del archivo en el ordenador (los archivos no se copian). */
   path: string
+  /** Vídeo: repetir al terminar (por defecto, una sola vez y se queda en el último fotograma). */
+  loop: boolean
   createdAt: string
 }
 
@@ -273,6 +275,8 @@ export type TextPos = 'top' | 'center' | 'bottom'
 export interface Background {
   mediaId: string
   kind: MediaKind
+  /** Solo en vídeos del servicio: en bucle. */
+  loop?: boolean
 }
 
 /** Fondos por defecto: uno para las canciones y otro para la Biblia. */

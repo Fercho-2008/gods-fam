@@ -142,7 +142,8 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
 - ✅ Imágenes/Vídeos como elementos del servicio (22-12-2026): pestaña «Medios» (`MediaTab` en LibraryPanel, lateral Vídeos/Imágenes),
   `mediaPresentation`, `MediaContent` en SlideView (prop `audio`: solo output.tsx, o En directo si la proyección está apagada), `VideoControls`
   en OutputPanels, `projection.video*`. Pestañas: Canciones, Biblia, Medios, Fondos, Fuentes (antes Cámaras), Presentaciones, Alertas.
-  Negro/Limpiar quitan el vídeo y al volver empieza de nuevo (mejorable). **Requisito del usuario (22-12-2026): los vídeos de FONDO
+  Negro/Limpiar quitan el vídeo y al volver empieza de nuevo (el usuario lo quiere así). Bucle / una vez por vídeo (v6 `media.loop`,
+  icono en el clic derecho: `MenuItem.icons`). OJO: el color de acento del tema es `--prep` (no existe `--accent`). **Requisito del usuario (22-12-2026): los vídeos de FONDO
   van siempre sin sonido; los vídeos como elemento propio (pestaña Vídeos / medios) SÍ con audio** (con volumen y pausa).
 - 🟡 Orden de estrofas (22-12-2026): migración v5 `songs.song_order`, `arrangeSlides`/`sectionNames`/`unknownOrderParts` en slides.ts,
   campo «Orden al proyectar» en SongEditor (`.se-order`), 5 unitarias en `tests/unit/order.test.ts`. Falta: e2e del campo y revisarlo en pantalla.

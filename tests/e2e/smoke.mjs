@@ -57,7 +57,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v5/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v6/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -456,6 +456,25 @@ try {
     await page.click('.vctl button[title="Reproducir"]')
     await out.waitForFunction(() => !document.querySelector('video.sv-media').paused)
     if (shotDir) await page.screenshot({ path: join(shotDir, 'medios-video.png') })
+    // por defecto «una sola vez»: al terminar se queda en el último fotograma (no vuelve a empezar)
+    await out.waitForFunction(() => {
+      const v = document.querySelector('video.sv-media')
+      return v.ended && !v.loop && v.currentTime > 1
+    }, null, { timeout: 15000 })
+    assert.equal(await out.locator('video.sv-media').count(), 1)
+    // clic derecho: iconos (sin letras) de una vez / en bucle
+    await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
+    assert.equal(await page.getAttribute('.ctx-icons button.on', 'title'), 'Una sola vez (al terminar se queda en el último fotograma)')
+    assert.equal((await page.textContent('.ctx-icons')).trim(), '')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'medios-bucle-menu.png') })
+    await page.click('.ctx-icons button[title="En bucle"]')
+    await page.waitForSelector('.mgrid .bgtile:has-text("prueba-video") .loop-badge')
+    await page.dblclick('.mgrid .bgtile:has-text("prueba-video")')
+    await out.waitForFunction(() => document.querySelector('video.sv-media')?.loop === true)
+    // se guarda: vuelve a «una sola vez» para no dejar el vídeo sonando
+    await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
+    await page.click('.ctx-icons button[title^="Una sola vez"]')
+    await page.waitForFunction(() => !document.querySelector('.mgrid .loop-badge'))
     // el mismo vídeo como fondo va siempre sin sonido
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('video.sv-bg')].filter((v) => !v.muted).length), 0)
     await page.fill('.vctl input[type="range"]', '100')

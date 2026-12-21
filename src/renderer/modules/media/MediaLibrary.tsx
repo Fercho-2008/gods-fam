@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ListPlus, MonitorPlay, Plus, Trash2 } from 'lucide-react'
+import { ArrowRightToLine, ListPlus, MonitorPlay, Plus, Repeat, Trash2 } from 'lucide-react'
 import { mediaPresentation } from '@shared/slides'
 import type { Background, MediaItem, MediaKind } from '@shared/types'
 import { api } from '../../api'
@@ -66,6 +66,14 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       notify(`Añadido al servicio: ${m.name}`)
     })
   }
+  const setLoop = (m: MediaItem, loop: boolean): void =>
+    void run(async () => {
+      const upd = await api('media:setLoop', m.id, loop)
+      mediaChanged()
+      if (sel?.id === m.id) setSel(upd)
+      // si está en Preparado, se actualiza para que al enviarlo a directo ya vaya con el modo nuevo
+      if (projection.get().preview?.key === `media:${m.id}`) projection.setPreview(mediaPresentation(upd), projection.get().previewItemId)
+    }, loop ? `En bucle: ${m.name}` : `Una sola vez: ${m.name}`)
   const byId = (b: Background | null): MediaItem | undefined => (b ? items.find((m) => m.id === b.mediaId) : undefined)
 
   return (
@@ -120,6 +128,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                 title={asItem ? `${m.path}\nClic: a Preparado · Doble clic: proyectar ahora · Clic derecho: más opciones` : `${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
               >
                 <MediaThumb m={m} />
+                {asItem && m.kind === 'video' && m.loop && <span className="loop-badge" title="En bucle"><Repeat size={12} /></span>}
                 <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : [])]} />
                 <span className="nm">{m.name}</span>
               </button>
@@ -131,6 +140,15 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
             at={ctx}
             onClose={() => setCtx(null)}
             items={[
+              ...(asItem && ctx.m.kind === 'video'
+                ? [{
+                    label: 'Reproducción del vídeo',
+                    icons: [
+                      { icon: <ArrowRightToLine size={16} />, title: 'Una sola vez (al terminar se queda en el último fotograma)', on: !ctx.m.loop, onClick: () => setLoop(ctx.m, false) },
+                      { icon: <Repeat size={16} />, title: 'En bucle', on: ctx.m.loop, onClick: () => setLoop(ctx.m, true) }
+                    ]
+                  }]
+                : []),
               ...(asItem ? [{ label: 'Añadir al servicio', onClick: () => addToService(ctx.m) }, { label: 'Proyectar ahora', onClick: () => showNow(ctx.m) }] : []),
               ...backgroundMenu(ctx.m, (m, t) => use(m, t)),
               { label: 'Quitar de la biblioteca', onClick: () => remove(ctx.m) }

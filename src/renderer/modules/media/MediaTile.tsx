@@ -33,7 +33,9 @@ export function Badges({ list }: { list: BadgeKind[] }): JSX.Element | null {
 
 export interface MenuItem {
   label: string
-  onClick(): void
+  onClick?(): void
+  /** Fila de botones solo con icono (p. ej. bucle / una vez); `label` queda como nombre accesible. */
+  icons?: { icon: ReactNode; title: string; on: boolean; onClick(): void }[]
 }
 
 /** Menú contextual (clic derecho) sencillo, como el de Windows. */
@@ -61,9 +63,19 @@ export function ContextMenu({ at, items, onClose }: { at: { x: number; y: number
   const y = Math.min(at.y, window.innerHeight - items.length * 26 - 12)
   return (
     <div ref={box} className="ctxmenu" role="menu" style={{ left: x, top: y }}>
-      {items.map((it) => (
-        <button key={it.label} role="menuitem" onClick={() => { onClose(); it.onClick() }}>{it.label}</button>
-      ))}
+      {items.map((it) =>
+        it.icons ? (
+          <div key={it.label} className="ctx-icons" role="group" aria-label={it.label}>
+            {it.icons.map((b) => (
+              <button key={b.title} role="menuitemradio" aria-checked={b.on} className={b.on ? 'on' : ''} title={b.title} aria-label={b.title} onClick={() => { onClose(); b.onClick() }}>
+                {b.icon}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button key={it.label} role="menuitem" onClick={() => { onClose(); it.onClick?.() }}>{it.label}</button>
+        )
+      )}
     </div>
   )
 }

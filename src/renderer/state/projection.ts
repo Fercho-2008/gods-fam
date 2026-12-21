@@ -4,7 +4,7 @@
  * Cada cambio de lo que está en directo se envía al proceso principal, que lo reenvía a la ventana de proyección.
  */
 import { useSyncExternalStore } from 'react'
-import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation, VideoControl } from '@shared/types'
+import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation, Slide, VideoControl } from '@shared/types'
 import { api } from '../api'
 
 export interface ProjectionState {
@@ -83,11 +83,11 @@ export const projection = {
       if (backgroundPending()) set({ liveBackgrounds: state.backgrounds }, true)
       return
     }
-    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo() }, true)
+    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]) }, true)
   },
   /** Pone en directo una presentación sin pasar por Preparado. */
   showNow(p: Presentation, index = 0): void {
-    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo() }, true)
+    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(p.slides[index]) }, true)
   },
   goTo(i: number): void {
     if (!state.live) return
@@ -158,7 +158,7 @@ function applyAspect(s: OutputStatus): void {
   root.setProperty('--out-ar', `${w} / ${h}`)
   root.setProperty('--out-arn', String(w / h))
 }
-/** Un vídeo nuevo en directo empieza a reproducirse (se conservan el volumen y «repetir»). */
-function freshVideo(): VideoControl {
-  return { ...state.video, paused: false, restart: state.video.restart + 1 }
+/** Un vídeo nuevo en directo empieza a reproducirse, en bucle o una sola vez según lo elegido en ese vídeo (se conserva el volumen). */
+function freshVideo(slide?: Slide): VideoControl {
+  return { ...state.video, paused: false, loop: !!slide?.media?.loop, restart: state.video.restart + 1 }
 }

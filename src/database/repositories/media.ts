@@ -11,8 +11,8 @@ export function mediaKind(path: string): MediaKind | null {
   return IMAGE_EXT.includes(e) ? 'image' : VIDEO_EXT.includes(e) ? 'video' : null
 }
 
-interface Row { id: string; kind: MediaKind; name: string; path: string; created_at: string }
-const toItem = (r: Row): MediaItem => ({ id: r.id, kind: r.kind, name: r.name, path: r.path, createdAt: r.created_at })
+interface Row { id: string; kind: MediaKind; name: string; path: string; loop: number; created_at: string }
+const toItem = (r: Row): MediaItem => ({ id: r.id, kind: r.kind, name: r.name, path: r.path, loop: !!r.loop, createdAt: r.created_at })
 
 /** Biblioteca de medios: guarda solo la ruta del archivo (los archivos no se copian dentro de la base de datos). */
 export class MediaRepo {
@@ -48,6 +48,14 @@ export class MediaRepo {
       }
     })
     return out
+  }
+
+  /** Vídeo en bucle (true) o una sola vez (false, por defecto). */
+  setLoop(id: string, loop: boolean): MediaItem {
+    this.db.run('UPDATE media SET loop = ? WHERE id = ?', [loop ? 1 : 0, id])
+    const m = this.get(id)
+    if (!m) throw new Error('El archivo ya no está en la biblioteca')
+    return m
   }
 
   remove(id: string): void {

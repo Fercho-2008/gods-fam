@@ -119,7 +119,7 @@ const SlideSchema = z.object({
   footer: text(400).optional(),
   abbrev: text(40).optional(),
   background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
-  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).optional()
+  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional() }).optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -190,7 +190,8 @@ export const ipcSchemas = {
   'output:get': z.tuple([]),
   'media:list': z.tuple([z.enum(['image', 'video']).optional()]),
   'media:add': z.tuple([z.enum(['image', 'video', 'any'])]),
-  'media:remove': z.tuple([id])
+  'media:remove': z.tuple([id]),
+  'media:setLoop': z.tuple([id, z.boolean()])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
 export type IpcArgs<C extends InvokeChannel> = z.input<(typeof ipcSchemas)[C]>
@@ -244,4 +245,5 @@ export interface IpcResults {
   'media:list': MediaItem[]
   'media:add': MediaItem[]
   'media:remove': void
+  'media:setLoop': MediaItem
 }
