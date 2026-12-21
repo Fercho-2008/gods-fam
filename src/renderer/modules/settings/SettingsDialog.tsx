@@ -108,7 +108,7 @@ function General(): JSX.Element {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="set-bstyle">Aspecto de los versículos</label>
+          <label htmlFor="set-bstyle">Aspecto de la letra (canciones y versículos)</label>
           <select id="set-bstyle" value={s.projection.bibleStyle} onChange={(e) => void updateSettings({ projection: { bibleStyle: e.target.value } })}>
             <option value="contorno">Con contorno (letra gruesa, cita abajo a la derecha)</option>
             <option value="limpio">Limpio (a la izquierda, sombra suave)</option>

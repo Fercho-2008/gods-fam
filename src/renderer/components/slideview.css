@@ -119,3 +119,10 @@
 .bv-contorno .sv-area { inset: 24px 30px 30px; }
 .bv-limpio .sv-area { inset: 50px 70px 50px; }
 .bv-franja .sv-area { inset: 40px 0 40px; }
+
+/* Canciones con el mismo aspecto que los versículos (centradas; créditos pequeños abajo en la primera). */
+.song.bv-contorno .sv-area { inset: 30px 40px 80px; }
+.song.bv-limpio .sv-area { inset: 60px 90px 90px; justify-content: center; }
+.song.bv-limpio .sv-text { text-align: center; }
+.song.bv-franja .sv-area { inset: 40px 0 90px; }
+.bv-contorno .sv-credits { paint-order: stroke fill; -webkit-text-stroke: 4px #000; opacity: 0.9; }

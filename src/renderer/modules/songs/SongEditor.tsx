@@ -50,8 +50,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const resolve = useMemo(() => resolverFor(new Map(media.map((m) => [m.id, m]))), [media])
 
   const pres = useMemo(
-    () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve),
-    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont]
+    () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, settings?.projection.bibleStyle),
+    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle]
   )
   const total = pres.slides.length
   const shown = Math.min(cur, Math.max(0, total - 1))

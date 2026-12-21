@@ -10,7 +10,7 @@ export interface BibleItemData extends BibleRef {
 
 export async function songToPresentation(id: string, s: Settings | null): Promise<Presentation> {
   const [song, idx] = await Promise.all([api('songs:get', id), mediaIndex()])
-  return songPresentation(song, s?.projection.songFont ?? 'Tahoma', resolverFor(idx))
+  return songPresentation(song, s?.projection.songFont ?? 'Tahoma', resolverFor(idx), s?.projection.bibleStyle)
 }
 
 export async function bibleToPresentation(d: BibleItemData, s: Settings | null): Promise<Presentation> {

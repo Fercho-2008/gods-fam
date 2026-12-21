@@ -68,7 +68,7 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
     <div ref={outer} className={`sv${fill ? ' fill' : ''}${className ? ' ' + className : ''}`}>
       {scale > 0 && (
         <div
-          className={`sv-stage ${style} mode-${mode}${style === 'bible' ? ' bv-' + (presentation?.variant ?? 'contorno') : ''}`}
+          className={`sv-stage ${style} mode-${mode}${' bv-' + (presentation?.variant ?? 'contorno')}`}
           style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
         >
           <Fade k={bgKey} ms={transition}>{bgNode}</Fade>

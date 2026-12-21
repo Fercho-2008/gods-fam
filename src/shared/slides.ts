@@ -84,7 +84,9 @@ export function songPresentation(
   song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds },
   font: string,
   /** Convierte el id de un medio en fondo (null si ya no existe en la biblioteca). */
-  resolveBg?: (mediaId: string | null | undefined) => Background | null
+  resolveBg?: (mediaId: string | null | undefined) => Background | null,
+  /** Mismo aspecto que los versículos (Ajustes → General). */
+  variant: BibleStyle = 'contorno'
 ): Presentation {
   const credits = [song.author, song.copyright].filter(Boolean).join(' · ')
   const slides = songSlides(song.lyrics)
@@ -94,7 +96,7 @@ export function songPresentation(
     if (b) s.background = b
   })
   return {
-    key: `song:${song.id}`, title: song.title, style: 'song', font, copyright: credits || undefined, slides,
+    key: `song:${song.id}`, title: song.title, style: 'song', variant, font, copyright: credits || undefined, slides,
     background: resolveBg && bgs ? resolveBg(bgs.song) : null
   }
 }
