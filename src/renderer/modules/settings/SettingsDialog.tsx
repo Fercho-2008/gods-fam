@@ -11,7 +11,7 @@ export function SettingsDialog(): JSX.Element {
   const { settings, setDialog } = useApp()
   const [tab, setTab] = useState<SettingsTab>(settingsTabRequest)
   return (
-    <Dialog title="Configuración" onClose={() => setDialog(null)} footer={<button className="primary" onClick={() => setDialog(null)}>Cerrar</button>}>
+    <Dialog title="Configuración" onClose={() => setDialog(null)} footer={<button onClick={() => setDialog(null)}>Cerrar</button>}>
       <div className="tabs-h">
         <button className={tab === 'general' ? 'on' : ''} onClick={() => setTab('general')}>General</button>
         <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')}>Pantallas y salidas</button>
@@ -39,7 +39,7 @@ function General(): JSX.Element {
           <input type="checkbox" checked={s.updates.checkOnStartup} onChange={(e) => void updateSettings({ updates: { checkOnStartup: e.target.checked } })} />
           Buscar actualizaciones al iniciar (opcional; necesita Internet)
         </label>
-        <span className="muted">El sistema de actualizaciones se activa en la Fase 6. El programa nunca obliga a actualizar y funciona siempre sin conexión.</span>
+        <span className="muted">Las actualizaciones desde el programa llegarán más adelante. Nunca obligará a actualizar y siempre funciona sin conexión.</span>
       </div>
       <div className="grid2">
         <FontField label="Letra de las canciones" value={s.projection.songFont} onChange={(v) => void updateSettings({ projection: { songFont: v } })} />
@@ -62,7 +62,7 @@ function Displays(): JSX.Element {
     <>
       <span className="muted">
         Pantallas detectadas por Windows. Conecta el proyector o la TV como <b>pantalla extendida</b> (tecla Windows + P → Extender).
-        La salida real a estas pantallas se activa en la Fase 2.
+        La salida real a estas pantallas llegará con la proyección.
       </span>
       {displays.map((d, i) => (
         <div key={d.id} className={'disp' + (d.isPrimary ? ' primary' : '')}>
@@ -135,7 +135,7 @@ function Backups(): JSX.Element {
         </button>
         <button onClick={() => void api('app:openDataFolder')}>Abrir carpeta</button>
         <button className="ghost icon" onClick={load} title="Actualizar"><RefreshCw size={14} /></button>
-        <span className="muted">Las copias manuales nunca se borran solas. Restaurar una copia: Fase 6.</span>
+        <span className="muted">Las copias manuales nunca se borran solas. Restaurar una copia desde aquí llegará pronto.</span>
       </div>
       <div style={{ maxHeight: 260, overflow: 'auto', border: '1px solid var(--line)', borderRadius: 6 }}>
         <table className="grid">

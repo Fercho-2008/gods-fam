@@ -34,7 +34,7 @@ export function Dropdown(props: { anchor: DOMRect; items: MenuEntry[]; onClose: 
             role="menuitem"
             className="item"
             disabled={it.disabled || !it.action}
-            title={it.phase ? `Disponible en ${it.phase}` : undefined}
+            title={it.phase ? 'Llegará pronto' : undefined}
             onClick={() => {
               props.onClose()
               it.action?.()
@@ -42,7 +42,7 @@ export function Dropdown(props: { anchor: DOMRect; items: MenuEntry[]; onClose: 
           >
             {it.icon}
             {it.label}
-            {it.phase ? <span className="tag">{it.phase}</span> : it.shortcut && <span className="k">{it.shortcut}</span>}
+            {!it.phase && it.shortcut && <span className="k">{it.shortcut}</span>}
           </button>
         )
       )}

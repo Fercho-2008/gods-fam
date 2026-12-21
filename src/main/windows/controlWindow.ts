@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, nativeImage, screen } from 'electron'
 
-export const BRAND_BG = '#0E1013'
+export const BRAND_BG = '#1F2228'
 
 export function createControlWindow(iconPath: string): BrowserWindow {
   const area = screen.getPrimaryDisplay().workAreaSize

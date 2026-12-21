@@ -75,8 +75,8 @@ export function SongsLibrary(): JSX.Element {
             <Star size={12} /> Favoritas
           </button>
         </div>
-        <button disabled title="Carpetas y categorías: Fase 2">Carpetas</button>
-        <button disabled title="Importar canciones: Fase 2">Importar</button>
+        <button disabled title="Carpetas y categorías: llegará pronto">Carpetas</button>
+        <button disabled title="Importar canciones: llegará pronto">Importar</button>
         <span className="spacer" />
         <span className="muted" style={{ fontSize: 12 }}>{rows.length} canciones</span>
         <button className="primary" onClick={() => setEditor('new')}>

@@ -69,6 +69,8 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 - Código en GitHub: **https://github.com/Fercho-2008/gods-fam** (rama `main`, PÚBLICO por decisión del usuario). Subir directo a `main`, sin pull requests.
   Al ser público: nunca subir Biblias .ewb, datos personales ni ZIPs.
 
+- ✅ 21-12-2026: pulido visual de la interfaz con la skill `frontend-design` (regla de color por significado, ver
+  ARCHITECTURE.md §6). Probado en el Windows del usuario: typecheck, 33 unitarias, build y 13 e2e en verde; capturas revisadas.
 - Con el máster nuevo, lo que antes se llamaba «Fase 2 — Proyección» es ahora la **Fase 1 — Núcleo funcional** (ver ROADMAP.md §4).
 - PC Windows del usuario (`C:\Users\82sev\Desktop\APP\gods-fam`): Node en `C:\Users\82sev\tools\node-v22.23.5-win-x64`,
   Git portátil oficial (MinGit 2.56.1) en `C:\Users\82sev\tools\mingit\cmd` (no está en el PATH: anteponerlo),

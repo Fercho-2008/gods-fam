@@ -4,7 +4,7 @@ import { useApp } from '../../state/AppState'
 
 /**
  * Paneles Preparado / En directo.
- * Fase 1: estructura y selección. La generación de diapositivas y la salida real llegan en la Fase 2.
+ * Por ahora: estructura y selección. Las diapositivas y la salida real llegan con la proyección (Fase 1 del máster).
  */
 export function PreviewPanel(): JSX.Element {
   const { service, selectedItemId } = useApp()
@@ -17,11 +17,11 @@ export function PreviewPanel(): JSX.Element {
       </div>
       <div className="monitor-wrap">
         <div className="monitor prep">
-          <span className="badge">PREPARADO</span>
+          <span className="badge">PREVIA</span>
           {item ? (
             <>
               <b style={{ color: 'var(--text)', fontSize: 15 }}>{item.title}</b>
-              <span>Las diapositivas de este elemento se mostrarán aquí en la Fase 2.</span>
+              <span>Aquí verás sus diapositivas muy pronto.</span>
             </>
           ) : (
             <span>Selecciona un elemento del servicio o de la biblioteca</span>
@@ -29,21 +29,21 @@ export function PreviewPanel(): JSX.Element {
         </div>
       </div>
       <div className="controls">
-        <button className="primary" disabled title="Disponible en la Fase 2">
+        <button className="go-live" disabled title="Llegará pronto, con la proyección">
           Enviar a directo <ChevronRight size={15} />
         </button>
       </div>
       <div className="next-slot">
         <span className="label">Diapositivas</span>
-        <div className="box">Fase 2 · editor y miniaturas de diapositivas</div>
+        <div className="box">Aquí aparecerán las diapositivas del elemento elegido</div>
       </div>
     </section>
   )
 }
 
 export function LivePanel(): JSX.Element {
-  const p2 = 'Disponible en la Fase 2'
-  const p3 = 'Disponible en la Fase 3 (multimedia)'
+  const p2 = 'Llegará pronto, con la proyección'
+  const p3 = 'Llegará pronto, con los vídeos'
   return (
     <section className="panel">
       <div className="panel-head live">
@@ -75,7 +75,7 @@ export function LivePanel(): JSX.Element {
       </div>
       <div className="next-slot">
         <span className="label">Siguiente</span>
-        <div className="box">Fase 2 · diapositiva siguiente</div>
+        <div className="box">Aquí verás la diapositiva que viene después</div>
       </div>
     </section>
   )

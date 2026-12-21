@@ -1,10 +1,10 @@
 import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, Music, Save, Settings, Square, SquareDashed, Sparkles } from 'lucide-react'
 import type { Commands } from './commands'
 
-/** Barra de herramientas. Los botones de directo se activan en la Fase 2 (proyección). */
+/** Barra de herramientas. Los botones de directo se activan con la proyección (Fase 1 del máster). */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
-  const p2 = 'Disponible en la Fase 2 (proyección)'
-  const p4 = 'Disponible en la Fase 4 (directo)'
+  const p2 = 'Llegará pronto, con la proyección'
+  const p4 = 'Llegará pronto'
   return (
     <div className="toolbar" role="toolbar" aria-label="Herramientas">
       <button className="tb-btn" onClick={cmd.newService} title="Nuevo servicio (Ctrl+N)">

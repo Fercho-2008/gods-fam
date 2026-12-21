@@ -143,7 +143,7 @@ Identidad: **logotipo oficial de GOD'S FAM proporcionado por la iglesia** (coron
 * `build/icon.png` (1024 px), `resources/icon.png` (ventana), `src/renderer/assets/` (interfaz).
 
 Paleta (preferencia del usuario: gris carbón, **no negro**; variables en `src/renderer/styles/global.css`): fondo `#1F2228`, paneles `#272B32`, **rojo de marca** `#B30D0C` (botones principales e identidad), blanco `#F4F1EC`, preparado **azul** `#3D8BFD`, directo **rojo vivo** `#FF453A` con la etiqueta LIVE. Interfaz en Arial; lo proyectado en Tahoma.
-(Nota: `BRAND_BG` de `src/main/windows/controlWindow.ts`, el color que se ve un instante antes de cargar la ventana, sigue en el antiguo `#0E1013`; alinearlo con `#1F2228` en la próxima tarea de código.)
+**Regla de color (21-12-2026): el color solo transmite significado.** Azul = preparado. Rojo = marca, lo que está en directo y el botón «Enviar a directo» (clase `go-live`); el monitor de directo está atenuado mientras no se proyecta y se enciende con la clase `on`. La acción principal de cada pantalla (`button.primary`) es el gris más claro (`--action #E9EBEF`, texto oscuro). Todo lo demás, grafito neutro. Títulos y etiquetas en minúsculas normales con negrita, no en mayúsculas espaciadas. Los textos de la interfaz no mencionan fases («Llegará pronto»).
 
 ## 7. Riesgos técnicos
 

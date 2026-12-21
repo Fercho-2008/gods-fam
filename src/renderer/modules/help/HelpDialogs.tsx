@@ -29,7 +29,7 @@ export function ShortcutsDialog(): JSX.Element {
           </div>
         ))}
       </dl>
-      <span className="muted">Los atajos de proyección (siguiente, anterior, negro, blanco, logo) se añaden en la Fase 2.</span>
+      <span className="muted">Los atajos de proyección (siguiente, anterior, negro, blanco, logo) llegarán con la proyección.</span>
     </Dialog>
   )
 }
