@@ -154,3 +154,17 @@ export function biblePresentation(p: BiblePassage, versesPerSlide: number, font:
 export function lookOf(p?: { bibleStyle: TextLook['variant']; textMax: number; refScale: number } | null): TextLook {
   return { variant: p?.bibleStyle ?? 'sombra', max: p?.textMax ?? 110, refScale: p?.refScale ?? 0.82 }
 }
+
+/** Tipo de sección de una etiqueta («Verso 2», «Coro», «Pre-coro»…) para darle su color en las miniaturas. */
+export type SectionKind = 'verso' | 'coro' | 'precoro' | 'puente' | 'intro' | 'final' | 'otra'
+export function sectionKind(label?: string): SectionKind | null {
+  if (!label) return null
+  const l = label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (/^pre[\s-]?(coro|estribillo|chorus)/.test(l)) return 'precoro'
+  if (/^(verso|estrofa|verse)/.test(l)) return 'verso'
+  if (/^(coro|estribillo|chorus)/.test(l)) return 'coro'
+  if (/^(puente|bridge)/.test(l)) return 'puente'
+  if (/^intro/.test(l)) return 'intro'
+  if (/^(final|outro|coda|ending)/.test(l)) return 'final'
+  return 'otra'
+}

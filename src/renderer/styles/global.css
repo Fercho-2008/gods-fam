@@ -442,3 +442,12 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .bhead .chnav { display: inline-flex; margin-right: 6px; vertical-align: middle; }
 .bhead .chnav button { width: 20px; height: 20px; padding: 0; }
 .bible-gear { margin-left: 4px; }
+
+/* Color de la etiqueta de cada diapositiva según su sección (verso azul, coro morado…); la elegida se marca con el borde. */
+.thumbs .thumb .cap.sec-verso { background: #2c63c4; color: #fff; }
+.thumbs .thumb .cap.sec-coro { background: #8e2c5c; color: #fff; }
+.thumbs .thumb .cap.sec-precoro { background: #b4651c; color: #fff; }
+.thumbs .thumb .cap.sec-puente { background: #2f8a55; color: #fff; }
+.thumbs .thumb .cap.sec-intro, .thumbs .thumb .cap.sec-final { background: #56606e; color: #fff; }
+.thumbs .thumb .cap.sec-otra { background: #3d6f7a; color: #fff; }
+.thumbs .thumb.cur .cap[class*='sec-'] b { background: rgba(0, 0, 0, 0.35); padding: 0 4px; }

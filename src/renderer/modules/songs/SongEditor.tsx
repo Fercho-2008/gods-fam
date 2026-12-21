@@ -1,7 +1,7 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical } from 'lucide-react'
-import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf } from '@shared/slides'
+import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
 import { useProjection } from '../../state/projection'
@@ -86,7 +86,37 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const pendingCaret = useRef<number | null>(null)
   const sc = settings?.songs
   const caps = useMemo(() => (sc && !sc.autoCaps ? null : buildCapsDict(sc?.capsExtra, sc?.capsOff)), [sc])
+  // Deshacer / rehacer propio (Ctrl+Z, Ctrl+Mayús+Z o Ctrl+Y): incluye los botones de secciones, dividir y las mayúsculas automáticas,
+  // que el deshacer del sistema no recoge porque cambian el texto por código. Lo tecleado seguido se agrupa en un solo paso.
+  const hist = useRef({ stack: [{ text: s?.lyrics ?? '', caret: 0 }], i: 0, at: 0 })
+  const record = (text: string, caret: number, typing: boolean): void => {
+    const h = hist.current
+    if (h.stack[h.i].text === text) return
+    const now = Date.now()
+    h.stack = h.stack.slice(0, h.i + 1)
+    if (typing && h.i > 0 && now - h.at < 900) h.stack[h.i] = { text, caret }
+    else {
+      h.stack.push({ text, caret })
+      if (h.stack.length > 300) h.stack.shift()
+      h.i = h.stack.length - 1
+    }
+    h.at = typing ? now : 0
+  }
+  const travel = (d: -1 | 1): void => {
+    const h = hist.current
+    const j = h.i + d
+    if (j < 0 || j >= h.stack.length) return
+    // lo que se estaba tecleando cuenta como un paso cerrado
+    h.i = j
+    h.at = 0
+    const st = h.stack[j]
+    const caret = d < 0 ? (h.stack[j + 1]?.caret ?? st.caret) : st.caret
+    pendingCaret.current = Math.min(caret, st.text.length)
+    setLyrics(st.text)
+    setCur(slideAtCaret(st.text, Math.min(caret, st.text.length), songPresentation({ id: 'x', title: '', lyrics: st.text }, 'Tahoma').slides.length))
+  }
   const apply = (text: string, caret: number): void => {
+    record(text, caret, false)
     pendingCaret.current = caret
     setLyrics(text)
     setCur(slideAtCaret(text, caret, songPresentation({ id: 'x', title: '', lyrics: text }, 'Tahoma').slides.length))
@@ -168,6 +198,17 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
             e.preventDefault()
             void save()
           }
+          // Deshacer / rehacer de la letra (en los demás campos sigue el del sistema)
+          const t = e.target as HTMLElement
+          const inLyrics = t === ta.current || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)
+          if (tab === 'lyrics' && inLyrics && (e.ctrlKey || e.metaKey) && !e.altKey) {
+            const k = e.key.toLowerCase()
+            if (k === 'z' || k === 'y') {
+              e.preventDefault()
+              e.stopPropagation()
+              travel(k === 'y' || e.shiftKey ? 1 : -1)
+            }
+          }
         }}
       >
         <div className="se-title field">
@@ -215,6 +256,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                   }
                   // la corrección no cambia la longitud: el cursor se queda en su sitio
                   if (v !== el.value) pendingCaret.current = el.selectionStart
+                  // pegar o una corrección de mayúsculas es un paso propio; teclear seguido se agrupa
+                  record(v, el.selectionStart, ie.inputType === 'insertText' || ie.inputType?.startsWith('delete'))
                   setLyrics(v)
                   setCur(slideAtCaret(v, el.selectionStart, songPresentation({ id: 'x', title: '', lyrics: v }, 'Tahoma').slides.length))
                 }}
@@ -257,7 +300,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                 {pres.slides.map((sl, i) => (
                   <button key={i} role="option" aria-selected={i === shown} className={`thumb${i === shown ? ' cur' : ''}`} onClick={() => setCur(i)}>
                     <SlideView presentation={pres} index={i} backgrounds={defaults} />
-                    <span className="cap"><b>{i + 1}</b>{sl.label && <span>{sl.label}</span>}{bgs.slides[String(i)] && <span className="own-bg" title="Tiene fondo propio">fondo propio</span>}</span>
+                    <span className={'cap' + (sectionKind(sl.label) ? ' sec-' + sectionKind(sl.label) : '')}><b>{i + 1}</b>{sl.label && <span>{sl.label}</span>}{bgs.slides[String(i)] && <span className="own-bg" title="Tiene fondo propio">fondo propio</span>}</span>
                   </button>
                 ))}
               </div>

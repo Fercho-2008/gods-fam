@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { ChevronLeft, ChevronRight, MonitorOff, Square, SquareDashed } from 'lucide-react'
 import type { Presentation } from '@shared/types'
+import { sectionKind } from '@shared/slides'
 import logo from '../../assets/logo-256.png'
 import { errMsg } from '../../api'
 import { SlideView } from '../../components/SlideView'
@@ -151,7 +152,7 @@ function Thumbs({ p, current, kind, onPick, onActivate }: {
           title={kind === 'prep' ? 'Clic: elegir · Doble clic: enviar a directo' : 'Clic: proyectar esta diapositiva'}
         >
           <SlideView presentation={p} index={i} backgrounds={bgs} />
-          <span className="cap">
+          <span className={'cap' + (sectionKind(s.label) ? ' sec-' + sectionKind(s.label) : '')}>
             <b>{i + 1}</b>
             {s.label && <span>{s.label}</span>}
           </span>
