@@ -10,6 +10,10 @@ Funciona **sin Internet**, en **Windows 10 y 11 (64 bits)**.
 
 ## Instalar (usuario)
 
+**Versión portable (ahora):** descomprime `GodsFam-0.1.0-x64-portable.zip` en una carpeta (por ejemplo `C:\GodsFam`) y abre `GodsFam.exe`.
+
+**Instalador (cuando esté el repositorio en GitHub):**
+
 1. Ejecuta `GodsFam-Setup-<versión>-x64.exe`.
 2. Windows SmartScreen puede avisar «Windows protegió su PC» porque el instalador todavía no está firmado. Pulsa **Más información → Ejecutar de todas formas**.
 3. Elige la carpeta y termina. Se crea un acceso directo **GOD'S FAM** en el escritorio.
@@ -46,10 +50,11 @@ npm run dev          # abre la app con recarga en caliente
 npm test             # pruebas unitarias (base de datos)
 npm run build && npm run test:e2e   # prueba real de la app con Playwright
 npm run typecheck
-npm run dist:win     # crea el instalador de Windows en release/<versión>/
+npm run dist:zip     # versión portable de Windows (también desde Linux)
+npm run dist:win     # instalador de Windows (hacerlo en Windows)
 ```
 
-En Linux sin pantalla: `xvfb-run -a npm run test:e2e`. Para compilar el instalador de Windows en Linux hace falta `wine64`.
+En Linux sin pantalla: `xvfb-run -a npm run test:e2e`.
 
 Documentación técnica: [ARCHITECTURE.md](ARCHITECTURE.md) · Cambios: [CHANGELOG.md](CHANGELOG.md)
 

@@ -19,5 +19,5 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Registro de errores con rotación; módulos aislados con ErrorBoundary; recarga automática si la ventana se bloquea.
 - Identidad visual con el logotipo oficial y borde blanco redondeado; icono de Windows con variante simplificada para 16–32 px.
 - Interfaz en Arial, gris carbón (no negro).
-- Instalador NSIS para Windows x64.
+- Versión portable para Windows x64 (ZIP). Instalador NSIS configurado; se compila en Windows con GitHub Actions.
 - 14 pruebas unitarias y 13 pruebas de extremo a extremo sobre la app real.

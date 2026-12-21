@@ -7,7 +7,7 @@
 | Función | Estado | Cómo se probó |
 |---|---|---|
 | Arranque de la app (Electron + React + TS) | ✅ | e2e: arranque real con Playwright (Linux/Xvfb) |
-| Arranque en Windows 10/11 | ❔ | El instalador se compila en Linux; **falta abrirlo en un PC con Windows** |
+| Arranque en Windows 10/11 | ❔ | Paquete de Windows generado; **falta abrirlo en un PC con Windows** |
 | Interfaz principal y menús | ✅ | e2e: menús, pestañas, título, versión |
 | Paneles redimensionables que recuerdan el tamaño | 🟡 | Funcionan; no hay prueba automática del guardado del tamaño |
 | SQLite + migraciones | ✅ | unitarias: esquema, reapertura, versión más nueva, migración fallida sin cambios |
@@ -23,7 +23,8 @@
 | IPC seguro (lista cerrada + validación) | ✅ | e2e: canal desconocido rechazado, datos inválidos rechazados, sin `require`/`process` |
 | Modo offline | ✅ | e2e: `fetch` a Internet bloqueado; ejecución sin ningún intento de conexión (verificado en el proxy) |
 | Registro de errores en archivo | 🟡 | Se escribe; la rotación no tiene prueba |
-| Instalador Windows (NSIS x64) | 🟡 | Se genera; **sin instalar todavía en Windows**; sin firma de código |
+| Versión portable Windows (ZIP x64) | 🟡 | Se genera en Linux (`npm run dist:zip`, 159 MB); exe con versión, nombre e icono comprobados; **sin abrir aún en Windows** |
+| Instalador Windows (NSIS x64) | 🟡 | En Linux el paso final falla porque Wine se cae en el servidor (`Segmentation fault`) y produce un .exe incompleto de 317 KB, **no válido**. Se generará en Windows real con GitHub Actions (`.github/workflows/windows.yml`), que también ejecuta todas las pruebas en Windows |
 | Fuente de interfaz Arial / proyección Tahoma por defecto | 🟡 | Arial aplicada; Tahoma guardada como ajuste, se usará al proyectar (Fase 2) |
 
 ## Siguiente: Fase 2 — Proyección
