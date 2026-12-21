@@ -25,5 +25,5 @@ export const STAGE = { width: 1920, height: 1080 } as const
 /** Tamaños de letra por estilo (en píxeles del lienzo de 1920x1080). */
 export const FONT_LIMITS = {
   song: { min: 36, max: 112 },
-  bible: { min: 30, max: 230 }
+  bible: { min: 30, max: 120 } // máximo: los versículos cortos no se ven desproporcionados
 } as const
