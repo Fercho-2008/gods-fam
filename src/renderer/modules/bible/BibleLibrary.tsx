@@ -116,7 +116,7 @@ export function BibleLibrary(): JSX.Element {
   }, [refKey, settings?.projection])
 
   const presentationOf = (p: BiblePassage) =>
-    biblePresentation(p, settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma')
+    biblePresentation(p, settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', settings?.projection.bibleStyle)
 
   const goTo = (b: number, c: number, from?: number, to?: number): void => {
     setBook(b)

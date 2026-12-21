@@ -92,3 +92,22 @@
 .sv-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sv-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.35); }
 .sv-area, .sv-footer, .sv-credits { z-index: 1; }
+
+/* ---- Estilos de los versículos (Ajustes → General). La letra siempre lo más grande posible. ---- */
+.sv-abbr { white-space: nowrap; margin-left: 0.35em; }
+
+/* Contorno (por defecto): letra blanca gruesa con contorno negro, centrada, ocupando toda la pantalla; cita abajo a la derecha. */
+.bv-contorno .sv-area { inset: 24px 30px 118px; justify-content: center; }
+.bv-contorno .sv-text { text-align: center; font-weight: bold; line-height: 1.16; paint-order: stroke fill; -webkit-text-stroke: 0.1em #000; text-shadow: 0.05em 0.06em 0 #000; }
+.bv-contorno .sv-verse sup { color: #fff; }
+.bv-contorno .sv-footer { left: 30px; right: 34px; bottom: 18px; padding: 0; border: none; font-size: 78px; line-height: 1.1; paint-order: stroke fill; -webkit-text-stroke: 8px #000; text-shadow: 4px 5px 0 #000; }
+
+/* Limpio: texto a la izquierda con sombra suave y la cita bajo una línea fina. */
+.bv-limpio .sv-area { inset: 50px 70px 150px; justify-content: flex-start; }
+.bv-limpio .sv-text { text-align: left; line-height: 1.25; }
+.bv-limpio .sv-footer { left: 70px; right: 70px; bottom: 44px; font-size: 56px; }
+
+/* Franja: el texto sobre una banda oscura semitransparente; se lee bien sobre cualquier fondo. */
+.bv-franja .sv-area { inset: 40px 0 150px; background: rgba(0, 0, 0, 0.58); border-top: 4px solid rgba(255, 255, 255, 0.25); border-bottom: 4px solid rgba(255, 255, 255, 0.25); justify-content: center; }
+.bv-franja .sv-text { padding: 24px 60px; text-align: center; font-weight: bold; line-height: 1.2; text-shadow: none; }
+.bv-franja .sv-footer { left: 60px; right: 60px; bottom: 40px; padding: 10px 24px; border: none; font-size: 64px; text-shadow: 0 3px 8px #000; }

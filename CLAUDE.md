@@ -125,7 +125,8 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   1b. ✅ Pestañas de traducciones (orden en `bible.order`, arrastrar), abre en Génesis 1:1, `completeRef` al pulsar Intro (último cap:vers por libro
      en localStorage `gf.bible.lastRefs`), proyectar al abrir (`outputs.openOnStartup`, solo con 2.ª pantalla), fondo pendiente en Preparado
      (`liveBackgrounds` en el almacén; pasa con goLive/showNow).
-  2. Estética de los versículos: referencia visual del usuario = letra blanca muy gruesa con contorno/sombra negra, centrada, sobre fondo,
+  2. ✅ HECHO: ajuste `projection.bibleStyle` (contorno/limpio/franja), clases `bv-*` en slideview.css, `Slide.abbrev` al final del texto,
+     `FONT_LIMITS.bible.max` 230. Antes decía — Estética de los versículos: referencia visual del usuario = letra blanca muy gruesa con contorno/sombra negra, centrada, sobre fondo,
      abreviatura «(RVR)» al final del texto y la cita («Génesis 1:2») abajo a la derecha. Ofrecer **pocos estilos** a elegir
      (p. ej. «Clásico con contorno», «Limpio», «Con franja») y la letra **siempre lo más grande posible** ocupando toda la pantalla según la cantidad de texto
      (ya existe `fitFontSize`; subir `FONT_LIMITS.bible` y reducir márgenes).

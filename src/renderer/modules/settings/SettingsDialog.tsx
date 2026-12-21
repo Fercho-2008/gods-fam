@@ -108,6 +108,14 @@ function General(): JSX.Element {
           </select>
         </div>
         <div className="field">
+          <label htmlFor="set-bstyle">Aspecto de los versículos</label>
+          <select id="set-bstyle" value={s.projection.bibleStyle} onChange={(e) => void updateSettings({ projection: { bibleStyle: e.target.value } })}>
+            <option value="contorno">Con contorno (letra gruesa, cita abajo a la derecha)</option>
+            <option value="limpio">Limpio (a la izquierda, sombra suave)</option>
+            <option value="franja">Sobre franja oscura</option>
+          </select>
+        </div>
+        <div className="field">
           <label htmlFor="set-verses">Versículos por diapositiva</label>
           <select id="set-verses" value={s.projection.bibleVersesPerSlide} onChange={(e) => void updateSettings({ projection: { bibleVersesPerSlide: Number(e.target.value) } })}>
             {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}

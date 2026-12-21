@@ -6,7 +6,7 @@
  *  - Una línea en blanco = nueva diapositiva.
  *  - Una etiqueta en su propia línea empieza una sección: «[Coro]», «[Verso 2]» o simplemente «Coro», «Verso 2», «Puente»…
  */
-import type { BiblePassage, Presentation, Slide, Background, SongBackgrounds } from './types'
+import type { BiblePassage, BibleStyle, Presentation, Slide, Background, SongBackgrounds } from './types'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -119,7 +119,7 @@ export function remapSlideBackgrounds(map: Record<string, string>, oldTexts: str
 }
 
 /** Estilo fijo de la Biblia: N versículos por diapositiva, número del versículo y referencia abajo. */
-export function biblePresentation(p: BiblePassage, versesPerSlide: number, font: string): Presentation {
+export function biblePresentation(p: BiblePassage, versesPerSlide: number, font: string, variant: BibleStyle = 'contorno'): Presentation {
   const per = Math.max(1, versesPerSlide)
   const slides: Slide[] = []
   for (let i = 0; i < p.verses.length; i += per) {
@@ -133,13 +133,15 @@ export function biblePresentation(p: BiblePassage, versesPerSlide: number, font:
       label: ref,
       text: group.map((v) => v.text).join(' '),
       parts: group.map((v) => ({ number: v.verseTo !== v.verse ? `${v.verse}-${v.verseTo}` : String(v.verse), text: v.text })),
-      footer: `${ref} · ${p.bibleAbbrev}`
+      footer: ref,
+      abbrev: p.bibleAbbrev
     })
   }
   return {
     key: `bible:${p.bibleId}:${p.book}:${p.chapter}:${p.from}-${p.to}`,
     title: `${p.reference} (${p.bibleAbbrev})`,
     style: 'bible',
+    variant,
     font,
     copyright: p.copyright || undefined,
     slides

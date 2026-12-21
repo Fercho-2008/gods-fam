@@ -60,7 +60,7 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
     mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
     : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
-        <SlideText slide={slide} style={style} credits={index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
+        <SlideText slide={slide} style={style} variant={presentation?.variant} credits={index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
       </div>
     ) : null
 
@@ -68,7 +68,7 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
     <div ref={outer} className={`sv${fill ? ' fill' : ''}${className ? ' ' + className : ''}`}>
       {scale > 0 && (
         <div
-          className={`sv-stage ${style} mode-${mode}`}
+          className={`sv-stage ${style} mode-${mode}${style === 'bible' ? ' bv-' + (presentation?.variant ?? 'contorno') : ''}`}
           style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
         >
           <Fade k={bgKey} ms={transition}>{bgNode}</Fade>
@@ -136,7 +136,7 @@ function creditsOf(p: Presentation): string | undefined {
   return [p.title, p.copyright].filter(Boolean).join(' · ') || undefined
 }
 
-function SlideText({ slide, style, credits }: { slide: Slide; style: 'song' | 'bible'; credits?: string }): JSX.Element {
+function SlideText({ slide, style, credits, variant }: { slide: Slide; style: 'song' | 'bible'; credits?: string; variant?: string }): JSX.Element {
   const area = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<number>(FONT_LIMITS[style].max)
@@ -153,7 +153,7 @@ function SlideText({ slide, style, credits }: { slide: Slide; style: 'song' | 'b
     const best = fitFontSize(lim.min, lim.max, fits)
     t.style.fontSize = `${best}px`
     setSize(best)
-  }, [slide.text, slide.parts, style])
+  }, [slide.text, slide.parts, style, variant])
 
   return (
     <>
@@ -162,11 +162,13 @@ function SlideText({ slide, style, credits }: { slide: Slide; style: 'song' | 'b
           {slide.parts
             ? slide.parts.map((p, i) => (
                 <span key={i} className="sv-verse">
-                  <sup>{p.number}</sup>
+                  {/* el número solo cuando hay varios versículos en la diapositiva */}
+                  {slide.parts!.length > 1 && <sup>{p.number}</sup>}
                   {p.text}{' '}
                 </span>
               ))
             : slide.text}
+          {slide.abbrev && <span className="sv-abbr">({slide.abbrev})</span>}
         </div>
       </div>
       {slide.footer && <div className="sv-footer">{slide.footer}</div>}

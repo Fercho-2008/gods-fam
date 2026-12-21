@@ -210,8 +210,17 @@ try {
     await page.waitForSelector('.svc-item:has-text("Juan 3:16-17")')
     await page.click('button:has-text("Proyectar ahora")')
     await page.waitForFunction(() => document.querySelector('.panel-head.live .sub')?.textContent?.includes('Juan 3:16-17'))
-    await page.waitForSelector('.monitor.live .sv-footer:has-text("BPR")')
+    await page.waitForSelector('.monitor.live .sv-abbr:has-text("(BPR)")')
+    await page.waitForSelector('.monitor.live .sv-stage.bv-contorno')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible.png') })
+    // los otros aspectos se eligen en Ajustes y se ven al momento en Preparado
+    for (const st of ['franja', 'limpio', 'contorno']) {
+      await page.keyboard.press('Control+,')
+      await page.selectOption('#set-bstyle', st)
+      await page.click('.dialog button:has-text("Cerrar")')
+      await page.waitForSelector(`.monitor.prep .sv-stage.bv-${st}`)
+      if (shotDir && st !== 'contorno') await page.locator('.monitor.prep').screenshot({ path: join(shotDir, `bible-${st}.png`) })
+    }
     await page.click('.lib-tab:has-text("Canciones")')
   })
 

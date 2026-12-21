@@ -70,6 +70,8 @@ export const SettingsSchema = z.object({
       songFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleVersesPerSlide: z.number().int().min(1).max(4).default(1),
+      /** Aspecto de los versículos. */
+      bibleStyle: z.enum(['contorno', 'limpio', 'franja']).default('contorno'),
       /** Fondos por defecto (imagen o vídeo de la biblioteca de medios); null = degradado oscuro. */
       songBackgroundId: id.nullable().default(null),
       bibleBackgroundId: id.nullable().default(null),

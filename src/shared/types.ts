@@ -133,7 +133,7 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[] }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
@@ -217,6 +217,8 @@ export interface Slide {
   parts?: { number: string; text: string }[]
   /** Pie: referencia bíblica, etc. */
   footer?: string
+  /** Abreviatura de la traducción, que se escribe al final del texto: «(RVR)». */
+  abbrev?: string
   /** Fondo propio de esta diapositiva. */
   background?: Background | null
 }
@@ -227,6 +229,8 @@ export interface Presentation {
   title: string
   /** Estilo fijo: canciones o Biblia. */
   style: 'song' | 'bible'
+  /** Aspecto de los versículos (Ajustes → General). */
+  variant?: BibleStyle
   font: string
   copyright?: string
   slides: Slide[]
@@ -247,6 +251,9 @@ export interface MediaItem {
 }
 
 /** Fondo de la proyección: se envía con la dirección segura gfmedia://<id>. */
+/** Aspectos de los versículos: con contorno (por defecto), limpio o sobre una franja oscura. */
+export type BibleStyle = 'contorno' | 'limpio' | 'franja'
+
 export interface Background {
   mediaId: string
   kind: MediaKind

@@ -71,12 +71,12 @@ describe('diapositivas de la Biblia (estilo fijo)', () => {
   it('un versículo por diapositiva con referencia y traducción', () => {
     const pr = biblePresentation(p, 1, 'Tahoma')
     expect(pr.style).toBe('bible')
-    expect(pr.slides.map((s) => s.footer)).toEqual(['Juan 3:16 · PRB', 'Juan 3:17 · PRB', 'Juan 3:18-19 · PRB'])
+    expect(pr.slides.map((s) => s.footer)).toEqual(['Juan 3:16', 'Juan 3:17', 'Juan 3:18-19']); expect(pr.slides[0].abbrev).toBe('PRB')
   })
   it('varios versículos por diapositiva', () => {
     const pr = biblePresentation(p, 2, 'Tahoma')
     expect(pr.slides).toHaveLength(2)
     expect(pr.slides[0].parts).toEqual([{ number: '16', text: 'a' }, { number: '17', text: 'b' }])
-    expect(pr.slides[0].footer).toBe('Juan 3:16-17 · PRB')
+    expect(pr.slides[0].footer).toBe('Juan 3:16-17')
   })
 })
