@@ -130,7 +130,7 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; backgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null }
   ui: { thumbSize: number }
 }
@@ -226,12 +226,33 @@ export interface Presentation {
   slides: Slide[]
 }
 
+// ---------------- Medios ----------------
+export type MediaKind = 'image' | 'video'
+
+export interface MediaItem {
+  id: string
+  kind: MediaKind
+  name: string
+  /** Ruta del archivo en el ordenador (los archivos no se copian). */
+  path: string
+  createdAt: string
+}
+
+/** Fondo de la proyección: se envía con la dirección segura gfmedia://<id>. */
+export interface Background {
+  mediaId: string
+  kind: MediaKind
+}
+
 export type OutputMode = 'show' | 'black' | 'white' | 'logo' | 'clear'
 
 export interface OutputState {
   mode: OutputMode
   presentation: Presentation | null
   index: number
+  background?: Background | null
+  /** Duración del fundido (ms). */
+  transitionMs?: number
 }
 
 export interface OutputStatus {

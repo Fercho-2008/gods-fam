@@ -109,7 +109,13 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   (originales extraídas en `C:\Users\82sev\Desktop\APP\_biblias-ew8-originales`). NUNCA subir .ewb ni .gfb (repo público, la clave está en el código).
   El usuario NO quiere que la app mencione «EasyWorship» en ningún texto visible.
 - Proyección: siempre pantalla completa sin bordes; con una sola pantalla Esc cierra (como EasyWorship 8, petición del usuario).
-- PENDIENTE pedido por el usuario: botón «Fondo» en la barra (desplegable con miniaturas de imágenes y vídeos, enlazado a la biblioteca de medios).
+- ✅ Botón «Fondo» + biblioteca de medios (migración v3 `media`, `MediaRepo`, protocolo `gfmedia://<id>` en `src/main/mediaProtocol.ts`,
+  `state/media.ts`, `modules/media/*`). Ajuste `projection.backgroundId`. Vídeo solo se reproduce en proyección y monitor En directo (`motion`).
+- ✅ Transiciones (petición «muy importante» del usuario): `Fade` en `SlideView` (capas de fondo y de contenido por separado, solo opacidad),
+  ajuste `projection.transitionMs` (500 por defecto) en Ajustes → General. Se aplican en la ventana de proyección y en En directo.
+- PENDIENTE pedido por el usuario: mayúsculas automáticas en el editor de canciones para palabras referidas a Dios y nombres propios
+  bíblicos (lista ampliable, opción de desactivar; enseñarle la lista inicial: «señor»/«padre» tienen doble sentido).
+- Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos
 - El usuario pasó 8 Biblias (.ewb): DHH, LBLA, NTV, NVI, NVIS (solo NT), PDT, RVR60, TLA. Tienen copyright: **NUNCA subirlas al repositorio**

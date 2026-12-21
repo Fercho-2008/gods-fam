@@ -57,7 +57,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v2/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v3/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -152,7 +152,8 @@ try {
     await out.waitForFunction(() => document.querySelector('.sv-text')?.textContent?.includes('Mi corazón'))
     await page.keyboard.press('B')
     await out.waitForSelector('.sv-stage.mode-black')
-    assert.equal(await out.locator('.sv-text').count(), 0)
+    // con transición: el texto se desvanece y desaparece del todo al acabar el fundido
+    await out.waitForFunction(() => document.querySelectorAll('.sv-text').length === 0)
     await page.keyboard.press('B')
     await out.waitForSelector('.sv-text')
     if (shotDir) {
@@ -187,6 +188,26 @@ try {
     await page.waitForFunction(() => document.querySelector('.panel-head.live .sub')?.textContent?.includes('Juan 3:16-17'))
     await page.waitForSelector('.monitor.live .sv-footer:has-text("BPR")')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible.png') })
+    await page.click('.lib-tab:has-text("Canciones")')
+  })
+
+  await step('Fondo: añadir una imagen desde el botón Fondo, verla en directo y en la biblioteca', async () => {
+    const img = join(root, 'resources', 'icon.png')
+    await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, img)
+    await page.click('.bgpick .tb-btn')
+    await page.click('.bgtile.add')
+    // la imagen se sirve por gfmedia:// y se carga de verdad en el monitor de En directo
+    await page.waitForFunction(() => {
+      const im = document.querySelector('.monitor.live .sv-bg')
+      return im instanceof HTMLImageElement && im.complete && im.naturalWidth > 0
+    })
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'fondo.png') })
+    await page.keyboard.press('Escape')
+    await page.click('.lib-tab:has-text("Fondos")')
+    await page.waitForSelector('.mgrid .bgtile.cur')
+    // un id inventado no da acceso a ningún archivo
+    const st = await page.evaluate(() => fetch('gfmedia://no-existe/').then((r) => r.status, () => 'error'))
+    assert.ok(st === 404 || st === 'error')
     await page.click('.lib-tab:has-text("Canciones")')
   })
 

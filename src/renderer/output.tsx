@@ -25,7 +25,15 @@ function Output(): JSX.Element {
   }, [])
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#000', cursor: 'none' }}>
-      <SlideView presentation={s.presentation} index={s.index} mode={s.presentation ? s.mode : s.mode === 'show' ? 'black' : s.mode} fill />
+      <SlideView
+        presentation={s.presentation}
+        index={s.index}
+        mode={s.presentation || s.mode !== 'show' ? s.mode : s.background ? 'clear' : 'black'}
+        background={s.background}
+        motion
+        transition={s.transitionMs ?? 500}
+        fill
+      />
     </div>
   )
 }

@@ -10,11 +10,13 @@ import { createControlWindow } from './windows/controlWindow'
 import { OutputManager } from './windows/outputWindow'
 import { registerIpc } from './ipc/register'
 import { installBibles } from './bibles'
+import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
 
 // Sin tráfico de red en segundo plano de Chromium (actualizaciones de componentes, diccionarios…).
 app.commandLine.appendSwitch('disable-background-networking')
 app.commandLine.appendSwitch('disable-component-update')
+registerMediaScheme()
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -47,6 +49,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     applySecurity(log)
+    handleMediaProtocol(() => data, log)
 
     try {
       data = openDatabase(paths.db, paths.backups, log.info)

@@ -6,9 +6,9 @@
  * y el tamaño de letra se ajusta solo (búsqueda binaria) hasta que el texto cabe.
  * Dos estilos fijos: canción (centrado, Tahoma) y Biblia (números de versículo y referencia abajo).
  */
-import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
-import type { OutputMode, Presentation, Slide } from '@shared/types'
+import type { Background, OutputMode, Presentation, Slide } from '@shared/types'
 import logo from '../assets/logo-256.png'
 import './slideview.css'
 
@@ -19,9 +19,15 @@ interface Props {
   /** Ocupa todo su contenedor adaptándose a su proporción (ventana de proyección). Si no, 16:9. */
   fill?: boolean
   className?: string
+  /** Fondo de imagen o vídeo de la biblioteca de medios. */
+  background?: Background | null
+  /** Reproduce el vídeo de fondo (solo en la proyección y en los monitores grandes; las miniaturas muestran un fotograma). */
+  motion?: boolean
+  /** Duración del fundido entre lo que se proyecta (ms). 0 = cambio instantáneo (miniaturas). */
+  transition?: number
 }
 
-export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, background, motion, transition = 0 }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -40,6 +46,22 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   const slide = presentation?.slides[index]
   const style = presentation?.style ?? 'song'
 
+  // Capa de fondo y capa de contenido: cada una hace su propio fundido al cambiar,
+  // así un vídeo de fondo no se reinicia cuando solo cambia la letra.
+  const bgKey = mode === 'black' || mode === 'logo' ? 'black' : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
+  const bgNode =
+    bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
+    : background ? <BackgroundLayer bg={background} motion={!!motion} />
+    : <div className={`sv-fill grad-${style}`} />
+  const contentKey = mode === 'logo' ? 'logo' : mode === 'show' && slide ? `${presentation!.key}#${index}#${slide.text.length}` : 'none'
+  const contentNode =
+    mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
+    : mode === 'show' && slide ? (
+      <div className={`sv-layer ${style}`}>
+        <SlideText slide={slide} style={style} credits={index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
+      </div>
+    ) : null
+
   return (
     <div ref={outer} className={`sv${fill ? ' fill' : ''}${className ? ' ' + className : ''}`}>
       {scale > 0 && (
@@ -47,15 +69,66 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
           className={`sv-stage ${style} mode-${mode}`}
           style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
         >
-          {mode === 'logo' && <img className="sv-logo" src={logo} alt="" draggable={false} />}
-          {mode === 'show' && slide && (
-            <SlideText slide={slide} style={style} credits={index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
-          )}
+          <Fade k={bgKey} ms={transition}>{bgNode}</Fade>
+          <Fade k={contentKey} ms={transition}>{contentNode}</Fade>
         </div>
       )}
     </div>
   )
 })
+
+/**
+ * Fundido cruzado: cuando cambia `k`, lo nuevo aparece suavemente mientras lo anterior se desvanece.
+ * Solo anima la opacidad (lo hace la tarjeta gráfica, ligero incluso en equipos modestos).
+ */
+function Fade({ k, ms = 0, children }: { k: string; ms?: number; children: ReactNode }): JSX.Element {
+  const [layers, setLayers] = useState<{ k: string; node: ReactNode; id: number }[]>(() => [{ k, node: children, id: 0 }])
+  const seq = useRef(0)
+  const top = layers[layers.length - 1]
+  if (top.k !== k) {
+    // Cambio de contenido: nueva capa encima (se conserva como mucho la anterior).
+    setLayers((l) => [...(ms > 0 ? l.slice(-1) : []), { k, node: children, id: ++seq.current }])
+  } else if (top.node !== children) {
+    setLayers((l) => [...l.slice(0, -1), { ...l[l.length - 1], node: children }])
+  }
+  const done = (id: number): void => setLayers((l) => (l[l.length - 1].id === id ? l.slice(-1) : l))
+  // Seguridad: si el navegador no avisa del final del fundido, se limpia igualmente.
+  const topId = top.id
+  useEffect(() => {
+    if (layers.length < 2) return
+    const t = setTimeout(() => done(topId), ms + 150)
+    return () => clearTimeout(t)
+  }, [layers.length, topId, ms])
+  return (
+    <>
+      {layers.map((l, i) => {
+        const last = i === layers.length - 1
+        const anim = ms > 0 && layers.length > 1 ? `${last ? 'sv-in' : 'sv-out'} ${ms}ms ease-in-out both` : undefined
+        return (
+          <div key={l.id} className="sv-fade" style={{ animation: anim }} onAnimationEnd={last ? () => done(l.id) : undefined}>
+            {l.node}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): JSX.Element {
+  const src = `gfmedia://${bg.mediaId}/`
+  return (
+    <>
+      {bg.kind === 'image' ? (
+        <img className="sv-bg" src={src} alt="" draggable={false} />
+      ) : motion ? (
+        <video className="sv-bg" src={src} autoPlay loop muted playsInline />
+      ) : (
+        <video className="sv-bg" src={src + '#t=0.5'} muted preload="metadata" />
+      )}
+      <div className="sv-dim" />
+    </>
+  )
+}
 
 function creditsOf(p: Presentation): string | undefined {
   return [p.title, p.copyright].filter(Boolean).join(' · ') || undefined

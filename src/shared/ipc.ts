@@ -6,7 +6,7 @@ import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type {
   BibleBook, BibleImportResult, BibleInfo, BibleMark, BiblePassage, BibleSearchResult, BibleVerse,
-  OutputState, OutputStatus,
+  OutputState, OutputStatus, MediaItem,
   AppInfo, BackupInfo, DbStatus, DisplayInfo, Service, ServiceWithItems, Settings, Song, SongSummary
 } from './types'
 
@@ -66,7 +66,11 @@ export const SettingsSchema = z.object({
     .object({
       songFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleFont: z.string().trim().min(1).max(80).default('Tahoma'),
-      bibleVersesPerSlide: z.number().int().min(1).max(4).default(1)
+      bibleVersesPerSlide: z.number().int().min(1).max(4).default(1),
+      /** Fondo de la proyección (imagen o vídeo de la biblioteca de medios); null = degradado oscuro. */
+      backgroundId: id.nullable().default(null),
+      /** Fundido entre todo lo que se proyecta (ms). 0 = sin transición. */
+      transitionMs: z.number().int().min(0).max(3000).default(500)
     })
     .prefault({}),
   bible: z.object({ currentId: id.nullable().default(null) }).prefault({}),
@@ -97,7 +101,9 @@ export const OutputStateSchema = z.object({
       slides: z.array(SlideSchema).max(2000)
     })
     .nullable(),
-  index: z.number().int().min(0)
+  index: z.number().int().min(0),
+  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
+  transitionMs: z.number().int().min(0).max(3000).optional()
 })
 
 /** Argumentos de cada canal (tupla). */
@@ -146,7 +152,10 @@ export const ipcSchemas = {
   'output:close': z.tuple([]),
   'output:status': z.tuple([]),
   'output:update': z.tuple([OutputStateSchema]),
-  'output:get': z.tuple([])
+  'output:get': z.tuple([]),
+  'media:list': z.tuple([z.enum(['image', 'video']).optional()]),
+  'media:add': z.tuple([z.enum(['image', 'video', 'any'])]),
+  'media:remove': z.tuple([id])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
 export type IpcArgs<C extends InvokeChannel> = z.input<(typeof ipcSchemas)[C]>
@@ -197,4 +206,7 @@ export interface IpcResults {
   'output:status': OutputStatus
   'output:update': void
   'output:get': OutputState
+  'media:list': MediaItem[]
+  'media:add': MediaItem[]
+  'media:remove': void
 }

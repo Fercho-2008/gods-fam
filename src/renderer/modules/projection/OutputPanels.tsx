@@ -15,7 +15,7 @@ import { projection, useProjection } from '../../state/projection'
  */
 export function PreviewPanel(): JSX.Element {
   const { service, selectedItemId, settings, songsRevision, notify } = useApp()
-  const { preview, previewIndex, previewItemId } = useProjection()
+  const { preview, previewIndex, previewItemId, background } = useProjection()
   const item = service?.items.find((i) => i.id === selectedItemId)
   const itemKey = item ? `${item.id}|${item.refId}|${JSON.stringify(item.data)}` : ''
 
@@ -45,7 +45,7 @@ export function PreviewPanel(): JSX.Element {
           <span className="badge">PREVIA</span>
           {empty && <span>{item ? 'Este tipo de elemento todavía no se puede proyectar' : 'Selecciona un elemento del servicio o de la biblioteca'}</span>}
           {noSlides && <span>«{preview.title}» no tiene letra. Edítala para crear sus diapositivas.</span>}
-          {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} />}
+          {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} background={background} />}
         </div>
       </div>
       <div className="controls">
@@ -74,7 +74,7 @@ export function PreviewPanel(): JSX.Element {
 }
 
 export function LivePanel(): JSX.Element {
-  const { live, liveIndex, mode, status } = useProjection()
+  const { live, liveIndex, mode, status, background, transitionMs } = useProjection()
   const on = status.open
   const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
   return (
@@ -88,8 +88,8 @@ export function LivePanel(): JSX.Element {
       <div className="monitor-wrap">
         <div className={`monitor live${on ? ' on' : ''} has-slide`}>
           <span className="badge">LIVE</span>
-          {live || mode !== 'show' ? (
-            <SlideView presentation={live} index={liveIndex} mode={live ? mode : mode === 'show' ? 'black' : mode} />
+          {live || mode !== 'show' || background ? (
+            <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} background={background} motion transition={transitionMs} />
           ) : (
             <div className="monitor-idle">
               <img src={logo} alt="" draggable={false} />
@@ -121,12 +121,14 @@ export function LivePanel(): JSX.Element {
 }
 
 function Thumbs({ p, current, kind, onPick, onActivate }: {
+  // las miniaturas muestran el fondo con un fotograma fijo (sin reproducir vídeo)
   p: Presentation
   current: number
   kind: 'prep' | 'live'
   onPick(i: number): void
   onActivate(i: number): void
 }): JSX.Element {
+  const { background: bg } = useProjection()
   useEffect(() => {
     document.querySelector(`.thumbs.${kind} .thumb.cur`)?.scrollIntoView({ block: 'nearest' })
   }, [current, kind, p])
@@ -142,7 +144,7 @@ function Thumbs({ p, current, kind, onPick, onActivate }: {
           onDoubleClick={() => onActivate(i)}
           title={kind === 'prep' ? 'Clic: elegir · Doble clic: enviar a directo' : 'Clic: proyectar esta diapositiva'}
         >
-          <SlideView presentation={p} index={i} />
+          <SlideView presentation={p} index={i} background={bg} />
           <span className="cap">
             <b>{i + 1}</b>
             {s.label && <span>{s.label}</span>}

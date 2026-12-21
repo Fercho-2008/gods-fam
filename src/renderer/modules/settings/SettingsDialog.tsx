@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
 import { settingsTabRequest, type SettingsTab } from '../../layout/commands'
 import { useApp } from '../../state/AppState'
+import { projection } from '../../state/projection'
 import { bytes, dateTime } from '../../utils/format'
 
 export function SettingsDialog(): JSX.Element {
@@ -44,6 +45,32 @@ function General(): JSX.Element {
       <div className="grid2">
         <FontField label="Letra de las canciones" value={s.projection.songFont} onChange={(v) => void updateSettings({ projection: { songFont: v } })} />
         <FontField label="Letra de los versículos" value={s.projection.bibleFont} onChange={(v) => void updateSettings({ projection: { bibleFont: v } })} />
+      </div>
+      <div className="grid2">
+        <div className="field">
+          <label htmlFor="set-trans">Transición entre diapositivas, canciones, fondos…</label>
+          <select
+            id="set-trans"
+            value={s.projection.transitionMs}
+            onChange={(e) => {
+              const ms = Number(e.target.value)
+              projection.setTransition(ms)
+              void updateSettings({ projection: { transitionMs: ms } })
+            }}
+          >
+            <option value={0}>Sin transición</option>
+            <option value={300}>Fundido rápido (0,3 s)</option>
+            <option value={500}>Fundido normal (0,5 s)</option>
+            <option value={800}>Fundido suave (0,8 s)</option>
+            <option value={1200}>Fundido lento (1,2 s)</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="set-verses">Versículos por diapositiva</label>
+          <select id="set-verses" value={s.projection.bibleVersesPerSlide} onChange={(e) => void updateSettings({ projection: { bibleVersesPerSlide: Number(e.target.value) } })}>
+            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
       </div>
       <div className="field">
         <label>Idioma</label>

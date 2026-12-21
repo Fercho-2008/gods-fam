@@ -17,10 +17,16 @@
   color: #fff;
   overflow: hidden;
 }
-.sv-stage.song { background: radial-gradient(ellipse 90% 80% at 50% 38%, #2b3343 0%, #161a22 62%, #0c0e12 100%); }
-.sv-stage.bible { background: linear-gradient(180deg, #1f2733 0%, #12161d 70%, #0d1015 100%); }
-.sv-stage.mode-black, .sv-stage.mode-logo { background: #000; }
-.sv-stage.mode-white { background: #fff; }
+.sv-stage { background: #000; }
+.sv-fade { position: absolute; inset: 0; }
+.sv-layer { position: absolute; inset: 0; }
+.sv-fill { position: absolute; inset: 0; }
+.sv-fill.black { background: #000; }
+.sv-fill.white { background: #fff; }
+.sv-fill.grad-song { background: radial-gradient(ellipse 90% 80% at 50% 38%, #2b3343 0%, #161a22 62%, #0c0e12 100%); }
+.sv-fill.grad-bible { background: linear-gradient(180deg, #1f2733 0%, #12161d 70%, #0d1015 100%); }
+@keyframes sv-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sv-out { from { opacity: 1; } to { opacity: 0; } }
 
 .sv-area {
   position: absolute;
@@ -81,3 +87,8 @@
   width: 420px;
   transform: translate(-50%, -50%);
 }
+
+/* fondo de imagen o vídeo + oscurecido para que la letra se lea */
+.sv-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sv-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.35); }
+.sv-area, .sv-footer, .sv-credits { z-index: 1; }

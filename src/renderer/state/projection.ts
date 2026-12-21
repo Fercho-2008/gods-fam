@@ -4,7 +4,7 @@
  * Cada cambio de lo que está en directo se envía al proceso principal, que lo reenvía a la ventana de proyección.
  */
 import { useSyncExternalStore } from 'react'
-import type { OutputMode, OutputStatus, Presentation } from '@shared/types'
+import type { Background, OutputMode, OutputStatus, Presentation } from '@shared/types'
 import { api } from '../api'
 
 export interface ProjectionState {
@@ -16,6 +16,9 @@ export interface ProjectionState {
   liveIndex: number
   mode: OutputMode
   status: OutputStatus
+  /** Fondo elegido con el botón «Fondo» (null = degradado oscuro). */
+  background: Background | null
+  transitionMs: number
 }
 
 let state: ProjectionState = {
@@ -25,14 +28,16 @@ let state: ProjectionState = {
   live: null,
   liveIndex: 0,
   mode: 'show',
-  status: { open: false, displayId: null, displayLabel: null, windowed: false }
+  status: { open: false, displayId: null, displayLabel: null, windowed: false },
+  background: null,
+  transitionMs: 500
 }
 const subs = new Set<() => void>()
 
 function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
-  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex }).catch(() => {})
+  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, background: state.background, transitionMs: state.transitionMs }).catch(() => {})
 }
 
 export function useProjection(): ProjectionState {
@@ -81,6 +86,12 @@ export const projection = {
   /** Quita lo que hay en directo (pantalla con el fondo y sin texto). */
   clearAll(): void {
     set({ live: null, liveIndex: 0, mode: 'show' }, true)
+  },
+  setTransition(ms: number): void {
+    set({ transitionMs: ms }, true)
+  },
+  setBackground(bg: Background | null): void {
+    set({ background: bg }, true)
   },
   setStatus(s: OutputStatus): void {
     set({ status: s })

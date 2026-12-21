@@ -150,6 +150,20 @@ export const migrations: Migration[] = [
         );
         CREATE UNIQUE INDEX bible_marks_unique ON bible_marks(kind, book, chapter, verse_from, verse_to);
       `)
+  },
+  {
+    version: 3,
+    name: 'Biblioteca de medios (imágenes y vídeos enlazados, no copiados)',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE media (
+          id         TEXT PRIMARY KEY,
+          kind       TEXT NOT NULL CHECK (kind IN ('image', 'video')),
+          name       TEXT NOT NULL,
+          path       TEXT NOT NULL UNIQUE,
+          created_at TEXT NOT NULL
+        );
+      `)
   }
 ]
 

@@ -19,7 +19,7 @@ export function applySecurity(log: Logger): void {
   ses.webRequest.onBeforeRequest((details, cb) => {
     const u = details.url
     const local =
-      u.startsWith('file:') || u.startsWith('devtools:') || u.startsWith('data:') || u.startsWith('blob:') ||
+      u.startsWith('file:') || u.startsWith('gfmedia:') || u.startsWith('devtools:') || u.startsWith('data:') || u.startsWith('blob:') ||
       u.startsWith('chrome-extension:') || (DEV_URL && (u.startsWith(DEV_URL) || u.startsWith(DEV_URL.replace('http', 'ws'))))
     if (local) return cb({})
     log.warn(`Petición externa bloqueada (modo offline): ${u}`)
@@ -28,8 +28,8 @@ export function applySecurity(log: Logger): void {
 
   ses.webRequest.onHeadersReceived((details, cb) => {
     const csp = DEV_URL
-      ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file:"
-      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file:; media-src 'self' blob: file: mediastream:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file: gfmedia:"
+      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file: gfmedia:; media-src 'self' blob: file: gfmedia: mediastream:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } })
   })
 

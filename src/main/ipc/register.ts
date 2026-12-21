@@ -8,6 +8,7 @@ import type { Database } from '@database/index'
 import { createBackup, listBackups } from '@database/backup'
 import { defaultServiceName } from '@database/repositories/services'
 import { loadBibleFile } from '@database/bible/loadBible'
+import { IMAGE_EXT, VIDEO_EXT } from '@database/repositories/media'
 import type { OutputManager } from '../windows/outputWindow'
 import { listDisplays } from '../displays'
 import { APP_VERSION } from '../version'
@@ -174,4 +175,26 @@ export function registerIpc(ctx: IpcContext): void {
   handle('output:status', () => output.status())
   handle('output:update', (_e, state) => output.setState(state))
   handle('output:get', () => output.getState())
+
+  // --- medios (imágenes y vídeos enlazados por su ruta; se muestran con gfmedia://<id>)
+  handle('media:list', (_e, kind) => data.media.list(kind))
+  handle('media:add', async (e, kind) => {
+    const w = win(e)
+    const exts = kind === 'image' ? IMAGE_EXT : kind === 'video' ? VIDEO_EXT : [...IMAGE_EXT, ...VIDEO_EXT]
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Añadir imágenes o vídeos',
+      buttonLabel: 'Añadir',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: kind === 'image' ? 'Imágenes' : kind === 'video' ? 'Vídeos' : 'Imágenes y vídeos', extensions: exts }]
+    }
+    const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
+    if (r.canceled) return []
+    const added = data.media.add(r.filePaths)
+    log.info(`Medios añadidos: ${added.length}`)
+    return added
+  })
+  handle('media:remove', (_e, id) => {
+    data.media.remove(id)
+    if (data.settings.get().projection.backgroundId === id) data.settings.update({ projection: { backgroundId: null } })
+  })
 }

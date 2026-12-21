@@ -3,6 +3,7 @@ import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { useApp } from '../../state/AppState'
 import { SongsLibrary } from '../songs/SongsLibrary'
 import { BibleLibrary } from '../bible/BibleLibrary'
+import { MediaLibrary } from '../media/MediaLibrary'
 
 interface TabDef {
   id: string
@@ -15,9 +16,9 @@ const TABS: TabDef[] = [
   { id: 'songs', label: 'Canciones' },
   { id: 'bible', label: 'Biblia' },
   { id: 'presentations', label: 'Presentaciones', phase: 'Fase 3', text: 'PDF e imágenes; PowerPoint mediante exportación a PDF o imágenes.' },
-  { id: 'images', label: 'Imágenes', phase: 'Fase 3', text: 'JPG, PNG, GIF y WebP. Los archivos se enlazan, no se copian dentro de la base de datos.' },
-  { id: 'videos', label: 'Vídeos', phase: 'Fase 3', text: 'MP4, MOV, MKV y AVI según los códecs disponibles, con reproducción en la pantalla de proyección.' },
-  { id: 'backgrounds', label: 'Fondos', phase: 'Fase 2–3', text: 'Fondos estáticos y vídeos en bucle, globales o por elemento, con oscurecimiento y ajuste.' },
+  { id: 'images', label: 'Imágenes' },
+  { id: 'videos', label: 'Vídeos' },
+  { id: 'backgrounds', label: 'Fondos' },
   { id: 'cameras', label: 'Cámaras', phase: 'Fase 4', text: 'Cámaras USB, capturadoras HDMI/UVC, OBS Virtual Camera y captura de pantalla. NDI, más adelante.' },
   { id: 'alerts', label: 'Alertas', phase: 'Fase 4', text: 'Avisos personalizados con plantillas, duración, colores, posición y animación.' }
 ]
@@ -41,6 +42,12 @@ export function LibraryPanel(): JSX.Element {
               <SongsLibrary />
             ) : tab.id === 'bible' ? (
               <BibleLibrary />
+            ) : tab.id === 'images' ? (
+              <MediaLibrary kind="image" />
+            ) : tab.id === 'videos' ? (
+              <MediaLibrary kind="video" />
+            ) : tab.id === 'backgrounds' ? (
+              <MediaLibrary />
             ) : (
               <ComingSoon title={tab.label} phase={tab.phase!}>
                 {tab.text}

@@ -1,6 +1,7 @@
 import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Save, Settings, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
 import { projection, useProjection } from '../state/projection'
+import { BackgroundPicker } from '../modules/media/BackgroundPicker'
 import type { Commands } from './commands'
 
 /**
@@ -33,6 +34,8 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <Clock {...ic} />
         Reloj
       </button>
+      <span className="sep" />
+      <BackgroundPicker />
       <span className="sep" />
       <button className={act('logo')} onClick={() => projection.toggleMode('logo')} title="Muestra el logotipo en la pantalla (L)">
         <img className="tb-logo" src={logoMark} alt="" draggable={false} />
