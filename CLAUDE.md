@@ -48,7 +48,7 @@ xvfb-run -a -s "-screen 0 1920x1080x24" node tests/e2e/smoke.mjs     # e2e real 
 npm run dist:zip                                                       # Windows portable (funciona en Linux)
 npx electron-builder --win --x64                                       # instalador NSIS: hacerlo en Windows/CI (Wine falla aquí)
 ```
-CI: `.github/workflows/windows.yml` compila y prueba en Windows real (aún no hay repositorio remoto).
+CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
 **Versión 0.1.0 — Fase 1 (Fundamentos): casi terminada.**
@@ -60,7 +60,8 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real (aún no ha
   Instalador NSIS **no se puede generar en este servidor**: Wine (64 y 32 bits) se cae (`Segmentation fault`) y deja
   un .exe falso de 317 KB → NO entregarlo. El instalador se hará en Windows real con `.github/workflows/windows.yml`.
 - ❔ Nada probado aún en un Windows real. 🔌 Segunda pantalla real sin probar.
-- Código solo en el contenedor (commit local `491950d` en `main`). **Pendiente: que el usuario cree/elija un repositorio de GitHub** para subirlo.
+- Código en GitHub: **https://github.com/Fercho-2008/gods-fam** (rama `main`, PÚBLICO por decisión del usuario). Subir directo a `main`, sin pull requests.
+  Al ser público: nunca subir Biblias .ewb, datos personales ni ZIPs.
 
 ## Siguiente
 1. Terminar Fase 1: instalador válido, actualizar TODO.md/CHANGELOG, subir a GitHub (con permiso del usuario), entregar informe de fase.
