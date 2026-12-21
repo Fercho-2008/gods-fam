@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FileDown, ListPlus, Search, Star, Trash2, X } from 'lucide-react'
 import { biblePresentation } from '@shared/slides'
+import { completeBook, isBookPart, nextStep, typedLength } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
 import { api, errMsg } from '../../api'
 import { useApp } from '../../state/AppState'
@@ -91,13 +92,27 @@ export function BibleLibrary(): JSX.Element {
     setHits(null)
   }
 
-  const doSearch = async (): Promise<void> => {
+  // Posición del cursor/selección a aplicar tras actualizar el cuadro de cita (autocompletado).
+  const pendingSel = useRef<[number, number] | null>(null)
+  useLayoutEffect(() => {
+    const el = searchRef.current
+    const s = pendingSel.current
+    if (!el || !s) return
+    pendingSel.current = null
+    el.setSelectionRange(s[0], s[1])
+  }, [q])
+
+  /** Intro: una cita (Juan 3:16) sale directamente en la pantalla; si son palabras, se buscan. */
+  const goRef = async (): Promise<void> => {
     if (!bibleId || !q.trim()) return
-    const r = await run(() => api('bibles:search', bibleId, q))
+    const text = q.replace(/[:\s]+$/, '')
+    const r = await run(() => api('bibles:search', bibleId, text))
     if (!r) return
     setMessage('')
-    if (r.kind === 'passage') goTo(r.passage.book, r.passage.chapter, r.passage.from, r.passage.to)
-    else if (r.kind === 'words') setHits({ list: r.hits, total: r.total })
+    if (r.kind === 'passage') {
+      goTo(r.passage.book, r.passage.chapter, r.passage.from, r.passage.to)
+      showNow(r.passage)
+    } else if (r.kind === 'words') setHits({ list: r.hits, total: r.total })
     else {
       setHits(null)
       setMessage(r.message)
@@ -197,10 +212,45 @@ export function BibleLibrary(): JSX.Element {
           <Search size={14} />
           <input
             ref={searchRef}
+            className="bible-ref"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void doSearch()}
-            placeholder="Ir a (Juan 3:16) o buscar palabras… y pulsa Intro"
+            onChange={(e) => {
+              const el = e.target
+              const v = el.value
+              const inserting = (e.nativeEvent as InputEvent).inputType?.startsWith('insert')
+              // Autocompletar el libro: se escribe el nombre entero y queda seleccionado lo que falta.
+              if (inserting && el.selectionStart === v.length && isBookPart(v)) {
+                const b = completeBook(v, books)
+                if (b && b.name.length > typedLength(v, b.name)) {
+                  pendingSel.current = [typedLength(v, b.name), b.name.length]
+                  setQ(b.name)
+                  return
+                }
+              }
+              setQ(v)
+            }}
+            onKeyDown={(e) => {
+              const el = e.currentTarget
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void goRef()
+                return
+              }
+              // Espacio o →: libro → capítulo → versículo (solo con el cursor al final)
+              if ((e.key === ' ' || e.key === 'ArrowRight') && el.selectionEnd === el.value.length) {
+                const step = nextStep(el.value, books)
+                if (!step) return
+                e.preventDefault()
+                pendingSel.current = [step.text.length, step.text.length]
+                setQ(step.text)
+                if (step.kind === 'book') goTo(step.book, 1)
+                else {
+                  const c = Number(/(\d+):$/.exec(step.text)?.[1])
+                  if (c && bookInfo && c <= bookInfo.chapters) goTo(book, c)
+                }
+              }
+            }}
+            placeholder="Libro capítulo:versículo (p. ej. Juan 3:16) o palabras · Intro proyecta"
             aria-label="Buscar en la Biblia"
           />
           {(q || hits) && <button className="ghost icon" onClick={() => { setQ(''); setHits(null); setMessage('') }} aria-label="Borrar búsqueda"><X size={13} /></button>}
