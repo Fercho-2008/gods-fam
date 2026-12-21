@@ -57,7 +57,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v4/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v5/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {

@@ -23,7 +23,8 @@ export const SongInputSchema = z.object({
   notes: text(10_000).optional(),
   folderId: id.nullable().optional(),
   favorite: z.boolean().optional(),
-  backgrounds: z.object({ song: id.nullable().default(null), slides: z.record(z.string().regex(/^\d{1,4}$/), id).default({}) }).optional()
+  backgrounds: z.object({ song: id.nullable().default(null), slides: z.record(z.string().regex(/^\d{1,4}$/), id).default({}) }).optional(),
+  order: text(2000).optional()
 })
 
 export const SongQuerySchema = z

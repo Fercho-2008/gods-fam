@@ -1,7 +1,7 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical, Tag } from 'lucide-react'
-import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit } from '@shared/slides'
+import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit, sectionNames, unknownOrderParts, arrangeSlides } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
 import { useProjection } from '../../state/projection'
@@ -38,6 +38,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const [tags, setTags] = useState((s?.tags ?? []).join(', '))
   const [lyrics, setLyrics] = useState(s?.lyrics ?? '')
   const [notes, setNotes] = useState(s?.notes ?? '')
+  // Orden al proyectar por secciones («Verso 1, Coro, Verso 2, Coro»); vacío = como está escrita la letra.
+  const [order, setOrder] = useState(s?.order ?? '')
   const [every, setEvery] = useState(2)
   const [cur, setCur] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -57,6 +59,9 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
     [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale]
   )
   const total = pres.slides.length
+  const sections = useMemo(() => sectionNames(lyrics), [lyrics])
+  const unknown = useMemo(() => (order.trim() ? unknownOrderParts(lyrics, order) : []), [lyrics, order])
+  const arranged = useMemo(() => (order.trim() ? arrangeSlides(pres.slides, order).length : total), [pres, order, total])
   const shown = Math.min(cur, Math.max(0, total - 1))
 
   // Si al editar la letra una diapositiva cambia de número, su fondo la acompaña.
@@ -198,6 +203,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
       lyrics,
       notes,
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+      order: order.trim(),
       backgrounds: { song: bgs.song, slides: Object.fromEntries(Object.entries(bgs.slides).filter(([k]) => Number(k) < total)) }
     }
     const saved = await run(() => (s ? api('songs:update', s.id, input) : api('songs:create', input)), s ? 'Canción guardada' : 'Canción creada')
@@ -208,7 +214,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const dirty =
     title !== (s?.title ?? '') || lyrics !== (s?.lyrics ?? '') || notes !== (s?.notes ?? '') || author !== (s?.author ?? '') ||
     copyright !== (s?.copyright ?? '') || ccli !== (s?.ccli ?? '') || tags !== (s?.tags ?? []).join(', ') ||
-    JSON.stringify(bgs) !== JSON.stringify(origBgs)
+    JSON.stringify(bgs) !== JSON.stringify(origBgs) || order.trim() !== (s?.order ?? '')
   const close = (): void => {
     if (!dirty || confirm('Hay cambios sin guardar. ¿Cerrar el editor y descartarlos?')) props.onClose()
   }
@@ -221,7 +227,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
       footer={
         <>
           <span className="muted" style={{ marginRight: 'auto' }}>
-            {total === 1 ? '1 diapositiva' : `${total} diapositivas`} · Ctrl+S guarda
+            {total === 1 ? '1 diapositiva' : `${total} diapositivas`}
+            {order.trim() && arranged !== total ? ` (${arranged} al proyectar con el orden)` : ''} · Ctrl+S guarda
           </span>
           <button onClick={close}>Cancelar</button>
           <button className="primary" disabled={busy || !title.trim()} onClick={() => void save()}>Guardar</button>
@@ -371,6 +378,32 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                 placeholder={'Escribe o pega la letra.\n\nUna línea en blanco crea una diapositiva nueva.\nUsa los botones de arriba para marcar Verso, Coro, Puente…'}
                 autoFocus={!!s}
               />
+              </div>
+              <div className="se-order">
+                <label htmlFor="se-order">Orden al proyectar</label>
+                <input
+                  id="se-order"
+                  value={order}
+                  onChange={(e) => setOrder(e.target.value)}
+                  placeholder="Vacío = como está escrita · p. ej. Verso 1, Coro, Verso 2, Coro, Coro"
+                  title="Escribe las secciones separadas por comas (se pueden repetir) o pulsa sus botones"
+                />
+                {order && <button onClick={() => setOrder('')} title="Volver al orden en que está escrita la letra">Quitar</button>}
+                <div className="se-order-chips">
+                  {sections.length === 0 ? (
+                    <span className="muted">Marca las partes con Verso, Coro… para poder ordenarlas y repetirlas.</span>
+                  ) : (
+                    <>
+                      <span className="muted">Añadir:</span>
+                      {sections.map((n) => (
+                        <button key={n} className={'chip sec-' + (sectionKind(n) ?? 'otra')} onClick={() => setOrder((o) => (o.trim() ? o.replace(/[\s,]+$/, '') + ', ' : '') + n)}>
+                          {n}
+                        </button>
+                      ))}
+                    </>
+                  )}
+                  {unknown.length > 0 && <span className="se-order-warn">No existe en la letra: {unknown.join(', ')}</span>}
+                </div>
               </div>
               <div className="se-help muted">Línea en blanco = diapositiva nueva · Al pegar una letra larga se divide sola · Las etiquetas como [Coro] no se proyectan.</div>
             </Panel>

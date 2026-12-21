@@ -68,6 +68,8 @@ export interface Song {
   favorite: boolean
   /** Fondos propios: de toda la canción y de diapositivas concretas (por número, desde 0). */
   backgrounds: SongBackgrounds
+  /** Orden de proyección por secciones («Verso 1, Coro, Verso 2, Coro»); vacío = el orden de la letra. */
+  order: string
   createdAt: string
   updatedAt: string
 }

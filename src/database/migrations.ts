@@ -169,6 +169,11 @@ export const migrations: Migration[] = [
     version: 4,
     name: 'Fondos propios de cada canción y de cada diapositiva',
     up: (db) => db.exec(`ALTER TABLE songs ADD COLUMN backgrounds TEXT NOT NULL DEFAULT '{}';`)
+  },
+  {
+    version: 5,
+    name: 'Orden de las estrofas y repeticiones de cada canción',
+    up: (db) => db.exec(`ALTER TABLE songs ADD COLUMN song_order TEXT NOT NULL DEFAULT '';`)
   }
 ]
 

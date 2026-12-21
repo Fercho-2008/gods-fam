@@ -141,6 +141,9 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   + salida pequeña abajo (`gf-prep-split` / `gf-live-split`). Color por sección con `sectionKind` (`src/shared/slides.ts`).
 - Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente. **Requisito del usuario (22-12-2026): los vídeos de FONDO
   van siempre sin sonido; los vídeos como elemento propio (pestaña Vídeos / medios) SÍ con audio** (con volumen y pausa).
+- 🟡 Orden de estrofas (22-12-2026): migración v5 `songs.song_order`, `arrangeSlides`/`sectionNames`/`unknownOrderParts` en slides.ts,
+  campo «Orden al proyectar» en SongEditor (`.se-order`), 5 unitarias en `tests/unit/order.test.ts`. Falta: e2e del campo y revisarlo en pantalla.
+  ▶ DESPUÉS (pedido del usuario): ajuste de posición del texto proyectado arriba / centro (defecto) / abajo, para pantallas tapadas por el predicador.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal. ✅ Resuelto: las vistas previas siguen la forma del proyector (`--out-ar`).
 ### Datos
 - El usuario pasó 8 Biblias (.ewb): DHH, LBLA, NTV, NVI, NVIS (solo NT), PDT, RVR60, TLA. Tienen copyright: **NUNCA subirlas al repositorio**

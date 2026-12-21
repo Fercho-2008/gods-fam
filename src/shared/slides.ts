@@ -80,8 +80,45 @@ export function nextSectionLabel(lyrics: string, name: string): string {
   return `${name} ${nums.length ? Math.max(...nums) + 1 : 1}`
 }
 
+const normLabel = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim()
+
+/** Secciones de la letra, en su orden y sin repetir («Verso 1», «Coro», «Verso 2»…). */
+export function sectionNames(lyrics: string): string[] {
+  const out: string[] = []
+  for (const b of parseLyrics(lyrics)) if (b.label && !out.some((x) => normLabel(x) === normLabel(b.label!))) out.push(b.label)
+  return out
+}
+
+/** Partes de un orden escrito «Verso 1, Coro, Verso 2, Coro» (también separado por líneas o «/»). */
+export function orderParts(order: string): string[] {
+  return order.split(/[,\n/;]+/).map((x) => x.trim()).filter(Boolean)
+}
+
+/**
+ * Reordena las diapositivas según el orden de secciones; una sección puede salir varias veces (el coro tras cada verso).
+ * Nombres que no existen se ignoran; si no queda nada se usa el orden de la letra. «Verso» vale también por «Verso 1».
+ */
+export function arrangeSlides(slides: Slide[], order: string): Slide[] {
+  const parts = orderParts(order)
+  if (!parts.length) return slides
+  const out: Slide[] = []
+  parts.forEach((p, k) => {
+    const want = normLabel(p)
+    let group = slides.filter((s) => s.label && normLabel(s.label) === want)
+    if (!group.length) group = slides.filter((s) => s.label && normLabel(s.label) === want + ' 1')
+    group.forEach((s) => out.push({ ...s, id: `${s.id}r${k}` }))
+  })
+  return out.length ? out : slides
+}
+
+/** Secciones del orden que no existen en la letra (para avisar en el editor). */
+export function unknownOrderParts(lyrics: string, order: string): string[] {
+  const names = sectionNames(lyrics).map(normLabel)
+  return orderParts(order).filter((p) => !names.includes(normLabel(p)) && !names.includes(normLabel(p) + ' 1'))
+}
+
 export function songPresentation(
-  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds },
+  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds; order?: string },
   font: string,
   /** Convierte el id de un medio en fondo (null si ya no existe en la biblioteca). */
   resolveBg?: (mediaId: string | null | undefined) => Background | null,
@@ -96,7 +133,9 @@ export function songPresentation(
     if (b) s.background = b
   })
   return {
-    key: `song:${song.id}`, title: song.title, style: 'song', look, font, copyright: credits || undefined, slides,
+    key: `song:${song.id}`, title: song.title, style: 'song', look, font, copyright: credits || undefined,
+    // con orden propio, las secciones se proyectan en ese orden (repetidas si hace falta); cada copia lleva su fondo
+    slides: song.order ? arrangeSlides(slides, song.order) : slides,
     background: resolveBg && bgs ? resolveBg(bgs.song) : null
   }
 }

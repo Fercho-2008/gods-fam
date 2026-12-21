@@ -511,3 +511,17 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .bible-mode.words { background: var(--sel); border-color: #4a6da3; color: #fff; }
 .search .bible-mode svg, .search button svg { position: static; color: inherit; pointer-events: none; }
 .search input.bible-ref { padding-left: 8px; }
+
+/* Orden de las estrofas al proyectar (editor de canciones) */
+.se-order { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 6px; background: var(--panel-2); border: 1px solid var(--seam); border-top: 0; font-size: 12px; }
+.se-order label { font-weight: 700; color: var(--text); }
+.se-order input { flex: 1; min-width: 180px; }
+.se-order-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.se-order-chips .chip { height: 20px; padding: 0 7px; font-size: 11px; color: #fff; border: 0; background: #3d6f7a; }
+.se-order-chips .chip.sec-verso { background: #2c63c4; }
+.se-order-chips .chip.sec-coro { background: #8e2c5c; }
+.se-order-chips .chip.sec-precoro { background: #b4651c; }
+.se-order-chips .chip.sec-puente { background: #2f8a55; }
+.se-order-chips .chip.sec-intro, .se-order-chips .chip.sec-final { background: #56606e; }
+.se-order-chips .chip:hover:not(:disabled) { filter: brightness(1.15); }
+.se-order-warn { margin-left: 6px; color: #f0a35e; }
