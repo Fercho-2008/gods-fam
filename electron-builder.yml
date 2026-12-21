@@ -13,6 +13,8 @@ extraResources:
     to: resources
     filter: ["**/*"]
 asar: true
+# Solo los idiomas necesarios de Chromium (reduce el tamaño)
+electronLanguages: [es, es-419, en-US]
 win:
   target:
     - target: nsis
