@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { BackupInfo } from '@shared/types'
+import { DEFAULT_CAPS } from '@shared/autocaps'
 import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
 import { settingsTabRequest, type SettingsTab } from '../../layout/commands'
@@ -15,13 +16,54 @@ export function SettingsDialog(): JSX.Element {
     <Dialog title="Configuración" onClose={() => setDialog(null)} footer={<button onClick={() => setDialog(null)}>Cerrar</button>}>
       <div className="tabs-h">
         <button className={tab === 'general' ? 'on' : ''} onClick={() => setTab('general')}>General</button>
+        <button className={tab === 'songs' ? 'on' : ''} onClick={() => setTab('songs')}>Canciones</button>
         <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')}>Pantallas y salidas</button>
         <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')}>Copias de seguridad</button>
       </div>
       {settings && tab === 'general' && <General />}
+      {settings && tab === 'songs' && <SongsSettings />}
       {settings && tab === 'displays' && <Displays />}
       {settings && tab === 'backups' && <Backups />}
     </Dialog>
+  )
+}
+
+const toList = (t: string): string[] => [...new Set(t.split(/[\n,]/).map((w) => w.trim()).filter(Boolean))].slice(0, 500)
+
+function SongsSettings(): JSX.Element {
+  const { settings, updateSettings } = useApp()
+  const s = settings!.songs
+  const [extra, setExtra] = useState(s.capsExtra.join('\n'))
+  const [off, setOff] = useState(s.capsOff.join('\n'))
+  return (
+    <>
+      <div className="field">
+        <label className="row">
+          <input type="checkbox" checked={s.autoCaps} onChange={(e) => void updateSettings({ songs: { autoCaps: e.target.checked } })} />
+          Mayúsculas automáticas al escribir la letra
+        </label>
+        <span className="muted">
+          Al terminar una palabra de la lista se pone sola en mayúscula (y con su tilde): «jesus» → «Jesús», «espiritu santo» → «Espíritu Santo».
+          No toca lo que escribas en MAYÚSCULAS, y si vuelves a poner una palabra en minúscula, se respeta.
+        </span>
+      </div>
+      <div className="grid2">
+        <div className="field">
+          <label htmlFor="caps-extra">Palabras añadidas (una por línea)</label>
+          <textarea id="caps-extra" rows={6} value={extra} onChange={(e) => setExtra(e.target.value)}
+            onBlur={() => void updateSettings({ songs: { capsExtra: toList(extra) } })} placeholder={'Maranatha\nGetsemaní'} disabled={!s.autoCaps} />
+        </div>
+        <div className="field">
+          <label htmlFor="caps-off">Palabras de la lista que NO quieres corregir</label>
+          <textarea id="caps-off" rows={6} value={off} onChange={(e) => setOff(e.target.value)}
+            onBlur={() => void updateSettings({ songs: { capsOff: toList(off) } })} placeholder={'Padre\nRey'} disabled={!s.autoCaps} />
+        </div>
+      </div>
+      <div className="field">
+        <label>Lista incluida</label>
+        <div className="caps-list muted">{DEFAULT_CAPS.join(' · ')}</div>
+      </div>
+    </>
   )
 }
 

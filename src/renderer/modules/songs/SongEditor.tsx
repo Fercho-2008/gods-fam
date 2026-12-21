@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical } from 'lucide-react'
 import { nextSectionLabel, songPresentation, splitEvery } from '@shared/slides'
 import type { Song } from '@shared/types'
+import { CAPS_SEPARATOR, buildCapsDict, capsAfterTyping, capsAll } from '@shared/autocaps'
 import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
 import { SlideView } from '../../components/SlideView'
@@ -52,6 +53,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
 
   /** Cambia la letra y deja el cursor en `caret` (se coloca justo después de pintar, sin perder lo que se teclee). */
   const pendingCaret = useRef<number | null>(null)
+  const sc = settings?.songs
+  const caps = useMemo(() => (sc && !sc.autoCaps ? null : buildCapsDict(sc?.capsExtra, sc?.capsOff)), [sc])
   const apply = (text: string, caret: number): void => {
     pendingCaret.current = caret
     setLyrics(text)
@@ -169,9 +172,18 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                 aria-label="Letra"
                 value={lyrics}
                 onChange={(e) => {
-                  setLyrics(e.target.value)
                   const el = e.target
-                  setCur(slideAtCaret(el.value, el.selectionStart, songPresentation({ id: 'x', title: '', lyrics: el.value }, 'Tahoma').slides.length))
+                  let v = el.value
+                  const ie = e.nativeEvent as InputEvent
+                  if (caps) {
+                    if (ie.inputType === 'insertFromPaste') v = capsAll(v, caps)
+                    else if (ie.inputType === 'insertLineBreak' || (ie.inputType === 'insertText' && ie.data && CAPS_SEPARATOR.test(ie.data)))
+                      v = capsAfterTyping(v, el.selectionStart - 1, caps)
+                  }
+                  // la corrección no cambia la longitud: el cursor se queda en su sitio
+                  if (v !== el.value) pendingCaret.current = el.selectionStart
+                  setLyrics(v)
+                  setCur(slideAtCaret(v, el.selectionStart, songPresentation({ id: 'x', title: '', lyrics: v }, 'Tahoma').slides.length))
                 }}
                 onClick={syncCaret}
                 onKeyUp={syncCaret}

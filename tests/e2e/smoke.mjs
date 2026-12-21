@@ -86,7 +86,8 @@ try {
     await page.click('button:has-text("Nueva canción")')
     await page.fill('#se-title', 'Cuán Grande Es Él')
     await page.click('.se-tools button:has-text("Verso")')
-    await page.keyboard.type('Señor mi Dios\nal contemplar los cielos')
+    // mayúsculas automáticas: «señor» y «dios» se corrigen solas al escribir
+    await page.keyboard.type('señor mi dios\nal contemplar los cielos')
     await page.click('.se-tools button:has-text("Coro")')
     await page.keyboard.type('Mi corazón entona la canción')
     await page.waitForFunction(() => document.querySelectorAll('.se-thumbs .thumb').length === 2)

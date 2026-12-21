@@ -132,6 +132,7 @@ export interface Settings {
   updates: { checkOnStartup: boolean }
   projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; backgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null }
+  songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
 }
 

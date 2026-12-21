@@ -113,8 +113,8 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   `state/media.ts`, `modules/media/*`). Ajuste `projection.backgroundId`. Vídeo solo se reproduce en proyección y monitor En directo (`motion`).
 - ✅ Transiciones (petición «muy importante» del usuario): `Fade` en `SlideView` (capas de fondo y de contenido por separado, solo opacidad),
   ajuste `projection.transitionMs` (500 por defecto) en Ajustes → General. Se aplican en la ventana de proyección y en En directo.
-- PENDIENTE pedido por el usuario: mayúsculas automáticas en el editor de canciones para palabras referidas a Dios y nombres propios
-  bíblicos (lista ampliable, opción de desactivar; enseñarle la lista inicial: «señor»/«padre» tienen doble sentido).
+- ✅ Mayúsculas automáticas en el editor de canciones (`src/shared/autocaps.ts`, ajustes `songs.autoCaps/capsExtra/capsOff`,
+  pestaña Ajustes → Canciones). Lista inicial enseñada al usuario; pendiente su revisión (Señor/Padre/Rey tienen doble sentido).
 - Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos

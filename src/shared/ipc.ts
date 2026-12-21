@@ -74,6 +74,14 @@ export const SettingsSchema = z.object({
     })
     .prefault({}),
   bible: z.object({ currentId: id.nullable().default(null) }).prefault({}),
+  /** Editor de canciones: mayúsculas automáticas (palabras referidas a Dios, nombres bíblicos…). */
+  songs: z
+    .object({
+      autoCaps: z.boolean().default(true),
+      capsExtra: z.array(z.string().trim().min(1).max(60)).max(500).default([]),
+      capsOff: z.array(z.string().trim().min(1).max(60)).max(500).default([])
+    })
+    .prefault({}),
   ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140) }).prefault({})
 })
 
