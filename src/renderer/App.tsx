@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import logo from './assets/logo-256.png'
 import { initProjection, projection } from './state/projection'
-import { restoreBackground } from './state/media'
+import { restoreBackgrounds } from './state/media'
 import { Toasts } from './components/Toasts'
 import { useCommands } from './layout/commands'
 import { StatusBar } from './layout/StatusBar'
@@ -47,13 +47,12 @@ function Shell(): JSX.Element {
     F5: cmd.toggleOutput
   })
   useEffect(() => initProjection(), [])
-  // Al arrancar se recupera el fondo guardado.
-  const proj = useApp().settings?.projection
-  const bgId = proj?.backgroundId ?? null
+  // Al arrancar se recuperan los fondos guardados y la duración del fundido.
+  const settings = useApp().settings
   useEffect(() => {
     if (!ready) return
-    projection.setTransition(proj?.transitionMs ?? 500)
-    void restoreBackground(bgId).catch(() => {})
+    projection.setTransition(settings?.projection.transitionMs ?? 500)
+    void restoreBackgrounds(settings).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
 

@@ -6,7 +6,7 @@
  *  - Una línea en blanco = nueva diapositiva.
  *  - Una etiqueta en su propia línea empieza una sección: «[Coro]», «[Verso 2]» o simplemente «Coro», «Verso 2», «Puente»…
  */
-import type { BiblePassage, Presentation, Slide } from './types'
+import type { BiblePassage, Presentation, Slide, Background, SongBackgrounds } from './types'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -81,11 +81,41 @@ export function nextSectionLabel(lyrics: string, name: string): string {
 }
 
 export function songPresentation(
-  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null },
-  font: string
+  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds },
+  font: string,
+  /** Convierte el id de un medio en fondo (null si ya no existe en la biblioteca). */
+  resolveBg?: (mediaId: string | null | undefined) => Background | null
 ): Presentation {
   const credits = [song.author, song.copyright].filter(Boolean).join(' · ')
-  return { key: `song:${song.id}`, title: song.title, style: 'song', font, copyright: credits || undefined, slides: songSlides(song.lyrics) }
+  const slides = songSlides(song.lyrics)
+  const bgs = song.backgrounds
+  if (resolveBg && bgs) slides.forEach((s, i) => {
+    const b = resolveBg(bgs.slides[String(i)])
+    if (b) s.background = b
+  })
+  return {
+    key: `song:${song.id}`, title: song.title, style: 'song', font, copyright: credits || undefined, slides,
+    background: resolveBg && bgs ? resolveBg(bgs.song) : null
+  }
+}
+
+/**
+ * Tras editar la letra, mantiene cada fondo de diapositiva con su diapositiva aunque cambie de número:
+ * primero busca una diapositiva con el mismo texto; si no, se queda en el mismo número.
+ */
+export function remapSlideBackgrounds(map: Record<string, string>, oldTexts: string[], newTexts: string[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  const used = new Set<number>()
+  for (const [k, id] of Object.entries(map)) {
+    const i = Number(k)
+    let j = newTexts[i] === oldTexts[i] ? i : newTexts.findIndex((t, n) => !used.has(n) && t === oldTexts[i])
+    if (j < 0) j = i < newTexts.length && !used.has(i) ? i : -1
+    if (j >= 0) {
+      out[String(j)] = id
+      used.add(j)
+    }
+  }
+  return out
 }
 
 /** Estilo fijo de la Biblia: N versículos por diapositiva, número del versículo y referencia abajo. */

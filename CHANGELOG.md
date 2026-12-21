@@ -15,6 +15,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **Formato propio de Biblias (.gfb)**, cifrado: solo GOD'S FAM puede abrirlo. Las Biblias que se dejan en `%APPDATA%\GodsFam\bibles` se instalan solas al abrir el programa. Conversor: `npm run biblias:convertir`.
 - **Botón Fondo** en la barra: desplegable con miniaturas de imágenes y vídeos de la biblioteca de medios; el fondo elegido se guarda. Los vídeos se reproducen en bucle en la proyección.
 - **Biblioteca de medios** (pestañas Imágenes, Vídeos y Fondos): los archivos se enlazan desde su carpeta, no se copian. Se muestran con una dirección segura que solo da acceso a los archivos añadidos.
+- **Fondos como en EasyWorship 8**: fondo por defecto distinto para canciones y para la Biblia («Aplicar a» en el botón Fondo y en la pestaña Fondos), fondo propio de cada canción y de cada diapositiva desde el editor (migración v4). Prioridad: diapositiva → canción → general.
+- **«Enviar a directo»** grande y rojo en el centro de la barra superior.
 - **Mayúsculas automáticas** en el editor de canciones: palabras referidas a Dios y nombres bíblicos (Dios, Jesús, Espíritu Santo, Señor, Israel…) se corrigen solas al escribir o pegar. Lista ampliable y desactivable en Ajustes → Canciones.
 - **Transiciones**: fundido cruzado entre diapositivas, canciones, versículos, fondos y Negro/Blanco/Logo, en la proyección y en En directo. Duración en Ajustes → General (por defecto 0,5 s).
 - Lectura de Biblias .ewb del formato antiguo además del moderno.

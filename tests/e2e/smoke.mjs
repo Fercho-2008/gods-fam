@@ -57,7 +57,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v3/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v4/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -140,8 +140,8 @@ try {
   await step('proyectar: Preparado → En directo → segunda ventana, teclas de directo', async () => {
     await page.click('table.grid td:has-text("Cuán Grande Es Él")')
     await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
-    await page.click('.monitor-wrap')
-    await page.keyboard.press('Enter')
+    // botón grande «Enviar a directo» del centro de la barra
+    await page.click('.toolbar .tb-golive')
     await page.waitForFunction(() => document.querySelectorAll('.thumbs.live .thumb').length === 2)
     const winP = app.waitForEvent('window')
     await page.keyboard.press('F5')
@@ -205,11 +205,40 @@ try {
     if (shotDir) await page.screenshot({ path: join(shotDir, 'fondo.png') })
     await page.keyboard.press('Escape')
     await page.click('.lib-tab:has-text("Fondos")')
-    await page.waitForSelector('.mgrid .bgtile.cur')
+    // aplicado a canciones y Biblia: marcas en la miniatura y en los fondos por defecto
+    await page.waitForSelector('.mgrid .bgtile .badges:has-text("Canciones"):has-text("Biblia")')
+    assert.equal(await page.locator('.bgdefaults .bgslot .nm').first().textContent(), 'icon')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'fondos-tab.png') })
+    // «Solo canciones» → Ninguno: la Biblia conserva su fondo
+    await page.click('.bgpick .tb-btn')
+    await page.click('.bghead button:has-text("Solo canciones")')
+    await page.click('.bgpop .bgtile:has-text("Ninguno")')
+    await page.waitForFunction(() => document.querySelectorAll('.mgrid .badges span').length === 1)
+    assert.equal(await page.textContent('.mgrid .badges'), 'Biblia')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.monitor.live .sv-bg')
     // un id inventado no da acceso a ningún archivo
     const st = await page.evaluate(() => fetch('gfmedia://no-existe/').then((r) => r.status, () => 'error'))
     assert.ok(st === 404 || st === 'error')
     await page.click('.lib-tab:has-text("Canciones")')
+  })
+
+  await step('editor: fondo propio para una diapositiva de la canción', async () => {
+    await page.click('table.grid td:has-text("Cuán Grande Es Él")')
+    await page.click('.lib-tools button:has-text("Editar")')
+    await page.click('.se-thumbs .thumb >> nth=1')
+    await page.click('#se-bg-slide')
+    await page.click('.se-bgs .bgpop .bgtile:has-text("icon")')
+    await page.waitForSelector('.se-thumbs .thumb >> nth=1 >> .own-bg')
+    assert.equal(await page.locator('.se-thumbs .own-bg').count(), 1)
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'editor-fondo.png') })
+    await page.click('.dialog button:has-text("Guardar")')
+    await page.waitForSelector('.dialog', { state: 'detached' })
+    // en Preparado solo la segunda diapositiva lleva fondo (el general de canciones es «Ninguno»)
+    await page.waitForFunction(() => {
+      const t = document.querySelectorAll('.thumbs.prep .thumb')
+      return t.length === 2 && !t[0].querySelector('.sv-bg') && !!t[1].querySelector('.sv-bg')
+    })
   })
 
   await step('configuración: pantallas detectadas y elección guardada', async () => {

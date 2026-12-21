@@ -195,6 +195,8 @@ export function registerIpc(ctx: IpcContext): void {
   })
   handle('media:remove', (_e, id) => {
     data.media.remove(id)
-    if (data.settings.get().projection.backgroundId === id) data.settings.update({ projection: { backgroundId: null } })
+    const p = data.settings.get().projection
+    if (p.songBackgroundId === id) data.settings.update({ projection: { songBackgroundId: null } })
+    if (p.bibleBackgroundId === id) data.settings.update({ projection: { bibleBackgroundId: null } })
   })
 }

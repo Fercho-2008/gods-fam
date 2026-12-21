@@ -28,8 +28,8 @@ function Output(): JSX.Element {
       <SlideView
         presentation={s.presentation}
         index={s.index}
-        mode={s.presentation || s.mode !== 'show' ? s.mode : s.background ? 'clear' : 'black'}
-        background={s.background}
+        mode={s.presentation || s.mode !== 'show' ? s.mode : s.backgrounds?.song ? 'clear' : 'black'}
+        backgrounds={s.backgrounds}
         motion
         transition={s.transitionMs ?? 500}
         fill

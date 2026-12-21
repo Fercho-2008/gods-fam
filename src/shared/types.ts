@@ -66,6 +66,8 @@ export interface Song {
   notes: string
   folderId: string | null
   favorite: boolean
+  /** Fondos propios: de toda la canción y de diapositivas concretas (por número, desde 0). */
+  backgrounds: SongBackgrounds
   createdAt: string
   updatedAt: string
 }
@@ -130,7 +132,7 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; backgroundId: string | null; transitionMs: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
@@ -214,6 +216,8 @@ export interface Slide {
   parts?: { number: string; text: string }[]
   /** Pie: referencia bíblica, etc. */
   footer?: string
+  /** Fondo propio de esta diapositiva. */
+  background?: Background | null
 }
 
 export interface Presentation {
@@ -225,6 +229,8 @@ export interface Presentation {
   font: string
   copyright?: string
   slides: Slide[]
+  /** Fondo propio de este elemento (p. ej. de una canción). Si no, el fondo por defecto de su tipo. */
+  background?: Background | null
 }
 
 // ---------------- Medios ----------------
@@ -245,13 +251,24 @@ export interface Background {
   kind: MediaKind
 }
 
+/** Fondos por defecto: uno para las canciones y otro para la Biblia. */
+export interface DefaultBackgrounds {
+  song: Background | null
+  bible: Background | null
+}
+
+export interface SongBackgrounds {
+  song: string | null
+  slides: Record<string, string>
+}
+
 export type OutputMode = 'show' | 'black' | 'white' | 'logo' | 'clear'
 
 export interface OutputState {
   mode: OutputMode
   presentation: Presentation | null
   index: number
-  background?: Background | null
+  backgrounds?: DefaultBackgrounds
   /** Duración del fundido (ms). */
   transitionMs?: number
 }

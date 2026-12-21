@@ -164,6 +164,11 @@ export const migrations: Migration[] = [
           created_at TEXT NOT NULL
         );
       `)
+  },
+  {
+    version: 4,
+    name: 'Fondos propios de cada canción y de cada diapositiva',
+    up: (db) => db.exec(`ALTER TABLE songs ADD COLUMN backgrounds TEXT NOT NULL DEFAULT '{}';`)
   }
 ]
 

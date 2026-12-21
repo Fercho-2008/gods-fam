@@ -1,11 +1,25 @@
-/** Biblioteca de medios en el renderer: lista compartida, fondo actual y acciones. */
+/** Biblioteca de medios en el renderer: lista compartida, fondos por defecto y acciones. */
 import { useEffect, useState } from 'react'
-import type { MediaItem, MediaKind } from '@shared/types'
+import type { Background, DefaultBackgrounds, MediaItem, MediaKind, Settings } from '@shared/types'
 import { api } from '../api'
 import { emit, listen } from '../utils/events'
 import { projection } from './projection'
 
 export const mediaUrl = (m: { id: string }): string => `gfmedia://${m.id}/`
+
+/** A qué se aplica un fondo elegido. */
+export type BgTarget = 'both' | 'song' | 'bible'
+export const BG_TARGET_LABEL: Record<BgTarget, string> = { both: 'Canciones y Biblia', song: 'Solo canciones', bible: 'Solo Biblia' }
+
+// Copia en memoria de la biblioteca, para resolver los fondos de canciones y diapositivas sin preguntar cada vez.
+let index: Map<string, MediaItem> | null = null
+export async function mediaIndex(): Promise<Map<string, MediaItem>> {
+  if (!index) index = new Map((await api('media:list')).map((m) => [m.id, m]))
+  return index
+}
+export const toBackground = (m: MediaItem | undefined | null): Background | null => (m ? { mediaId: m.id, kind: m.kind } : null)
+export const resolverFor = (idx: Map<string, MediaItem>) => (id: string | null | undefined): Background | null =>
+  id ? toBackground(idx.get(id)) : null
 
 export function useMedia(kind?: MediaKind): { items: MediaItem[]; reload(): void } {
   const [items, setItems] = useState<MediaItem[]>([])
@@ -18,17 +32,31 @@ export function useMedia(kind?: MediaKind): { items: MediaItem[]; reload(): void
   return { items, reload }
 }
 
-export const mediaChanged = (): void => emit('media-changed')
-
-/** Pone (o quita) el fondo de la proyección y lo recuerda para la próxima vez. */
-export async function applyBackground(m: MediaItem | null, save: (patch: Record<string, unknown>) => Promise<void>): Promise<void> {
-  projection.setBackground(m ? { mediaId: m.id, kind: m.kind } : null)
-  await save({ projection: { backgroundId: m?.id ?? null } })
+export const mediaChanged = (): void => {
+  index = null
+  emit('media-changed')
 }
 
-/** Al arrancar: recupera el fondo guardado en la configuración. */
-export async function restoreBackground(id: string | null): Promise<void> {
-  if (!id) return
-  const m = (await api('media:list')).find((x) => x.id === id)
-  if (m) projection.setBackground({ mediaId: m.id, kind: m.kind })
+/** Pone (o quita) el fondo por defecto de canciones, de la Biblia o de ambos, y lo recuerda. */
+export async function applyBackground(m: MediaItem | null, target: BgTarget, save: (patch: Record<string, unknown>) => Promise<void>): Promise<void> {
+  const bg = toBackground(m)
+  const patch: Partial<DefaultBackgrounds> = {}
+  const saved: Record<string, string | null> = {}
+  if (target !== 'bible') {
+    patch.song = bg
+    saved.songBackgroundId = m?.id ?? null
+  }
+  if (target !== 'song') {
+    patch.bible = bg
+    saved.bibleBackgroundId = m?.id ?? null
+  }
+  projection.setBackgrounds(patch)
+  await save({ projection: saved })
+}
+
+/** Al arrancar: recupera los fondos guardados en la configuración. */
+export async function restoreBackgrounds(s: Settings | null): Promise<void> {
+  if (!s) return
+  const r = resolverFor(await mediaIndex())
+  projection.setBackgrounds({ song: r(s.projection.songBackgroundId), bible: r(s.projection.bibleBackgroundId) })
 }

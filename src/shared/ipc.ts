@@ -22,7 +22,8 @@ export const SongInputSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(40)).max(30).optional(),
   notes: text(10_000).optional(),
   folderId: id.nullable().optional(),
-  favorite: z.boolean().optional()
+  favorite: z.boolean().optional(),
+  backgrounds: z.object({ song: id.nullable().default(null), slides: z.record(z.string().regex(/^\d{1,4}$/), id).default({}) }).optional()
 })
 
 export const SongQuerySchema = z
@@ -67,8 +68,9 @@ export const SettingsSchema = z.object({
       songFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleVersesPerSlide: z.number().int().min(1).max(4).default(1),
-      /** Fondo de la proyección (imagen o vídeo de la biblioteca de medios); null = degradado oscuro. */
-      backgroundId: id.nullable().default(null),
+      /** Fondos por defecto (imagen o vídeo de la biblioteca de medios); null = degradado oscuro. */
+      songBackgroundId: id.nullable().default(null),
+      bibleBackgroundId: id.nullable().default(null),
       /** Fundido entre todo lo que se proyecta (ms). 0 = sin transición. */
       transitionMs: z.number().int().min(0).max(3000).default(500)
     })
@@ -110,7 +112,7 @@ export const OutputStateSchema = z.object({
     })
     .nullable(),
   index: z.number().int().min(0),
-  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable().optional(),
+  backgrounds: z.object({ song: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable(), bible: z.object({ mediaId: id, kind: z.enum(['image', 'video']) }).nullable() }).optional(),
   transitionMs: z.number().int().min(0).max(3000).optional()
 })
 

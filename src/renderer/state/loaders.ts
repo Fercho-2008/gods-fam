@@ -2,14 +2,15 @@
 import { biblePresentation, songPresentation } from '@shared/slides'
 import type { BibleRef, Presentation, ServiceItem, Settings } from '@shared/types'
 import { api } from '../api'
+import { mediaIndex, resolverFor } from './media'
 
 export interface BibleItemData extends BibleRef {
   bibleId: string
 }
 
 export async function songToPresentation(id: string, s: Settings | null): Promise<Presentation> {
-  const song = await api('songs:get', id)
-  return songPresentation(song, s?.projection.songFont ?? 'Tahoma')
+  const [song, idx] = await Promise.all([api('songs:get', id), mediaIndex()])
+  return songPresentation(song, s?.projection.songFont ?? 'Tahoma', resolverFor(idx))
 }
 
 export async function bibleToPresentation(d: BibleItemData, s: Settings | null): Promise<Presentation> {

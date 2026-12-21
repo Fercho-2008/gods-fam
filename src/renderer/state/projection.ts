@@ -4,7 +4,7 @@
  * Cada cambio de lo que está en directo se envía al proceso principal, que lo reenvía a la ventana de proyección.
  */
 import { useSyncExternalStore } from 'react'
-import type { Background, OutputMode, OutputStatus, Presentation } from '@shared/types'
+import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation } from '@shared/types'
 import { api } from '../api'
 
 export interface ProjectionState {
@@ -16,8 +16,8 @@ export interface ProjectionState {
   liveIndex: number
   mode: OutputMode
   status: OutputStatus
-  /** Fondo elegido con el botón «Fondo» (null = degradado oscuro). */
-  background: Background | null
+  /** Fondos por defecto de canciones y Biblia (null = degradado oscuro). */
+  backgrounds: DefaultBackgrounds
   transitionMs: number
 }
 
@@ -29,7 +29,7 @@ let state: ProjectionState = {
   liveIndex: 0,
   mode: 'show',
   status: { open: false, displayId: null, displayLabel: null, windowed: false },
-  background: null,
+  backgrounds: { song: null, bible: null },
   transitionMs: 500
 }
 const subs = new Set<() => void>()
@@ -37,7 +37,7 @@ const subs = new Set<() => void>()
 function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
-  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, background: state.background, transitionMs: state.transitionMs }).catch(() => {})
+  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.backgrounds, transitionMs: state.transitionMs }).catch(() => {})
 }
 
 export function useProjection(): ProjectionState {
@@ -90,8 +90,8 @@ export const projection = {
   setTransition(ms: number): void {
     set({ transitionMs: ms }, true)
   },
-  setBackground(bg: Background | null): void {
-    set({ background: bg }, true)
+  setBackgrounds(patch: Partial<DefaultBackgrounds>): void {
+    set({ backgrounds: { ...state.backgrounds, ...patch } }, true)
   },
   setStatus(s: OutputStatus): void {
     set({ status: s })

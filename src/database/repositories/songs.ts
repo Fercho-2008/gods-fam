@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Song, SongInput, SongQuery, SongSummary } from '@shared/types'
+import type { Song, SongBackgrounds, SongInput, SongQuery, SongSummary } from '@shared/types'
 import { type Db, nowIso } from '../db'
 
 interface Row {
@@ -13,6 +13,7 @@ interface Row {
   notes: string
   folder_id: string | null
   favorite: number
+  backgrounds: string
   created_at: string
   updated_at: string
 }
@@ -23,6 +24,15 @@ function parseTags(s: string): string[] {
     return Array.isArray(v) ? v.map(String) : []
   } catch {
     return []
+  }
+}
+
+function parseBackgrounds(s: string): SongBackgrounds {
+  try {
+    const v = JSON.parse(s) as Partial<SongBackgrounds>
+    return { song: typeof v.song === 'string' ? v.song : null, slides: v.slides && typeof v.slides === 'object' ? v.slides : {} }
+  } catch {
+    return { song: null, slides: {} }
   }
 }
 
@@ -37,6 +47,7 @@ const toSong = (r: Row): Song => ({
   notes: r.notes,
   folderId: r.folder_id,
   favorite: !!r.favorite,
+  backgrounds: parseBackgrounds(r.backgrounds),
   createdAt: r.created_at,
   updatedAt: r.updated_at
 })
@@ -109,8 +120,8 @@ export class SongsRepo {
     const id = randomUUID()
     const t = nowIso()
     this.db.run(
-      `INSERT INTO songs (id, title, author, copyright, ccli, lyrics, tags, notes, folder_id, favorite, created_at, updated_at)
-       VALUES (:id, :title, :author, :copyright, :ccli, :lyrics, :tags, :notes, :folder, :fav, :t, :t)`,
+      `INSERT INTO songs (id, title, author, copyright, ccli, lyrics, tags, notes, folder_id, favorite, backgrounds, created_at, updated_at)
+       VALUES (:id, :title, :author, :copyright, :ccli, :lyrics, :tags, :notes, :folder, :fav, :bgs, :t, :t)`,
       {
         id,
         title: input.title.trim(),
@@ -122,6 +133,7 @@ export class SongsRepo {
         notes: input.notes ?? '',
         folder: input.folderId ?? null,
         fav: input.favorite ?? false,
+        bgs: JSON.stringify(input.backgrounds ?? { song: null, slides: {} }),
         t
       }
     )
@@ -133,7 +145,7 @@ export class SongsRepo {
     const next = { ...cur, ...patch }
     this.db.run(
       `UPDATE songs SET title=:title, author=:author, copyright=:copyright, ccli=:ccli, lyrics=:lyrics,
-       tags=:tags, notes=:notes, folder_id=:folder, favorite=:fav, updated_at=:t WHERE id=:id`,
+       tags=:tags, notes=:notes, folder_id=:folder, favorite=:fav, backgrounds=:bgs, updated_at=:t WHERE id=:id`,
       {
         id,
         title: next.title.trim(),
@@ -145,6 +157,7 @@ export class SongsRepo {
         notes: next.notes,
         folder: next.folderId,
         fav: next.favorite,
+        bgs: JSON.stringify(next.backgrounds),
         t: nowIso()
       }
     )

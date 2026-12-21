@@ -1,18 +1,20 @@
-import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Save, Settings, Square } from 'lucide-react'
+import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
 import { projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
 import type { Commands } from './commands'
 
 /**
- * Barra de herramientas: archivo a la izquierda; directo (alertas, logo, negro, blanco, limpiar, proyectar) a la derecha.
+ * Barra de herramientas: archivo a la izquierda; «Enviar a directo» en el centro, bien visible; directo (alertas, logo, negro, blanco, limpiar, proyectar) a la derecha.
  */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
-  const { mode, status } = useProjection()
+  const { mode, status, preview } = useProjection()
+  const canGoLive = !!preview && preview.slides.length > 0
   const ic = { size: 24, strokeWidth: 1.9 }
   const act = (m: 'logo' | 'black' | 'white' | 'clear'): string => (mode === m ? 'tb-btn active' : 'tb-btn')
   return (
     <div className="toolbar" role="toolbar" aria-label="Herramientas">
+      <div className="tb-side">
       <button className="tb-btn" onClick={cmd.newService} title="Nuevo servicio (Ctrl+N)">
         <FilePlus2 {...ic} />
         Nuevo
@@ -25,7 +27,12 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <Save {...ic} />
         Copia
       </button>
-      <span className="spacer" />
+      </div>
+      <button className="tb-golive" disabled={!canGoLive} onClick={() => projection.goLive()} title="Envía la diapositiva elegida en Preparado a la pantalla (Intro)">
+        <Play size={22} fill="currentColor" />
+        <span>Enviar a directo</span>
+      </button>
+      <div className="tb-side right">
       <button className="tb-btn" disabled title="Llegará pronto">
         <Bell {...ic} />
         Alertas
@@ -62,6 +69,7 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <Settings {...ic} />
         Ajustes
       </button>
+      </div>
     </div>
   )
 }

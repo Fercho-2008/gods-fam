@@ -1,7 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical } from 'lucide-react'
-import { nextSectionLabel, songPresentation, splitEvery } from '@shared/slides'
-import type { Song } from '@shared/types'
+import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery } from '@shared/slides'
+import type { Song, SongBackgrounds } from '@shared/types'
+import { resolverFor, useMedia } from '../../state/media'
+import { useProjection } from '../../state/projection'
+import { BackgroundSelect } from '../media/BackgroundSelect'
 import { CAPS_SEPARATOR, buildCapsDict, capsAfterTyping, capsAll } from '@shared/autocaps'
 import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
@@ -39,12 +42,37 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const [busy, setBusy] = useState(false)
   const ta = useRef<HTMLTextAreaElement>(null)
 
+  // Fondos propios: de toda la canción y de diapositivas concretas.
+  const origBgs = s?.backgrounds ?? { song: null, slides: {} }
+  const [bgs, setBgs] = useState<SongBackgrounds>(origBgs)
+  const { items: media } = useMedia()
+  const { backgrounds: defaults } = useProjection()
+  const resolve = useMemo(() => resolverFor(new Map(media.map((m) => [m.id, m]))), [media])
+
   const pres = useMemo(
-    () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright }, settings?.projection.songFont ?? 'Tahoma'),
-    [s?.id, title, lyrics, author, copyright, settings?.projection.songFont]
+    () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve),
+    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont]
   )
   const total = pres.slides.length
   const shown = Math.min(cur, Math.max(0, total - 1))
+
+  // Si al editar la letra una diapositiva cambia de número, su fondo la acompaña.
+  const prevTexts = useRef(pres.slides.map((x) => x.text))
+  useEffect(() => {
+    const texts = pres.slides.map((x) => x.text)
+    const old = prevTexts.current
+    prevTexts.current = texts
+    if (texts.length === old.length && texts.every((t, i) => t === old[i])) return
+    if (Object.keys(bgs.slides).length) setBgs((b) => ({ ...b, slides: remapSlideBackgrounds(b.slides, old, texts) }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pres])
+  const setSlideBg = (i: number, id: string | null): void =>
+    setBgs((b) => {
+      const slides = { ...b.slides }
+      if (id) slides[String(i)] = id
+      else delete slides[String(i)]
+      return { ...b, slides }
+    })
 
   const syncCaret = (): void => {
     const el = ta.current
@@ -99,7 +127,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
       ccli: ccli.trim(),
       lyrics,
       notes,
-      tags: tags.split(',').map((t) => t.trim()).filter(Boolean)
+      tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+      backgrounds: { song: bgs.song, slides: Object.fromEntries(Object.entries(bgs.slides).filter(([k]) => Number(k) < total)) }
     }
     const saved = await run(() => (s ? api('songs:update', s.id, input) : api('songs:create', input)), s ? 'Canción guardada' : 'Canción creada')
     setBusy(false)
@@ -108,7 +137,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
 
   const dirty =
     title !== (s?.title ?? '') || lyrics !== (s?.lyrics ?? '') || notes !== (s?.notes ?? '') || author !== (s?.author ?? '') ||
-    copyright !== (s?.copyright ?? '') || ccli !== (s?.ccli ?? '') || tags !== (s?.tags ?? []).join(', ')
+    copyright !== (s?.copyright ?? '') || ccli !== (s?.ccli ?? '') || tags !== (s?.tags ?? []).join(', ') ||
+    JSON.stringify(bgs) !== JSON.stringify(origBgs)
   const close = (): void => {
     if (!dirty || confirm('Hay cambios sin guardar. ¿Cerrar el editor y descartarlos?')) props.onClose()
   }
@@ -195,16 +225,35 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
             </div>
             <div className="se-right">
               <div className="se-preview">
-                {total > 0 ? <SlideView presentation={pres} index={shown} /> : <div className="se-empty">La vista previa aparecerá al escribir la letra</div>}
+                {total > 0 ? <SlideView presentation={pres} index={shown} backgrounds={defaults} /> : <div className="se-empty">La vista previa aparecerá al escribir la letra</div>}
               </div>
               <div className="se-caption">
                 {total > 0 ? <>Diapositiva {shown + 1} de {total}{pres.slides[shown]?.label ? ` · ${pres.slides[shown].label}` : ''}</> : 'Sin diapositivas'}
               </div>
+              <div className="se-bgs">
+                <BackgroundSelect
+                  id="se-bg-slide"
+                  label={`Fondo de la diapositiva ${total ? shown + 1 : ''}`}
+                  value={bgs.slides[String(shown)] ?? null}
+                  items={media}
+                  defaultLabel="El de la canción"
+                  onChange={(id) => setSlideBg(shown, id)}
+                  disabled={total === 0}
+                />
+                <BackgroundSelect
+                  id="se-bg-song"
+                  label="Fondo de toda la canción"
+                  value={bgs.song}
+                  items={media}
+                  defaultLabel="El general de canciones"
+                  onChange={(id) => setBgs((b) => ({ ...b, song: id }))}
+                />
+              </div>
               <div className="thumbs prep se-thumbs" role="listbox" aria-label="Diapositivas de la canción">
                 {pres.slides.map((sl, i) => (
                   <button key={i} role="option" aria-selected={i === shown} className={`thumb${i === shown ? ' cur' : ''}`} onClick={() => setCur(i)}>
-                    <SlideView presentation={pres} index={i} />
-                    <span className="cap"><b>{i + 1}</b>{sl.label && <span>{sl.label}</span>}</span>
+                    <SlideView presentation={pres} index={i} backgrounds={defaults} />
+                    <span className="cap"><b>{i + 1}</b>{sl.label && <span>{sl.label}</span>}{bgs.slides[String(i)] && <span className="own-bg" title="Tiene fondo propio">fondo propio</span>}</span>
                   </button>
                 ))}
               </div>

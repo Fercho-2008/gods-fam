@@ -1,76 +1,67 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ImageIcon, Plus } from 'lucide-react'
-import { api } from '../../api'
+import { useRef, useState } from 'react'
+import { ChevronDown, ImageIcon } from 'lucide-react'
+import type { MediaItem } from '@shared/types'
 import { useApp } from '../../state/AppState'
-import { applyBackground, mediaChanged, useMedia } from '../../state/media'
+import { BG_TARGET_LABEL, applyBackground, useMedia, type BgTarget } from '../../state/media'
 import { useProjection } from '../../state/projection'
-import { MediaThumb } from './MediaTile'
+import { MediaGrid, Popover } from './MediaTile'
+
+let lastTarget: BgTarget = 'both'
 
 /**
- * Botón «Fondo» de la barra de herramientas: desplegable con las miniaturas de la biblioteca de medios
- * (imágenes y vídeos). Clic = ese fondo pasa a la proyección y queda guardado para la próxima vez.
+ * Botón «Fondo» de la barra: desplegable con las miniaturas de la biblioteca de medios.
+ * Arriba se elige a qué se aplica (canciones y Biblia, solo canciones o solo Biblia); clic = aplicado y guardado.
  */
 export function BackgroundPicker(): JSX.Element {
   const { run, updateSettings, setLibraryTab } = useApp()
-  const { background } = useProjection()
+  const { backgrounds } = useProjection()
   const { items } = useMedia()
   const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
+  const [target, setTarget] = useState<BgTarget>(lastTarget)
+  const btn = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    const down = (e: MouseEvent): void => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
-    }
-    const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    window.addEventListener('mousedown', down)
-    window.addEventListener('keydown', key)
-    return () => {
-      window.removeEventListener('mousedown', down)
-      window.removeEventListener('keydown', key)
-    }
-  }, [open])
-
-  const add = (): void =>
-    void run(async () => {
-      const added = await api('media:add', 'any')
-      if (!added.length) return
-      mediaChanged()
-      await applyBackground(added[0], updateSettings)
-    })
+  const pickTarget = (t: BgTarget): void => {
+    lastTarget = t
+    setTarget(t)
+  }
+  const apply = (m: MediaItem | null): void => void run(() => applyBackground(m, target, updateSettings))
+  const isCur = (id: string | null): boolean =>
+    target === 'song' ? (backgrounds.song?.mediaId ?? null) === id
+    : target === 'bible' ? (backgrounds.bible?.mediaId ?? null) === id
+    : (backgrounds.song?.mediaId ?? null) === id && (backgrounds.bible?.mediaId ?? null) === id
+  const badges = (m: MediaItem): string[] => [
+    ...(backgrounds.song?.mediaId === m.id ? ['Canciones'] : []),
+    ...(backgrounds.bible?.mediaId === m.id ? ['Biblia'] : [])
+  ]
 
   return (
-    <div className="bgpick" ref={box}>
-      <button className={'tb-btn' + (open ? ' open' : '')} onClick={() => setOpen((o) => !o)} title="Elegir el fondo de la proyección (imagen o vídeo)" aria-expanded={open}>
+    <div className="bgpick">
+      <button ref={btn} className={'tb-btn' + (open ? ' open' : '')} onClick={() => setOpen((o) => !o)} title="Elegir el fondo de canciones y Biblia (imagen o vídeo)" aria-expanded={open}>
         <ImageIcon size={24} strokeWidth={1.9} />
         <span>Fondo <ChevronDown size={11} /></span>
       </button>
-      {open && (
-        <div className="bgpop" role="dialog" aria-label="Fondos">
-          <div className="bggrid">
-            <button className={'bgtile' + (!background ? ' cur' : '')} onClick={() => void applyBackground(null, updateSettings)} title="Sin imagen: degradado oscuro">
-              <span className="mthumb none" />
-              <span className="nm">Ninguno</span>
-            </button>
-            {items.map((m) => (
-              <button key={m.id} className={'bgtile' + (background?.mediaId === m.id ? ' cur' : '')} onClick={() => void applyBackground(m, updateSettings)} title={m.path}>
-                <MediaThumb m={m} />
-                <span className="nm">{m.name}</span>
-              </button>
+      <Popover open={open} onClose={() => setOpen(false)} anchor={btn}>
+        <div className="bghead">
+          <span>Aplicar a</span>
+          <div className="seg">
+            {(Object.keys(BG_TARGET_LABEL) as BgTarget[]).map((t) => (
+              <button key={t} className={target === t ? 'on' : ''} onClick={() => pickTarget(t)}>{BG_TARGET_LABEL[t]}</button>
             ))}
-            <button className="bgtile add" onClick={add} title="Añadir imágenes o vídeos a la biblioteca">
-              <span className="mthumb plus"><Plus size={22} /></span>
-              <span className="nm">Añadir…</span>
-            </button>
-          </div>
-          <div className="bgfoot">
-            <span className="muted">{items.length ? 'Clic para usarlo como fondo' : 'Añade imágenes o vídeos para usarlos de fondo'}</span>
-            <button onClick={() => { setLibraryTab('backgrounds'); setOpen(false) }}>Biblioteca de fondos</button>
           </div>
         </div>
-      )}
+        <MediaGrid
+          items={items}
+          none={{ label: 'Ninguno', title: 'Sin imagen: degradado oscuro', current: isCur(null), onPick: () => apply(null) }}
+          current={(m) => isCur(m.id)}
+          badges={badges}
+          onPick={apply}
+          onAdded={(a) => apply(a[0])}
+        />
+        <div className="bgfoot">
+          <span className="muted">Las canciones y diapositivas con fondo propio (se elige en el editor) mantienen el suyo.</span>
+          <button onClick={() => { setLibraryTab('backgrounds'); setOpen(false) }}>Biblioteca de fondos</button>
+        </div>
+      </Popover>
     </div>
   )
 }

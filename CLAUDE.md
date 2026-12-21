@@ -115,6 +115,10 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   ajuste `projection.transitionMs` (500 por defecto) en Ajustes → General. Se aplican en la ventana de proyección y en En directo.
 - ✅ Mayúsculas automáticas en el editor de canciones (`src/shared/autocaps.ts`, ajustes `songs.autoCaps/capsExtra/capsOff`,
   pestaña Ajustes → Canciones). Lista inicial enseñada al usuario; pendiente su revisión (Señor/Padre/Rey tienen doble sentido).
+- ✅ Fondos por tipo/canción/diapositiva (petición del usuario «como en EasyWorship 8»): ajustes `projection.songBackgroundId` /
+  `bibleBackgroundId` (sustituyen a `backgroundId`), columna `songs.backgrounds` JSON `{song, slides:{índice:mediaId}}` (migración v4),
+  `remapSlideBackgrounds` mantiene el fondo con su diapositiva al editar la letra. SlideView resuelve diapositiva → canción → por defecto.
+- ✅ «Enviar a directo» en el centro de la barra (`.tb-golive`); quitado del panel Preparado.
 - Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos

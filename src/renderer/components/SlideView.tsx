@@ -8,7 +8,7 @@
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
-import type { Background, OutputMode, Presentation, Slide } from '@shared/types'
+import type { Background, DefaultBackgrounds, OutputMode, Presentation, Slide } from '@shared/types'
 import logo from '../assets/logo-256.png'
 import './slideview.css'
 
@@ -19,15 +19,15 @@ interface Props {
   /** Ocupa todo su contenedor adaptándose a su proporción (ventana de proyección). Si no, 16:9. */
   fill?: boolean
   className?: string
-  /** Fondo de imagen o vídeo de la biblioteca de medios. */
-  background?: Background | null
+  /** Fondos por defecto (canciones y Biblia) de la biblioteca de medios. */
+  backgrounds?: DefaultBackgrounds
   /** Reproduce el vídeo de fondo (solo en la proyección y en los monitores grandes; las miniaturas muestran un fotograma). */
   motion?: boolean
   /** Duración del fundido entre lo que se proyecta (ms). 0 = cambio instantáneo (miniaturas). */
   transition?: number
 }
 
-export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, background, motion, transition = 0 }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0 }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -45,6 +45,8 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   const stageH = fill && box.w > 0 ? Math.round((STAGE.width * box.h) / box.w) : STAGE.height
   const slide = presentation?.slides[index]
   const style = presentation?.style ?? 'song'
+  // Prioridad: fondo de la diapositiva → de la canción → por defecto de su tipo (canciones o Biblia).
+  const background = slide?.background ?? presentation?.background ?? backgrounds?.[style] ?? null
 
   // Capa de fondo y capa de contenido: cada una hace su propio fundido al cambiar,
   // así un vídeo de fondo no se reinicia cuando solo cambia la letra.

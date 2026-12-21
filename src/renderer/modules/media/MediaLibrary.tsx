@@ -1,19 +1,22 @@
 import { useState } from 'react'
-import { ImageIcon, Plus, Trash2 } from 'lucide-react'
-import type { MediaItem, MediaKind } from '@shared/types'
+import { Plus, Trash2 } from 'lucide-react'
+import type { Background, MediaItem, MediaKind } from '@shared/types'
 import { api } from '../../api'
 import { useApp } from '../../state/AppState'
-import { applyBackground, mediaChanged, useMedia } from '../../state/media'
+import { applyBackground, mediaChanged, useMedia, type BgTarget } from '../../state/media'
 import { useProjection } from '../../state/projection'
-import { MediaThumb } from './MediaTile'
+import { Badges, MediaThumb } from './MediaTile'
+
+const plural = (n: number): string => (n === 1 ? '1 archivo' : `${n} archivos`)
 
 /**
  * Biblioteca de medios (pestañas Imágenes, Vídeos y Fondos). Los archivos se enlazan por su ruta, no se copian.
- * Doble clic = usar como fondo de la proyección.
+ * En «Fondos» arriba se ven los fondos por defecto de canciones y Biblia; elige uno y pulsa dónde aplicarlo.
+ * Doble clic = canciones y Biblia.
  */
 export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
   const { run, updateSettings, notify } = useApp()
-  const { background } = useProjection()
+  const { backgrounds } = useProjection()
   const { items } = useMedia(kind)
   const [sel, setSel] = useState<MediaItem | null>(null)
   const what = kind === 'image' ? 'imágenes' : kind === 'video' ? 'vídeos' : 'imágenes o vídeos'
@@ -23,6 +26,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       const added = await api('media:add', kind ?? 'any')
       if (added.length) {
         mediaChanged()
+        setSel(added[0])
         notify(added.length === 1 ? `Añadido: ${added[0].name}` : `Añadidos ${added.length} archivos`)
       }
     })
@@ -30,26 +34,38 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
     if (!confirm(`¿Quitar «${m.name}» de la biblioteca? El archivo no se borra del ordenador.`)) return
     void run(async () => {
       await api('media:remove', m.id)
-      if (background?.mediaId === m.id) await applyBackground(null, updateSettings)
+      if (backgrounds.song?.mediaId === m.id) await applyBackground(null, 'song', updateSettings)
+      if (backgrounds.bible?.mediaId === m.id) await applyBackground(null, 'bible', updateSettings)
       setSel(null)
       mediaChanged()
     })
   }
-  const use = (m: MediaItem): void => void run(() => applyBackground(m, updateSettings), `Fondo: ${m.name}`)
+  const use = (m: MediaItem | null, t: BgTarget): void => {
+    const where = t === 'both' ? 'canciones y Biblia' : t === 'song' ? 'canciones' : 'Biblia'
+    void run(() => applyBackground(m, t, updateSettings), m ? `Fondo de ${where}: ${m.name}` : `Sin fondo en ${where}`)
+  }
+  const byId = (b: Background | null): MediaItem | undefined => (b ? items.find((m) => m.id === b.mediaId) : undefined)
 
   return (
     <>
       <div className="lib-tools">
         <button className="primary" onClick={add}><Plus size={15} /> Añadir {what}…</button>
         <span className="tool-sep" />
-        <button disabled={!sel} onClick={() => sel && use(sel)} title="Usa el elemento elegido como fondo de la proyección (también con doble clic)">
-          <ImageIcon size={14} /> Usar como fondo
-        </button>
-        <button disabled={!background} onClick={() => void applyBackground(null, updateSettings)} title="Vuelve al degradado oscuro">Quitar fondo</button>
-        <button className="icon danger" disabled={!sel} onClick={() => sel && remove(sel)} title="Quitar de la biblioteca"><Trash2 size={15} /></button>
+        <span className="muted" style={{ fontSize: 12 }}>Usar el elegido en:</span>
+        <button disabled={!sel} onClick={() => sel && use(sel, 'both')} title="También con doble clic">Canciones y Biblia</button>
+        <button disabled={!sel} onClick={() => sel && use(sel, 'song')}>Solo canciones</button>
+        <button disabled={!sel} onClick={() => sel && use(sel, 'bible')}>Solo Biblia</button>
+        <button className="icon danger" disabled={!sel} onClick={() => sel && remove(sel)} title="Quitar de la biblioteca (el archivo no se borra)"><Trash2 size={15} /></button>
         <span className="spacer" />
-        <span className="muted" style={{ fontSize: 12 }}>{items.length} elementos</span>
+        <span className="muted" style={{ fontSize: 12 }}>{plural(items.length)}</span>
       </div>
+      {!kind && (
+        <div className="bgdefaults">
+          <DefaultSlot label="Fondo de las canciones" m={byId(backgrounds.song)} onClear={() => use(null, 'song')} />
+          <DefaultSlot label="Fondo de la Biblia" m={byId(backgrounds.bible)} onClear={() => use(null, 'bible')} />
+          <span className="muted">Las canciones y diapositivas con fondo propio (se elige en el editor de la canción) mantienen el suyo.</span>
+        </div>
+      )}
       <div className="panel-body" style={{ flex: 1, minHeight: 0 }}>
         {items.length === 0 ? (
           <div className="empty">
@@ -61,18 +77,32 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
             {items.map((m) => (
               <button
                 key={m.id}
-                className={'bgtile big' + (sel?.id === m.id ? ' sel' : '') + (background?.mediaId === m.id ? ' cur' : '')}
+                className={'bgtile big' + (sel?.id === m.id ? ' sel' : '')}
                 onClick={() => setSel(m)}
-                onDoubleClick={() => use(m)}
-                title={`${m.path}\nDoble clic: usar como fondo`}
+                onDoubleClick={() => use(m, 'both')}
+                title={`${m.path}\nDoble clic: fondo de canciones y Biblia`}
               >
                 <MediaThumb m={m} />
-                <span className="nm">{background?.mediaId === m.id ? '● ' : ''}{m.name}</span>
+                <Badges list={[...(backgrounds.song?.mediaId === m.id ? ['Canciones'] : []), ...(backgrounds.bible?.mediaId === m.id ? ['Biblia'] : [])]} />
+                <span className="nm">{m.name}</span>
               </button>
             ))}
           </div>
         )}
       </div>
     </>
+  )
+}
+
+function DefaultSlot({ label, m, onClear }: { label: string; m?: MediaItem; onClear(): void }): JSX.Element {
+  return (
+    <div className="bgslot">
+      {m ? <MediaThumb m={m} /> : <span className="mthumb none" />}
+      <div>
+        <div className="lbl">{label}</div>
+        <div className="nm">{m ? m.name : 'Ninguno (degradado oscuro)'}</div>
+        {m && <button className="ghost" onClick={onClear}>Quitar</button>}
+      </div>
+    </div>
   )
 }
