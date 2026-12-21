@@ -136,3 +136,68 @@ export interface Settings {
 
 /** Respuesta uniforme de IPC: el renderer nunca recibe excepciones crudas. */
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: string }
+
+// ---------------- Biblia ----------------
+export interface BibleInfo {
+  id: string
+  name: string
+  abbrev: string
+  lang: string
+  copyright: string
+  verseCount: number
+}
+
+export interface BibleBook {
+  number: number
+  name: string
+  abbrev: string
+  altName: string
+  chapters: number
+}
+
+export interface BibleVerse {
+  book: number
+  chapter: number
+  /** Primer versículo del texto. */
+  verse: number
+  /** Último versículo que cubre el texto (igual a verse salvo en traducciones que agrupan). */
+  verseTo: number
+  text: string
+}
+
+export interface BibleRef {
+  book: number
+  chapter: number
+  from: number
+  to: number
+}
+
+export interface BiblePassage extends BibleRef {
+  bibleId: string
+  bibleAbbrev: string
+  bookName: string
+  reference: string
+  copyright: string
+  verses: BibleVerse[]
+}
+
+export interface BibleHit extends BibleVerse {
+  bookName: string
+  reference: string
+}
+
+export type BibleSearchResult =
+  | { kind: 'passage'; passage: BiblePassage }
+  | { kind: 'words'; hits: BibleHit[]; total: number }
+  | { kind: 'none'; message: string }
+
+export interface BibleMark extends BibleRef {
+  id: string
+  kind: 'recent' | 'favorite'
+  label: string
+}
+
+export interface BibleImportResult {
+  imported: BibleInfo[]
+  errors: { file: string; error: string }[]
+}

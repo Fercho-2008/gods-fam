@@ -4,6 +4,7 @@ import type { DbStatus } from '@shared/types'
 import { createBackup } from './backup'
 import { Db } from './db'
 import { LATEST_VERSION, migrate } from './migrations'
+import { BiblesRepo } from './repositories/bibles'
 import { ServicesRepo } from './repositories/services'
 import { SettingsRepo } from './repositories/settings'
 import { SongsRepo } from './repositories/songs'
@@ -13,6 +14,7 @@ export interface Database {
   settings: SettingsRepo
   songs: SongsRepo
   services: ServicesRepo
+  bibles: BiblesRepo
   status(): DbStatus
   integrity: { ok: boolean; detail: string }
   applied: number[]
@@ -44,6 +46,7 @@ export function openDatabase(path: string, backupDir: string, log: (m: string) =
     settings: new SettingsRepo(db),
     songs: new SongsRepo(db),
     services: new ServicesRepo(db),
+    bibles: new BiblesRepo(db),
     status: () => ({
       path,
       schemaVersion: db.userVersion,

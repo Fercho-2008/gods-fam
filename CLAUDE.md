@@ -67,6 +67,21 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real (aún no ha
 2. Fase 2 — Proyección: ventana de salida en el monitor elegido, generador de diapositivas desde la letra,
    editor de canciones/diapositivas, Preparado→Directo, negro/blanco/logo, Biblia offline importable, plantillas (Tahoma), fondos.
 
+
+## Biblias (en curso — pedido del usuario: «vamos con las biblias», con 8 archivos .ewb de EasyWorship)
+- El usuario pasó: DHH, LBLA, NTV, NVI, NVIS (solo NT), PDT, RVR60, TLA (.ewb). Tienen copyright: **NUNCA subirlas al repositorio**;
+  se importan en tiempo de ejecución desde los archivos del usuario a la BD local.
+- Formato .ewb (descifrado y verificado): SQLite con tablas `header`, `books(book_info, verse_info)`, `streams` (texto zlib por libro).
+  `verse_info` = registros de 8 bytes: u32 `(offset<<10|len)` desde el carácter 2 + u32 ref `0xFC000000|4*(v+256*c+65536*libro)`.
+  Versículo vacío = agrupado con el anterior (→ `verse_to`). Código: `src/database/bible/ewb.ts`, `reference.ts`, `repositories/bibles.ts`, migración v2.
+- ✅ 27 pruebas unitarias (incluye .ewb sintético en `tests/helpers/fakeEwb.ts`). Con las reales: `GF_EWB_DIR=<carpeta> npm test` → las 8 OK.
+- Interpretación de «solo funcionen con un estilo en específico» (CONFIRMAR con el usuario): formato .ewb importado + un estilo visual fijo de Biblia (Tahoma).
+- Falta: canales IPC + importar con diálogo, pestaña Biblia en la biblioteca, estilo de proyección.
+- Pedidos pendientes del mismo mensaje: **editor de canciones con división en diapositivas** (como el Song Editor de EW) y
+  **proyectar en otra pantalla** (ventana de salida en el monitor elegido).
+- El usuario quiere conectar **su propio PC** como entorno de trabajo (Remote Control). Al cambiar: copiar el proyecto (sin node_modules)
+  y las 8 .ewb a su PC, `npm install`, seguir desde aquí.
+
 ## Historial breve
 - Antes de este proyecto se hizo un prototipo HTML de un solo archivo («Proyecta Studio», `/home/user/proyecta/Proyecta.html`)
   con cámaras, vídeos, Biblia importable y ventana de proyección. Sirve de referencia de ideas; GOD'S FAM es el proyecto real.

@@ -87,6 +87,69 @@ export const migrations: Migration[] = [
         );
         CREATE INDEX service_items_service ON service_items(service_id, position);
       `)
+  },
+  {
+    version: 2,
+    name: 'Biblias: traducciones, libros, versículos, búsqueda y marcadores',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE bibles (
+          id          TEXT PRIMARY KEY,
+          name        TEXT NOT NULL,
+          abbrev      TEXT NOT NULL,
+          lang        TEXT NOT NULL DEFAULT 'ES',
+          copyright   TEXT NOT NULL DEFAULT '',
+          source      TEXT NOT NULL DEFAULT '',
+          verse_count INTEGER NOT NULL DEFAULT 0,
+          position    INTEGER NOT NULL DEFAULT 0,
+          imported_at TEXT NOT NULL
+        );
+
+        CREATE TABLE bible_books (
+          bible_id TEXT NOT NULL REFERENCES bibles(id) ON DELETE CASCADE,
+          number   INTEGER NOT NULL,
+          name     TEXT NOT NULL,
+          abbrev   TEXT NOT NULL DEFAULT '',
+          alt_name TEXT NOT NULL DEFAULT '',
+          chapters INTEGER NOT NULL,
+          PRIMARY KEY (bible_id, number)
+        );
+
+        -- verse_to > verse cuando la traducción agrupa varios versículos en un solo texto (p. ej. TLA).
+        CREATE TABLE bible_verses (
+          id       INTEGER PRIMARY KEY,
+          bible_id TEXT NOT NULL REFERENCES bibles(id) ON DELETE CASCADE,
+          book     INTEGER NOT NULL,
+          chapter  INTEGER NOT NULL,
+          verse    INTEGER NOT NULL,
+          verse_to INTEGER NOT NULL,
+          text     TEXT NOT NULL
+        );
+        CREATE INDEX bible_verses_ref ON bible_verses(bible_id, book, chapter, verse);
+
+        CREATE VIRTUAL TABLE bible_fts USING fts5(
+          text, content='bible_verses', content_rowid='id',
+          tokenize='unicode61 remove_diacritics 2'
+        );
+        CREATE TRIGGER bible_verses_ai AFTER INSERT ON bible_verses BEGIN
+          INSERT INTO bible_fts(rowid, text) VALUES (new.id, new.text);
+        END;
+        CREATE TRIGGER bible_verses_ad AFTER DELETE ON bible_verses BEGIN
+          INSERT INTO bible_fts(bible_fts, rowid, text) VALUES ('delete', old.id, old.text);
+        END;
+
+        CREATE TABLE bible_marks (
+          id         TEXT PRIMARY KEY,
+          kind       TEXT NOT NULL CHECK (kind IN ('recent', 'favorite')),
+          book       INTEGER NOT NULL,
+          chapter    INTEGER NOT NULL,
+          verse_from INTEGER NOT NULL,
+          verse_to   INTEGER NOT NULL,
+          label      TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX bible_marks_unique ON bible_marks(kind, book, chapter, verse_from, verse_to);
+      `)
   }
 ]
 
