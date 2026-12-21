@@ -5,6 +5,8 @@
 import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type {
+  BibleBook, BibleImportResult, BibleInfo, BibleMark, BiblePassage, BibleSearchResult, BibleVerse,
+  OutputState, OutputStatus,
   AppInfo, BackupInfo, DbStatus, DisplayInfo, Service, ServiceWithItems, Settings, Song, SongSummary
 } from './types'
 
@@ -63,13 +65,40 @@ export const SettingsSchema = z.object({
   projection: z
     .object({
       songFont: z.string().trim().min(1).max(80).default('Tahoma'),
-      bibleFont: z.string().trim().min(1).max(80).default('Tahoma')
+      bibleFont: z.string().trim().min(1).max(80).default('Tahoma'),
+      bibleVersesPerSlide: z.number().int().min(1).max(4).default(1)
     })
     .prefault({}),
+  bible: z.object({ currentId: id.nullable().default(null) }).prefault({}),
   ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140) }).prefault({})
 })
 
 const patch = z.record(z.string(), z.unknown())
+const num = (max: number) => z.number().int().min(1).max(max)
+export const BibleRefSchema = z.object({ book: num(90), chapter: num(200), from: num(255), to: num(255) })
+const markKind = z.enum(['recent', 'favorite'])
+
+const SlideSchema = z.object({
+  id: text(80),
+  label: text(80).optional(),
+  text: text(20_000),
+  parts: z.array(z.object({ number: text(20), text: text(5000) })).max(20).optional(),
+  footer: text(400).optional()
+})
+export const OutputStateSchema = z.object({
+  mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
+  presentation: z
+    .object({
+      key: text(200),
+      title: text(300),
+      style: z.enum(['song', 'bible']),
+      font: text(80),
+      copyright: text(1000).optional(),
+      slides: z.array(SlideSchema).max(2000)
+    })
+    .nullable(),
+  index: z.number().int().min(0)
+})
 
 /** Argumentos de cada canal (tupla). */
 export const ipcSchemas = {
@@ -102,7 +131,22 @@ export const ipcSchemas = {
   'services:addItem': z.tuple([id, ServiceItemInputSchema, z.number().int().min(0).optional()]),
   'services:removeItem': z.tuple([id]),
   'services:moveItem': z.tuple([id, z.number().int().min(0)]),
-  'services:duplicateItem': z.tuple([id])
+  'services:duplicateItem': z.tuple([id]),
+  'bibles:list': z.tuple([]),
+  'bibles:import': z.tuple([]),
+  'bibles:remove': z.tuple([id]),
+  'bibles:books': z.tuple([id]),
+  'bibles:chapter': z.tuple([id, num(90), num(200)]),
+  'bibles:passage': z.tuple([id, BibleRefSchema]),
+  'bibles:search': z.tuple([id, text(300)]),
+  'bibles:marks': z.tuple([markKind]),
+  'bibles:addMark': z.tuple([markKind, BibleRefSchema, text(200)]),
+  'bibles:removeMark': z.tuple([id]),
+  'output:open': z.tuple([]),
+  'output:close': z.tuple([]),
+  'output:status': z.tuple([]),
+  'output:update': z.tuple([OutputStateSchema]),
+  'output:get': z.tuple([])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
 export type IpcArgs<C extends InvokeChannel> = z.input<(typeof ipcSchemas)[C]>
@@ -138,4 +182,19 @@ export interface IpcResults {
   'services:removeItem': ServiceWithItems
   'services:moveItem': ServiceWithItems
   'services:duplicateItem': ServiceWithItems
+  'bibles:list': BibleInfo[]
+  'bibles:import': BibleImportResult | null
+  'bibles:remove': void
+  'bibles:books': BibleBook[]
+  'bibles:chapter': BibleVerse[]
+  'bibles:passage': BiblePassage
+  'bibles:search': BibleSearchResult
+  'bibles:marks': BibleMark[]
+  'bibles:addMark': void
+  'bibles:removeMark': void
+  'output:open': OutputStatus
+  'output:close': OutputStatus
+  'output:status': OutputStatus
+  'output:update': void
+  'output:get': OutputState
 }

@@ -32,10 +32,25 @@ export const INVOKE_CHANNELS = [
   'services:addItem',
   'services:removeItem',
   'services:moveItem',
-  'services:duplicateItem'
+  'services:duplicateItem',
+  'bibles:list',
+  'bibles:import',
+  'bibles:remove',
+  'bibles:books',
+  'bibles:chapter',
+  'bibles:passage',
+  'bibles:search',
+  'bibles:marks',
+  'bibles:addMark',
+  'bibles:removeMark',
+  'output:open',
+  'output:close',
+  'output:status',
+  'output:update',
+  'output:get'
 ] as const
 
-export const EVENT_CHANNELS = ['displays:changed', 'app:notice'] as const
+export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state'] as const
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number]
 export type EventChannel = (typeof EVENT_CHANNELS)[number]

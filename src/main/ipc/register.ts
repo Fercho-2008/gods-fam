@@ -1,11 +1,14 @@
-import { app, BrowserWindow, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
+import { basename } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { z } from 'zod'
 import type { InvokeChannel } from '@shared/channels'
 import { ipcSchemas, type IpcResults } from '@shared/ipc'
-import type { IpcResult, ServiceWithItems } from '@shared/types'
+import type { BibleImportResult, IpcResult, ServiceWithItems } from '@shared/types'
 import type { Database } from '@database/index'
 import { createBackup, listBackups } from '@database/backup'
 import { defaultServiceName } from '@database/repositories/services'
+import { parseEwb } from '@database/bible/ewb'
+import type { OutputManager } from '../windows/outputWindow'
 import { listDisplays } from '../displays'
 import { APP_VERSION } from '../version'
 import type { Logger } from '../logger'
@@ -20,11 +23,12 @@ export interface IpcContext {
   data: Database
   paths: Paths
   log: Logger
+  output: OutputManager
   isTrustedSender: (e: IpcMainInvokeEvent) => boolean
 }
 
 export function registerIpc(ctx: IpcContext): void {
-  const { data, paths, log } = ctx
+  const { data, paths, log, output } = ctx
 
   function handle<C extends InvokeChannel>(channel: C, fn: Handler<C>): void {
     ipcMain.handle(channel, async (e, ...raw): Promise<IpcResult<IpcResults[C]>> => {
@@ -124,4 +128,50 @@ export function registerIpc(ctx: IpcContext): void {
   handle('services:removeItem', (_e, itemId) => data.services.removeItem(itemId))
   handle('services:moveItem', (_e, itemId, to) => data.services.moveItem(itemId, to))
   handle('services:duplicateItem', (_e, itemId) => data.services.duplicateItem(itemId))
+
+  // --- Biblias (se importan desde archivos .ewb del usuario a la base de datos local)
+  handle('bibles:list', () => data.bibles.list())
+  handle('bibles:import', async (e): Promise<BibleImportResult | null> => {
+    const w = win(e)
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Importar Biblias',
+      buttonLabel: 'Importar',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Biblias de EasyWorship (*.ewb)', extensions: ['ewb'] }]
+    }
+    const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
+    if (r.canceled || r.filePaths.length === 0) return null
+    const out: BibleImportResult = { imported: [], errors: [] }
+    for (const f of r.filePaths) {
+      try {
+        const info = data.bibles.importParsed(parseEwb(f), basename(f))
+        out.imported.push(info)
+        log.info(`Biblia importada: ${info.abbrev} (${info.verseCount} versículos) desde ${basename(f)}`)
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        out.errors.push({ file: basename(f), error: msg })
+        log.warn(`No se pudo importar ${basename(f)}: ${msg}`)
+      }
+    }
+    if (!data.settings.get().bible.currentId && out.imported[0]) data.settings.update({ bible: { currentId: out.imported[0].id } })
+    return out
+  })
+  handle('bibles:remove', (_e, id) => {
+    data.bibles.remove(id)
+    if (data.settings.get().bible.currentId === id) data.settings.update({ bible: { currentId: data.bibles.list()[0]?.id ?? null } })
+  })
+  handle('bibles:books', (_e, id) => data.bibles.books(id))
+  handle('bibles:chapter', (_e, id, book, chapter) => data.bibles.chapter(id, book, chapter))
+  handle('bibles:passage', (_e, id, ref) => data.bibles.passage(id, ref))
+  handle('bibles:search', (_e, id, q) => data.bibles.search(id, q))
+  handle('bibles:marks', (_e, kind) => data.bibles.marks(kind))
+  handle('bibles:addMark', (_e, kind, ref, label) => data.bibles.addMark(kind, ref, label))
+  handle('bibles:removeMark', (_e, id) => data.bibles.removeMark(id))
+
+  // --- proyección
+  handle('output:open', () => output.open())
+  handle('output:close', () => output.close())
+  handle('output:status', () => output.status())
+  handle('output:update', (_e, state) => output.setState(state))
+  handle('output:get', () => output.getState())
 }

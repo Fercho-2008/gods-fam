@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, Menu } from 'electron'
+import { app, BrowserWindow, dialog, Menu, screen } from 'electron'
 import { openDatabase, type Database } from '@database/index'
 import { createBackup } from '@database/backup'
 import { setupPaths } from './paths'
@@ -7,6 +7,7 @@ import { Logger } from './logger'
 import { applySecurity } from './security'
 import { watchDisplays } from './displays'
 import { createControlWindow } from './windows/controlWindow'
+import { OutputManager } from './windows/outputWindow'
 import { registerIpc } from './ipc/register'
 import { APP_VERSION } from './version'
 
@@ -77,23 +78,36 @@ if (!app.requestSingleInstanceLock()) {
       }
     }
 
+    const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
+    const output = new OutputManager({
+      iconPath: icon,
+      log,
+      chosenDisplayId: () => data!.settings.get().outputs.projectionDisplayId,
+      controlDisplayId: () => (control ? screen.getDisplayMatching(control.getBounds()).id : null),
+      onStatus: (s) => control?.webContents.send('output:status', s)
+    })
+
     registerIpc({
       data,
       paths,
       log,
+      output,
       isTrustedSender: (e) => {
         const url = e.senderFrame?.url ?? ''
         return url.startsWith('file:') || (!!process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL))
       }
     })
 
-    const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
     control = createControlWindow(icon)
-    control.on('closed', () => (control = null))
+    control.on('closed', () => {
+      control = null
+      output.close()
+    })
 
     watchDisplays((list) => {
       log.info(`Pantallas: ${list.map((d) => `${d.label} ${d.bounds.width}x${d.bounds.height}`).join(', ')}`)
       control?.webContents.send('displays:changed', list)
+      output.displaysChanged()
     })
   })
 

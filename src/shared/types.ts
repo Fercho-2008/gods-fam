@@ -130,7 +130,8 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number }
+  bible: { currentId: string | null }
   ui: { thumbSize: number }
 }
 
@@ -200,4 +201,43 @@ export interface BibleMark extends BibleRef {
 export interface BibleImportResult {
   imported: BibleInfo[]
   errors: { file: string; error: string }[]
+}
+
+/** Una diapositiva ya preparada para proyectar (mismo formato en miniaturas y en la pantalla). */
+export interface Slide {
+  id: string
+  /** Etiqueta de sección: «Verso 1», «Coro»… */
+  label?: string
+  text: string
+  /** Versículos con su número (Biblia). */
+  parts?: { number: string; text: string }[]
+  /** Pie: referencia bíblica, etc. */
+  footer?: string
+}
+
+export interface Presentation {
+  /** Identifica el origen (p. ej. «song:<id>» o «bible:RVR60:43:3:16-18»). */
+  key: string
+  title: string
+  /** Estilo fijo: canciones o Biblia. */
+  style: 'song' | 'bible'
+  font: string
+  copyright?: string
+  slides: Slide[]
+}
+
+export type OutputMode = 'show' | 'black' | 'white' | 'logo' | 'clear'
+
+export interface OutputState {
+  mode: OutputMode
+  presentation: Presentation | null
+  index: number
+}
+
+export interface OutputStatus {
+  open: boolean
+  displayId: number | null
+  displayLabel: string | null
+  /** true si se abrió en ventana porque solo hay una pantalla. */
+  windowed: boolean
 }
