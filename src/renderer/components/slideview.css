@@ -136,3 +136,10 @@
 .bible.bv-sombra .sv-ref { margin-right: -80px; }
 .song.bv-sombra .sv-area { inset: 50px 90px 80px; }
 .bv-sombra .sv-credits { text-shadow: 0 2px 4px #000; opacity: 0.9; }
+
+/* «Con sombra» reforzado (referencia del usuario): borde negro marcado + sombra dura desplazada abajo a la derecha. */
+.bv-sombra .sv-text {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.075em #000;
+  text-shadow: 0.06em 0.06em 0 #000, 0.075em 0.085em 0.03em rgba(0, 0, 0, 0.85), 0 0 0.15em rgba(0, 0, 0, 0.5);
+}
