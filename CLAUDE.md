@@ -137,6 +137,8 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
 - ✅ Biblia (21-12-2026): ajustes `bible.hidden/showBooks/showChapters` (ocultar, nunca borrar desde la app), engranaje `.bible-gear`
   con menú `ContextMenu` (en `modules/media/MediaTile.tsx`), columnas con react-resizable-panels (id `gf-bible-<libros><capítulos>`),
   editor de canciones con `gf-song-editor`. Petición del usuario: que toda la interfaz que se pueda sea redimensionable.
+- ✅ Preparado/En directo como lista (`SlideList` en `OutputPanels.tsx`, clases `.thumbs.slist .thumb.srow` para que las e2e sigan valiendo)
+  + salida pequeña abajo (`gf-prep-split` / `gf-live-split`). Color por sección con `sectionKind` (`src/shared/slides.ts`).
 - Imágenes/Vídeos como elementos del servicio (no solo fondo): pendiente.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal; Preparado/En directo en 16:9 aunque el proyector sea 4:3 (la ventana real se adapta).
 ### Datos

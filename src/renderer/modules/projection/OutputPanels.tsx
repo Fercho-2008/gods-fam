@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ChevronLeft, ChevronRight, MonitorOff, Square, SquareDashed } from 'lucide-react'
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import type { Presentation } from '@shared/types'
 import { sectionKind } from '@shared/slides'
 import logo from '../../assets/logo-256.png'
@@ -10,9 +11,10 @@ import { itemToPresentation } from '../../state/loaders'
 import { backgroundPending, projection, useProjection } from '../../state/projection'
 
 /**
- * Paneles Preparado / En directo.
- * Preparado: lo elegido en el servicio o en la biblioteca; clic elige diapositiva, doble clic (o Intro) la envía a directo.
- * En directo: lo que se ve en la pantalla; clic en una diapositiva la proyecta.
+ * Paneles Preparado / En directo (distribución clásica):
+ * arriba la lista de diapositivas con su texto y una cabecera del color de su sección (caben todas, con desplazamiento);
+ * abajo la salida pequeña, con el título, «Diapositiva X de Y» y las flechas. La junta entre las dos partes se arrastra.
+ * Preparado: clic elige diapositiva, doble clic (o Intro) la envía a directo. En directo: clic la proyecta.
  */
 export function PreviewPanel(): JSX.Element {
   const { service, selectedItemId, settings, songsRevision, notify } = useApp()
@@ -20,6 +22,7 @@ export function PreviewPanel(): JSX.Element {
   const { preview, previewIndex, previewItemId, backgrounds } = state
   const item = service?.items.find((i) => i.id === selectedItemId)
   const itemKey = item ? `${item.id}|${item.refId}|${JSON.stringify(item.data)}` : ''
+  const layout = useDefaultLayout({ id: 'gf-prep-split', storage: localStorage })
 
   // Al elegir un elemento del servicio se carga en Preparado.
   useEffect(() => {
@@ -37,44 +40,52 @@ export function PreviewPanel(): JSX.Element {
   const pending = backgroundPending(state)
   const empty = !preview && !pending
   const noSlides = preview && preview.slides.length === 0
+  const total = preview?.slides.length ?? 0
   return (
     <section className="panel">
       <div className="panel-head prep">
         <h2>Preparado</h2>
         <span className="sub">{preview?.title ?? item?.title ?? ''}</span>
       </div>
-      <div className="monitor-wrap">
-        <div className={`monitor prep${(preview && !noSlides) || (!preview && pending) ? ' has-slide' : ''}`}>
-          <span className="badge">PREVIA</span>
-          {empty && <span>{item ? 'Este tipo de elemento todavía no se puede proyectar' : 'Selecciona un elemento del servicio o de la biblioteca'}</span>}
-          {noSlides && <span>«{preview.title}» no tiene letra. Edítala para crear sus diapositivas.</span>}
-          {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} />}
-          {!preview && pending && <SlideView presentation={null} index={0} mode="clear" backgrounds={backgrounds} />}
-        </div>
-      </div>
-      <div className="controls">
-        {pending ? (
-          <span className="pending-bg">Fondo nuevo en Preparado: pulsa «Enviar a directo» (o Intro) para ponerlo en la pantalla</span>
-        ) : (
-          <span className="muted">Doble clic en una diapositiva o «Enviar a directo» (arriba) para proyectarla</span>
-        )}
-        <span className="spacer" />
-        {preview && !noSlides && <span className="muted">Diapositiva {previewIndex + 1} de {preview.slides.length}</span>}
-      </div>
-      <div className="next-slot">
-        <span className="label">Diapositivas</span>
-        {preview && !noSlides ? (
-          <Thumbs
-            p={preview}
-            current={previewIndex}
-            kind="prep"
-            onPick={(i) => projection.selectPreview(i)}
-            onActivate={(i) => projection.goLive(i)}
-          />
-        ) : (
-          <div className="box">Aquí aparecerán las diapositivas del elemento elegido</div>
-        )}
-      </div>
+      <Group orientation="vertical" className="out-split" id="gf-prep-split" defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
+        <Panel id="list" defaultSize="64" minSize="20" className="out-list">
+          {preview && !noSlides ? (
+            <SlideList p={preview} current={previewIndex} kind="prep" onPick={(i) => projection.selectPreview(i)} onActivate={(i) => projection.goLive(i)} />
+          ) : (
+            <div className="box">
+              {noSlides
+                ? `«${preview.title}» no tiene letra. Edítala para crear sus diapositivas.`
+                : item && empty
+                  ? 'Este tipo de elemento todavía no se puede proyectar'
+                  : 'Selecciona un elemento del servicio o de la biblioteca: aquí aparecerán sus diapositivas'}
+            </div>
+          )}
+        </Panel>
+        <Separator />
+        <Panel id="output" defaultSize="36" minSize="18" className="out-area">
+          <div className="monitor-wrap">
+            <div className={`monitor prep${(preview && !noSlides) || (!preview && pending) ? ' has-slide' : ''}`}>
+              <span className="badge">PREVIA</span>
+              {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} />}
+              {!preview && pending && <SlideView presentation={null} index={0} mode="clear" backgrounds={backgrounds} />}
+            </div>
+          </div>
+          <div className="out-info">
+            <b className="out-title">{preview?.title ?? ''}</b>
+            {preview && !noSlides && <span>Diapositiva {previewIndex + 1} de {total}</span>}
+            {pending ? (
+              <span className="pending-bg">Fondo nuevo: pulsa «Enviar a directo» (o Intro) para ponerlo en la pantalla</span>
+            ) : (
+              <span className="muted">Doble clic en una diapositiva o «Enviar a directo» para proyectarla</span>
+            )}
+            <span className="spacer" />
+            <div className="out-nav">
+              <button className="icon" disabled={!preview || previewIndex === 0} onClick={() => projection.selectPreview(previewIndex - 1)} title="Diapositiva anterior en Preparado"><ChevronLeft size={16} /></button>
+              <button className="icon" disabled={!preview || previewIndex >= total - 1} onClick={() => projection.selectPreview(previewIndex + 1)} title="Diapositiva siguiente en Preparado"><ChevronRight size={16} /></button>
+            </div>
+          </div>
+        </Panel>
+      </Group>
     </section>
   )
 }
@@ -83,6 +94,7 @@ export function LivePanel(): JSX.Element {
   const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs } = useProjection()
   const on = status.open
   const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
+  const layout = useDefaultLayout({ id: 'gf-live-split', storage: localStorage })
   return (
     <section className="panel">
       <div className="panel-head live">
@@ -91,43 +103,50 @@ export function LivePanel(): JSX.Element {
         <span className="spacer" />
         <span className={on ? 'live-state on' : 'live-state'}>{on ? `Proyectando en ${where}` : 'Proyección apagada'}</span>
       </div>
-      <div className="monitor-wrap">
-        <div className={`monitor live${on ? ' on' : ''} has-slide`}>
-          <span className="badge">LIVE</span>
-          {live || mode !== 'show' || backgrounds.song ? (
-            <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} backgrounds={backgrounds} motion transition={transitionMs} />
+      <Group orientation="vertical" className="out-split" id="gf-live-split" defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
+        <Panel id="list" defaultSize="64" minSize="20" className="out-list">
+          {live ? (
+            <SlideList p={live} current={liveIndex} kind="live" onPick={(i) => projection.goTo(i)} onActivate={(i) => projection.goTo(i)} />
           ) : (
-            <div className="monitor-idle">
-              <img src={logo} alt="" draggable={false} />
-              <span>Nada en pantalla</span>
-            </div>
+            <div className="box">Aquí verás las diapositivas de lo que está en pantalla</div>
           )}
-        </div>
-      </div>
-      <div className="controls" aria-label="Controles de directo">
-        <button className="icon" disabled={!live || liveIndex === 0} onClick={projection.prev} title="Diapositiva anterior (←)"><ChevronLeft size={16} /></button>
-        <button className="icon" disabled={!live || liveIndex >= live.slides.length - 1} onClick={projection.next} title="Diapositiva siguiente (→ o Espacio)"><ChevronRight size={16} /></button>
-        <span className="sep" />
-        <button className={mode === 'black' ? 'active' : ''} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)"><Square size={14} fill="currentColor" /> Negro</button>
-        <button className={mode === 'white' ? 'active' : ''} onClick={() => projection.toggleMode('white')} title="Pantalla en blanco (W)"><SquareDashed size={14} /> Blanco</button>
-        <button className={mode === 'clear' ? 'active' : ''} onClick={() => projection.toggleMode('clear')} title="Quita el texto y deja el fondo (C)"><MonitorOff size={14} /> Limpiar</button>
-        <span className="spacer" />
-        {live && <span className="muted">Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
-      </div>
-      <div className="next-slot">
-        <span className="label">Diapositivas</span>
-        {live ? (
-          <Thumbs p={live} current={liveIndex} kind="live" onPick={(i) => projection.goTo(i)} onActivate={(i) => projection.goTo(i)} />
-        ) : (
-          <div className="box">Aquí verás las diapositivas de lo que está en pantalla</div>
-        )}
-      </div>
+        </Panel>
+        <Separator />
+        <Panel id="output" defaultSize="36" minSize="18" className="out-area">
+          <div className="monitor-wrap">
+            <div className={`monitor live${on ? ' on' : ''} has-slide`}>
+              <span className="badge">LIVE</span>
+              {live || mode !== 'show' || backgrounds.song ? (
+                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} backgrounds={backgrounds} motion transition={transitionMs} />
+              ) : (
+                <div className="monitor-idle">
+                  <img src={logo} alt="" draggable={false} />
+                  <span>Nada en pantalla</span>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="out-info" aria-label="Controles de directo">
+            {live && <span>Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
+            <div className="out-modes">
+              <button className={mode === 'black' ? 'active' : ''} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)"><Square size={13} fill="currentColor" /> Negro</button>
+              <button className={mode === 'white' ? 'active' : ''} onClick={() => projection.toggleMode('white')} title="Pantalla en blanco (W)"><SquareDashed size={13} /> Blanco</button>
+              <button className={mode === 'clear' ? 'active' : ''} onClick={() => projection.toggleMode('clear')} title="Quita el texto y deja el fondo (C)"><MonitorOff size={13} /> Limpiar</button>
+            </div>
+            <span className="spacer" />
+            <div className="out-nav">
+              <button className="icon" disabled={!live || liveIndex === 0} onClick={projection.prev} title="Diapositiva anterior (←)"><ChevronLeft size={16} /></button>
+              <button className="icon" disabled={!live || liveIndex >= live.slides.length - 1} onClick={projection.next} title="Diapositiva siguiente (→ o Espacio)"><ChevronRight size={16} /></button>
+            </div>
+          </div>
+        </Panel>
+      </Group>
     </section>
   )
 }
 
-function Thumbs({ p, current, kind, onPick, onActivate }: {
-  // las miniaturas muestran el fondo con un fotograma fijo (sin reproducir vídeo)
+/** Lista de diapositivas: número con un icono del fondo, cabecera del color de la sección y el texto completo. */
+function SlideList({ p, current, kind, onPick, onActivate }: {
   p: Presentation
   current: number
   kind: 'prep' | 'live'
@@ -140,24 +159,32 @@ function Thumbs({ p, current, kind, onPick, onActivate }: {
     document.querySelector(`.thumbs.${kind} .thumb.cur`)?.scrollIntoView({ block: 'nearest' })
   }, [current, kind, p])
   return (
-    <div className={`thumbs ${kind}`} role="listbox" aria-label="Diapositivas">
-      {p.slides.map((s, i) => (
-        <button
-          key={s.id + i}
-          role="option"
-          aria-selected={i === current}
-          className={`thumb${i === current ? ' cur' : ''}`}
-          onClick={() => onPick(i)}
-          onDoubleClick={() => onActivate(i)}
-          title={kind === 'prep' ? 'Clic: elegir · Doble clic: enviar a directo' : 'Clic: proyectar esta diapositiva'}
-        >
-          <SlideView presentation={p} index={i} backgrounds={bgs} thumb />
-          <span className={'cap' + (sectionKind(s.label) ? ' sec-' + sectionKind(s.label) : '')}>
-            <b>{i + 1}</b>
-            {s.label && <span>{s.label}</span>}
-          </span>
-        </button>
-      ))}
+    <div className={`thumbs slist ${kind}`} role="listbox" aria-label="Diapositivas">
+      {p.slides.map((s, i) => {
+        const sec = p.style === 'bible' ? null : sectionKind(s.label)
+        const head = s.label ?? (p.style === 'bible' ? s.footer : undefined) ?? `Diapositiva ${i + 1}`
+        return (
+          <button
+            key={s.id + i}
+            role="option"
+            aria-selected={i === current}
+            className={`thumb srow${i === current ? ' cur' : ''}`}
+            onClick={() => onPick(i)}
+            onDoubleClick={() => onActivate(i)}
+            title={kind === 'prep' ? 'Clic: elegir · Doble clic: enviar a directo' : 'Clic: proyectar esta diapositiva'}
+          >
+            <span className="sr-num">
+              <b>{i + 1}</b>
+              {/* icono con el fondo de la diapositiva (fotograma fijo) */}
+              <span className="sr-ico"><SlideView presentation={p} index={i} mode="clear" backgrounds={bgs} /></span>
+            </span>
+            <span className="sr-body">
+              <span className={'cap sr-head' + (sec ? ' sec-' + sec : ' sec-none')}>{head}</span>
+              <span className="sr-text">{s.text}</span>
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }
