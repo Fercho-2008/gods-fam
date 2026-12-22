@@ -152,6 +152,22 @@ export interface Settings {
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
   remote: { enabled: boolean; port: number; pin: string; layout: import('./remote').RemoteLayout }
+  /** Asistente de voz (SION / SHALOM / EDÉN). */
+  sion: {
+    enabled: boolean
+    wake: boolean
+    button: boolean
+    assistant: import('./sion/assistants').AssistantId
+    micId: string
+    micLabel: string
+    outId: string
+    outLabel: string
+    volume: number
+    rate: number
+    sensitivity: number
+    size: number
+    position: 'bc' | 'br' | 'bl' | 'c' | 'tr'
+  }
 }
 
 /** Respuesta uniforme de IPC: el renderer nunca recibe excepciones crudas. */

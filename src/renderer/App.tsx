@@ -26,6 +26,7 @@ import { TemplatesDialog } from './modules/templates/TemplatesDialog'
 import { TextSlideDialog } from './modules/templates/TextSlideDialog'
 import { TrashDialog } from './modules/services/TrashDialog'
 import { UniversalSearch } from './modules/search/UniversalSearch'
+import { SionDialog, SionHost } from './sion/SionUi'
 
 function Shell(): JSX.Element {
   const { ready, dialog } = useApp()
@@ -106,6 +107,8 @@ function Shell(): JSX.Element {
       {dialog === 'templates' && <TemplatesDialog />}
       {dialog === 'trash' && <TrashDialog />}
       {dialog === 'search' && <UniversalSearch />}
+      {dialog === 'sion' && <SionDialog />}
+      <SionHost />
       <TextSlideDialog />
       <SideAlerts />
       <SongsAssistant />

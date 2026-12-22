@@ -5,6 +5,7 @@ import { BackgroundPicker } from '../modules/media/BackgroundPicker'
 import { AlertButton, ClockButton } from '../modules/alerts/ToolbarOverlays'
 import type { Commands } from './commands'
 import { SundayIcon } from '../components/SundayIcon'
+import { SionToolbarButtons } from '../sion/SionUi'
 import { useApp } from '../state/AppState'
 
 /**
@@ -51,6 +52,7 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <SundayIcon />
         Sunday
       </button>
+      <SionToolbarButtons />
       <button className={'tb-btn tb-rehearse' + (ps.rehearsal ? ' active' : '')} onClick={() => projection.setRehearsal(!ps.rehearsal)} title={ps.rehearsal ? 'Terminar el ensayo: la pantalla vuelve a responder' : 'Ensayo: recorre el servicio sin que el público lo vea (la pantalla no cambia)'}>
         <Theater {...ic} />
         {ps.rehearsal ? 'Terminar' : 'Ensayo'}

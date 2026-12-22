@@ -1,0 +1,262 @@
+/**
+ * Interfaz del asistente: botones propios de la barra (ajustes con el logo + «Hablar»), panel de ajustes propio
+ * (no está en Configuración, decisión del usuario) y el anfitrión que aplica los ajustes y dibuja la esfera.
+ */
+import { useEffect, useRef, useState } from 'react'
+import { Mic, MicOff, RotateCcw, Volume2 } from 'lucide-react'
+import logoMark from '../assets/logo-mark-64.png'
+import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
+import { api, errMsg } from '../api'
+import { Dialog } from '../components/Dialog'
+import { useApp } from '../state/AppState'
+import { sion } from './controller'
+import { speak, SpeakerMissing } from './speaker'
+import { SionOrb } from './SionOrb'
+import { useSion } from './store'
+import './sion.css'
+
+const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
+const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, position: 'bc' }
+
+/** Aplica los ajustes al controlador, dibuja la esfera y atiende Esc para cancelar. Montado una vez en App. */
+export function SionHost(): JSX.Element | null {
+  const { settings, updateSettings } = useApp()
+  const cfg = settings?.sion
+  useEffect(() => {
+    sion.apply(settings, () => void updateSettings({ sion: { enabled: false } }))
+  }, [settings, updateSettings])
+  const v = useSion()
+  useEffect(() => {
+    if (v.status !== 'listening' && v.status !== 'waking' && v.status !== 'speaking') return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') sion.cancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [v.status])
+  if (!cfg?.enabled) return null
+  return <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} />
+}
+
+/** Botones de la barra: el del logo (ajustes, siempre) y el de activación (si está encendido y con botón). */
+export function SionToolbarButtons(): JSX.Element {
+  const { settings, setDialog } = useApp()
+  const cfg = settings?.sion
+  const v = useSion()
+  const a = ASSISTANTS[cfg?.assistant ?? 'sion']
+  const on = !!cfg?.enabled
+  const listening = v.status === 'listening' || v.status === 'waking'
+  const problem = on && (v.micProblem || v.outProblem || v.status === 'error')
+  const style = { '--sion-a': rgb(a.colors[0]), '--sion-b': rgb(a.colors[1]) } as React.CSSProperties
+  return (
+    <div className="tb-sion-group" style={style}>
+      <button className={'tb-btn tb-sion-set' + (on ? ' on' : '') + (problem ? ' warn' : '')} onClick={() => setDialog('sion')} title={`Asistente de voz ${a.name}: ajustes${problem ? ' · ' + (v.micProblem || v.outProblem || v.text) : ''}`}>
+        <span className="sion-logo" aria-hidden="true">
+          <img src={logoMark} alt="" />
+          <svg viewBox="0 0 40 40" className="sion-waves">
+            <path d="M31 13a10 10 0 0 1 0 14" />
+            <path d="M35 9a16 16 0 0 1 0 22" />
+          </svg>
+          {on && <i className={'sion-dot' + (problem ? ' warn' : '')} />}
+        </span>
+        {a.name}
+      </button>
+      {on && cfg?.button && (
+        <button className={'tb-btn tb-sion-talk' + (listening ? ' live' : '')} onClick={() => (listening ? sion.cancel() : sion.listenNow())} title={listening ? 'Dejar de escuchar (Esc)' : `Hablar con ${a.name} sin decir «Oye ${a.name}»`} disabled={v.status === 'off'}>
+          {listening ? <Mic size={24} strokeWidth={2} /> : <Mic size={24} strokeWidth={1.9} />}
+          {listening ? 'Escuchando' : 'Hablar'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Barra de nivel del micrófono para la prueba. */
+function MicTest({ deviceId }: { deviceId: string }): JSX.Element {
+  const [level, setLevel] = useState(0)
+  const [err, setErr] = useState('')
+  const [running, setRunning] = useState(false)
+  const stop = useRef<() => void>(() => undefined)
+  useEffect(() => () => stop.current(), [])
+  const start = async (): Promise<void> => {
+    stop.current()
+    setErr('')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: deviceId } } })
+      const ctx = new AudioContext()
+      const an = ctx.createAnalyser()
+      an.fftSize = 512
+      ctx.createMediaStreamSource(stream).connect(an) // solo se mide: no va a ningún altavoz
+      const buf = new Float32Array(an.fftSize)
+      let raf = 0
+      const tick = (): void => {
+        an.getFloatTimeDomainData(buf)
+        let s = 0
+        for (const x of buf) s += x * x
+        setLevel(Math.min(1, Math.sqrt(s / buf.length) * 6))
+        raf = requestAnimationFrame(tick)
+      }
+      tick()
+      setRunning(true)
+      const t = setTimeout(() => stop.current(), 15000)
+      stop.current = () => {
+        clearTimeout(t)
+        cancelAnimationFrame(raf)
+        stream.getTracks().forEach((tr) => tr.stop())
+        void ctx.close()
+        setRunning(false)
+        setLevel(0)
+      }
+    } catch {
+      setErr('No se pudo abrir ese micrófono')
+    }
+  }
+  return (
+    <div className="sion-mictest">
+      <button onClick={() => (running ? stop.current() : void start())} disabled={!deviceId}>
+        {running ? <MicOff size={15} /> : <Mic size={15} />} {running ? 'Parar prueba' : 'Probar micrófono'}
+      </button>
+      <div className="sion-meter" aria-label="Nivel del micrófono">
+        <i style={{ width: `${Math.round(level * 100)}%` }} />
+      </div>
+      {running && <small>{level > 0.08 ? 'Recibe su voz' : 'Hable para ver el nivel'}</small>}
+      {err && <small className="err">{err}</small>}
+    </div>
+  )
+}
+
+/** Panel propio del asistente (icono del logo de la barra). */
+export function SionDialog(): JSX.Element {
+  const { settings, updateSettings, setDialog } = useApp()
+  const cfg = settings?.sion
+  const v = useSion()
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([])
+  const [outs, setOuts] = useState<MediaDeviceInfo[]>([])
+  const [voices, setVoices] = useState<string[] | null>(null)
+  const [msg, setMsg] = useState('')
+
+  const loadDevices = async (): Promise<void> => {
+    try {
+      // los nombres de los dispositivos solo se ven tras permitir el micrófono una vez
+      const probe = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null)
+      probe?.getTracks().forEach((t) => t.stop())
+      const all = await navigator.mediaDevices.enumerateDevices()
+      setMics(all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'))
+      setOuts(all.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications'))
+    } catch {
+      setMsg('No se pudieron leer los dispositivos de audio')
+    }
+  }
+  useEffect(() => {
+    void loadDevices()
+    void api('sion:voices').then(setVoices).catch(() => setVoices([]))
+    const f = (): void => void loadDevices()
+    navigator.mediaDevices.addEventListener('devicechange', f)
+    return () => navigator.mediaDevices.removeEventListener('devicechange', f)
+  }, [])
+
+  if (!cfg) return <Dialog title="Asistente de voz" onClose={() => setDialog(null)}>Cargando…</Dialog>
+  const set = (patch: Partial<typeof cfg>): void => void updateSettings({ sion: patch })
+  const a = ASSISTANTS[cfg.assistant]
+  const missingVoice = voices && !voices.some((x) => x.toLowerCase().includes(a.voice.toLowerCase()))
+  const testVoice = async (): Promise<void> => {
+    setMsg('')
+    try {
+      await speak(`Hola, soy ${a.name}. Le escucho.`, { voice: a.voice, rate: cfg.rate, volume: cfg.volume, outId: cfg.outId, outLabel: cfg.outLabel })
+    } catch (e) {
+      setMsg(e instanceof SpeakerMissing ? 'Elija unos cascos conectados: la voz nunca sale por otra salida.' : errMsg(e))
+    }
+  }
+  const STATUS: Record<string, string> = { off: 'Desactivado', idle: `En espera · diga «Oye ${a.name}»`, waking: 'Activándose', listening: 'Escuchando', processing: 'Procesando', executing: 'Ejecutando', speaking: 'Respondiendo', error: 'Error' }
+  const style = { '--sion-a': rgb(a.colors[0]), '--sion-b': rgb(a.colors[1]) } as React.CSSProperties
+
+  return (
+    <Dialog title="Asistente de voz" onClose={() => setDialog(null)} className="sion-dialog" footer={<button onClick={() => setDialog(null)}>Cerrar</button>}>
+      <div className="sion-panel" style={style}>
+        <div className="sion-head">
+          <img src={logoMark} alt="" />
+          <div>
+            <b>{a.name}</b>
+            <span className={'sion-state s-' + v.status}>{STATUS[v.status]}</span>
+            {v.heard && <small>Última orden oída: «{v.heard}»</small>}
+          </div>
+          <label className="sion-switch">
+            <input type="checkbox" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
+            <span>{cfg.enabled ? 'Activado' : 'Desactivado'}</span>
+          </label>
+        </div>
+        {(v.micProblem || v.outProblem) && cfg.enabled && <p className="sion-warn">{v.micProblem || v.outProblem}</p>}
+
+        <fieldset>
+          <legend>Asistente</legend>
+          <div className="sion-assistants">
+            {(Object.keys(ASSISTANTS) as AssistantId[]).map((id) => {
+              const x = ASSISTANTS[id]
+              return (
+                <button key={id} className={'sion-pick' + (cfg.assistant === id ? ' on' : '')} style={{ '--c': rgb(x.colors[0]), '--c2': rgb(x.colors[1]) } as React.CSSProperties} onClick={() => set({ assistant: id })}>
+                  <i />
+                  <b>{x.name}</b>
+                  <small>«Oye {x.name}»</small>
+                </button>
+              )
+            })}
+          </div>
+          {missingVoice && <p className="sion-note">La voz de {a.name} no está instalada en este ordenador: responderá con la voz de SHALOM. Se instala gratis en Configuración de Windows → Hora e idioma → Voz.</p>}
+        </fieldset>
+
+        <fieldset>
+          <legend>Cómo se activa</legend>
+          <label className="chk"><input type="checkbox" checked={cfg.wake} onChange={(e) => set({ wake: e.target.checked })} /> Al decir «Oye {a.name}»</label>
+          <label className="chk"><input type="checkbox" checked={cfg.button} onChange={(e) => set({ button: e.target.checked })} /> Con el botón «Hablar» de la barra</label>
+          <label className="row">
+            Exigencia al reconocer «Oye {a.name}»
+            <input type="range" min={1} max={5} step={1} value={cfg.sensitivity} onChange={(e) => set({ sensitivity: Number(e.target.value) })} />
+            <span>{['Muy tolerante', 'Tolerante', 'Normal', 'Exigente', 'Muy exigente'][cfg.sensitivity - 1]}</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Micrófono del asistente</legend>
+          <select value={mics.some((m) => m.deviceId === cfg.micId) ? cfg.micId : ''} onChange={(e) => { const d = mics.find((m) => m.deviceId === e.target.value); set({ micId: d?.deviceId ?? '', micLabel: d?.label ?? '' }) }}>
+            <option value="">{cfg.micLabel ? `${cfg.micLabel} (no conectado)` : 'Elija el micrófono de los cascos…'}</option>
+            {mics.map((m) => <option key={m.deviceId} value={m.deviceId}>{m.label || 'Micrófono sin nombre'}</option>)}
+          </select>
+          <p className="sion-note">Use un micrófono solo para el asistente (el de los cascos), nunca el de la mesa de sonido. Lo que se dice no se graba ni sale del ordenador.</p>
+          <MicTest deviceId={mics.some((m) => m.deviceId === cfg.micId) ? cfg.micId : ''} />
+        </fieldset>
+
+        <fieldset>
+          <legend>Voz y cascos</legend>
+          <select value={outs.some((o) => o.deviceId === cfg.outId) ? cfg.outId : ''} onChange={(e) => { const d = outs.find((o) => o.deviceId === e.target.value); set({ outId: d?.deviceId ?? '', outLabel: d?.label ?? '' }) }}>
+            <option value="">{cfg.outLabel ? `${cfg.outLabel} (no conectado)` : 'Elija los cascos donde se oye la respuesta…'}</option>
+            {outs.map((o) => <option key={o.deviceId} value={o.deviceId}>{o.label || 'Salida sin nombre'}</option>)}
+          </select>
+          <p className="sion-note">La respuesta suena solo aquí. Si se desconectan los cascos, el asistente no hablará por otra salida.</p>
+          <label className="row">Volumen<input type="range" min={0} max={1} step={0.05} value={cfg.volume} onChange={(e) => set({ volume: Number(e.target.value) })} /><span>{Math.round(cfg.volume * 100)} %</span></label>
+          <label className="row">Velocidad<input type="range" min={0.6} max={1.6} step={0.05} value={cfg.rate} onChange={(e) => set({ rate: Number(e.target.value) })} /><span>{cfg.rate.toFixed(2)}×</span></label>
+          <button onClick={() => void testVoice()}><Volume2 size={15} /> Probar la voz</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Esfera</legend>
+          <label className="row">Tamaño<input type="range" min={160} max={400} step={10} value={cfg.size} onChange={(e) => set({ size: Number(e.target.value) })} /><span>{cfg.size} px</span></label>
+          <label className="row">
+            Posición
+            <select value={cfg.position} onChange={(e) => set({ position: e.target.value as typeof cfg.position })}>
+              <option value="bc">Abajo en el centro</option>
+              <option value="bl">Abajo a la izquierda</option>
+              <option value="br">Abajo a la derecha</option>
+              <option value="c">En el centro</option>
+              <option value="tr">Arriba a la derecha</option>
+            </select>
+          </label>
+        </fieldset>
+
+        {msg && <p className="sion-warn">{msg}</p>}
+        <button className="sion-reset" onClick={() => set({ ...DEFAULTS, enabled: cfg.enabled, micId: cfg.micId, micLabel: cfg.micLabel, outId: cfg.outId, outLabel: cfg.outLabel } as Partial<typeof cfg>)}>
+          <RotateCcw size={14} /> Restaurar valores predeterminados
+        </button>
+      </div>
+    </Dialog>
+  )
+}
