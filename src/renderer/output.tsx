@@ -50,6 +50,8 @@ function Output(): JSX.Element {
         audio
         video={s.video}
         timer={s.timer}
+        alert={s.alert}
+        clock={s.clock}
         transition={s.transitionMs ?? 500}
         fill
       />

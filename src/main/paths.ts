@@ -16,9 +16,10 @@ export function setupPaths(): Paths {
     backups: join(root, 'backups'),
     logs: join(root, 'logs'),
     media: join(root, 'media'),
-    bibles: join(root, 'bibles')
+    bibles: join(root, 'bibles'),
+    presentations: join(root, 'presentations')
   }
-  for (const d of [p.root, join(root, 'data'), p.backups, p.logs, p.media, p.bibles]) mkdirSync(d, { recursive: true })
+  for (const d of [p.root, join(root, 'data'), p.backups, p.logs, p.media, p.bibles, p.presentations]) mkdirSync(d, { recursive: true })
   return p
 }
 
@@ -29,4 +30,6 @@ export interface Paths {
   logs: string
   media: string
   bibles: string
+  /** Imágenes de las presentaciones importadas (una carpeta por presentación). */
+  presentations: string
 }

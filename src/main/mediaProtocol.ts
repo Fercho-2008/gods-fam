@@ -1,5 +1,5 @@
 import { createReadStream, existsSync, statSync } from 'node:fs'
-import { extname } from 'node:path'
+import { extname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { protocol } from 'electron'
 import type { Database } from '@database/index'
@@ -40,9 +40,30 @@ export function parseRange(header: string | null, size: number): { start: number
   return start <= end && start < size ? { start, end } : null
 }
 
-export function handleMediaProtocol(getData: () => Database | null, log: Logger): void {
+/** Archivo de la diapositiva n (1, 2…) de una presentación importada. */
+export const presentationSlideFile = (dir: string, id: string, n: number): string => join(dir, id, String(n).padStart(3, '0') + '.png')
+
+export function handleMediaProtocol(getData: () => Database | null, log: Logger, presDir: string): void {
   protocol.handle(MEDIA_SCHEME, (req) => {
-    const id = new URL(req.url).hostname
+    const url = new URL(req.url)
+    const id = url.hostname
+    // Diapositiva de una presentación: gfmedia://<id>/p/<n>. Solo de presentaciones registradas y con número válido.
+    const pm = /^\/p\/(\d{1,4})$/.exec(url.pathname)
+    if (pm) {
+      const pres = (() => {
+        try {
+          return getData()?.presentations.get(id)
+        } catch {
+          return undefined
+        }
+      })()
+      const n = Number(pm[1])
+      if (!pres || n < 1 || n > pres.slides) return new Response('No encontrado', { status: 404 })
+      const file = presentationSlideFile(presDir, pres.id, n)
+      if (!existsSync(file)) return new Response('Archivo no encontrado', { status: 404 })
+      const body = Readable.toWeb(createReadStream(file)) as ReadableStream
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=31536000, immutable' } })
+    }
     const m = getData()?.media.get(id)
     if (!m) return new Response('No encontrado', { status: 404 })
     if (!existsSync(m.path)) {

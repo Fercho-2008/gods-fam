@@ -246,7 +246,6 @@ function Displays(): JSX.Element {
     <>
       <span className="muted">
         Pantallas detectadas por Windows. Conecta el proyector o la TV como <b>pantalla extendida</b> (tecla Windows + P → Extender).
-        La salida real a estas pantallas llegará con la proyección.
       </span>
       {displays.map((d, i) => (
         <div key={d.id} className={'disp' + (d.isPrimary ? ' primary' : '')}>

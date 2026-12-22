@@ -1,0 +1,33 @@
+/* Alertas y reloj encima de lo proyectado (lienzo de 1920 px) */
+.ov { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+
+.ov-alert {
+  position: absolute; left: 0; right: 0; display: flex; align-items: center; overflow: hidden;
+  font-weight: 700; line-height: 1; white-space: nowrap;
+  box-shadow: 0 0 24px rgba(0, 0, 0, .45);
+  animation: ov-in .35s ease-out both;
+}
+.ov-alert.top { top: 0; }
+.ov-alert.bottom { bottom: 0; }
+.ov-alert.fixed { justify-content: center; padding: 0 60px; }
+.ov-fixed { overflow: hidden; text-overflow: ellipsis; }
+.ov-run {
+  position: absolute; left: 0; will-change: transform;
+  animation-name: ov-scroll; animation-timing-function: linear; animation-fill-mode: both;
+}
+@keyframes ov-scroll { from { transform: translateX(1920px); } to { transform: translateX(-100%); } }
+@keyframes ov-in { from { opacity: 0; } to { opacity: 1; } }
+
+.ov-clock {
+  position: absolute; display: flex; align-items: baseline; gap: .35em;
+  padding: .14em .42em; border-radius: .22em;
+  background: rgba(0, 0, 0, .62); color: #fff; font-weight: 700; line-height: 1.05;
+  font-variant-numeric: tabular-nums; letter-spacing: .01em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .5);
+}
+.ov-clock { transition: top .3s, bottom .3s; }
+.ov-clock.tl { top: calc(36px + var(--at, 0px)); left: 44px; }
+.ov-clock.tr { top: calc(36px + var(--at, 0px)); right: 44px; }
+.ov-clock.bl { bottom: calc(36px + var(--ab, 0px)); left: 44px; }
+.ov-clock.br { bottom: calc(36px + var(--ab, 0px)); right: 44px; }
+.ov-clock-l { font-size: .42em; font-weight: 400; opacity: .85; }

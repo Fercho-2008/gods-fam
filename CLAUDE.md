@@ -64,22 +64,32 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 
 ## Estado (actualizar siempre)
 **Versión 0.2.0 (primera con GOD'S FAM UPDATE; aún sin Release publicada) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 139 pruebas unitarias · ✅ 28 pasos e2e sobre Electron real (22-12-2026, esquema v10).
-- ✅ GOD'S FAM CHECK (22-12-2026): reglas puras en src/shared/check.ts (lyricsIssues, spellingIssues+uildVocab,
-  AlertTracker), proceso principal src/main/check/runCheck.ts (solo lee) + ocab.ts (vocabulario de las Biblias en un
+- ✅ 147 pruebas unitarias · ✅ 31 pasos e2e sobre Electron real (22-12-2026, esquema v12).
+- ✅ **Alertas, Reloj y Presentaciones** (22-12-2026, el usuario eligió: PowerPoint+PDF, reloj de esquina, alertas que pasan o fijas):
+  capa encima de lo proyectado `components/OverlayLayer.tsx` (+overlay.css) dentro del lienzo de SlideView (props `alert`, `clock`;
+  solo transform/opacidad). Reglas puras `src/shared/overlay.ts` (clockText, alertDurationMs: la duración se calcula sin medir,
+  igual en ventana principal y proyección). Estado en projection.ts (`showAlert` con fin automático, `clearAlert`, `setClock`) →
+  OutputState.alert/clock. Pestaña `modules/alerts/AlertsLibrary.tsx`, botones de la barra `modules/alerts/ToolbarOverlays.tsx`
+  (clase `.ovpick`, NO `.bgpick`: las e2e usan `.bgpick` para el botón Fondo). Ajuste `clock`. Migración v12 `alerts` (ConfigItemsRepo)
+  y `presentations`. Importación en `src/main/presentations.ts`: PowerShell con -EncodedCommand y rutas por variables de entorno;
+  PowerPoint por COM (Slide.Export 1920 px, salta ocultas), PDF con Windows.Data.Pdf (WinRT; exige rutas con «\»). Imágenes en
+  `%APPDATA%\GodsFam\presentations\<id>\001.png`, servidas por `gfmedia://<id>/p/<n>` (mediaProtocol comprueba id y número).
+  Slide.pres, `presentationSlides`, servicio kind `presentation`. OJO PowerShell: en here-strings "@ … @" se comen los `${…}`.
+- ✅ GOD'S FAM CHECK (22-12-2026): reglas puras en src/shared/check.ts (lyricsIssues, spellingIssues+buildVocab,
+  AlertTracker), proceso principal src/main/check/runCheck.ts (solo lee) + vocab.ts (vocabulario de las Biblias en un
   worker con su propia conexión de solo lectura), interfaz state/check.ts (prueba real de vídeos y cámaras), modules/check/CheckDialog.tsx,
   components/SideAlerts.tsx, indicador en la barra de estado. Vigilancia src/main/monitor.ts: CPU por os.cpus, GPU por
-  	ypeperf (contadores GPU Engine, valen en Windows en español), temperatura GPU por nvidia-smi (0 °C = no disponible: la 940M
-  da 0), placa por WMI MSAcpi_ThermalZoneTemperature. Ajustes check.* y ssistant.songsOnStartup. Canales check:run,
+  typeperf (contadores GPU Engine, valen en Windows en español), temperatura GPU por nvidia-smi (0 °C = no disponible: la 940M
+  da 0), placa por WMI MSAcpi_ThermalZoneTemperature. Ajustes check.* y assistant.songsOnStartup. Canales check:run,
   monitor:get, perf:report (la proyección informa de fotogramas perdidos), evento monitor:update.
 - ✅ **GOD'S FAM INSIGHT** (22-12-2026, spec del usuario): búsqueda temática bíblica local, sin IA ni red. Botón «INSIGHT»
   (.bible-insight, destello dorado) en la barra de la Biblia → panel lateral modules/bible/InsightPanel.tsx + insight.css
   dentro de .bible-area. Base revisada src/shared/insight/topics.ts (paquete «base» rev. 1: 38 temas, 301 pasajes, 156 relaciones,
-  relaciones eq/rel/sub; cada pasaje [cita, nivel 1-3, tipo e/r/o/p/a, explicación]; NUNCA texto bíblico), ooks.ts
+  relaciones eq/rel/sub; cada pasaje [cita, nivel 1-3, tipo e/r/o/p/a, explicación]; NUNCA texto bíblico), books.ts
   (66 libros, parseInsightRef), engine.ts (raíces sin acentos, alias fuertes / claves débiles, el tema más concreto manda,
   temas relacionados solo con sus pasajes nivel 1 y menos peso; la etiqueta nunca supera el nivel revisado ni «Relacionado»
-  si es indirecto). Texto por ibles:passage; añadir = mismo elemento ible del servicio, sin duplicados.
-  Pruebas: 	ests/unit/insight.test.ts (10 búsquedas del usuario + coherencia; con GF_GFB_DIR comprueba todas las citas
+  si es indirecto). Texto por bibles:passage; añadir = mismo elemento bible del servicio, sin duplicados.
+  Pruebas: tests/unit/insight.test.ts (10 búsquedas del usuario + coherencia; con GF_GFB_DIR comprueba todas las citas
   en las 8 Biblias reales: todas existen y la numeración coincide; DHH solo omite versículos de variantes textuales).
   Ampliar = añadir otro paquete a INSIGHT_PACKS.
 - ✅ **GOD'S FAM UPDATE** (22-12-2026, spec del usuario): actualizador PROPIO con firma Ed25519 (no electron-updater: sin
@@ -109,7 +119,7 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   RemoteSettings.tsx (QR con qrcode-generator 2.0.4, MIT, sin dependencias, revisado). Pruebas: tests/unit/remote.test.ts + e2e. Diseño: UN solo motor (la ventana principal);
   el remoto solo envía órdenes de la lista cerrada SundayActionSchema (src/shared/sunday.ts) y recibe la foto SundayState.
   Hecho: ajuste ui.mode produccion/sunday (selector .mode-switch en la barra de título), state/sunday.ts
-  (uildSundayState, unSundayAction), modules/sunday/SundayView.tsx (presentación pura, sin Electron: la reutilizará la web),
+  (buildSundayState, unSundayAction), modules/sunday/SundayView.tsx (presentación pura, sin Electron: la reutilizará la web),
   SundayDesk.tsx (monitores reales), sunday.css (colores propios, responsive ≤900 px), state/useServicePreview.ts
   (cargar en Preparado sacado del panel para que funcione en ambos modos), liveItemId en projection.ts.
   Plan técnico acordado: servidor 
@@ -127,12 +137,12 @@ ode:http en el proceso principal, apagado por defecto, eventos SSE + POST, PIN d
 - ✅ Diseños del programa (22-12-2026, petición del usuario: probar algo más moderno sin perder el clásico): ajuste
   ui.look clasico/moderno/mac → <html data-look> (AppState) + src/renderer/styles/looks.css. El clásico es global.css sin tocar.
   OJO: las reglas generales de button/input en looks.css van con :where() (especificidad baja) para no pisar botones con clase.
-- ✅ Asistente de canciones modules/services/SongsAssistant.tsx: una vez por sesión (sessionStorage = pp:info.startedAt,
+- ✅ Asistente de canciones modules/services/SongsAssistant.tsx: una vez por sesión (sessionStorage = app:info.startedAt,
   porque Electron conserva sessionStorage entre arranques), no aparece si hay algo en directo.
-- ✅ Temporizadores (22-12-2026): migración v10 	imers, ConfigItemsRepo (base de feeds y timers), src/shared/timer.ts (	imerValue),
+- ✅ Temporizadores (22-12-2026): migración v10 timers, ConfigItemsRepo (base de feeds y timers), src/shared/timer.ts (timerValue),
   components/TimerView.tsx (SVG 1920×1080, un único tick por segundo, solo transiciones CSS), modules/timers/*, Slide.timer,
-  OutputState.timer (TimerRun; controles 	imerPlayPause/Restart/Add en projection.ts), fondo projection.timerBackgroundId
-  o TimerConfig.bg (color liso). Icono de la barra de título = ssets/app-icon-64.png.
+  OutputState.timer (TimerRun; controles timerPlayPause/Restart/Add en projection.ts), fondo projection.timerBackgroundId
+  o TimerConfig.bg (color liso). Icono de la barra de título = assets/app-icon-64.png.
 - ▶ Sesión del 22-12-2026 cerrada a petición del usuario («luego seguimos por donde lo dejamos»). Último hecho: pantalla de inicio,
   ventana mínima 640×400, transición a cámara sin negro. Pendiente que el usuario lo pruebe con OBS / capturadora reales.
   Siguiente: lo que pida el usuario; si no, revisar lista de mayúsculas automáticas, copias R3–R5, Temporizadores (cuando él lo diga).

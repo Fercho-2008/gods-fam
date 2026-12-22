@@ -1,4 +1,5 @@
 /** Tipos de dominio compartidos por proceso principal, preload y renderer. */
+import type { AlertRun, ClockConfig } from './overlay'
 
 export interface AppInfo {
   name: string
@@ -142,6 +143,7 @@ export interface Settings {
   projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; logoId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
+  clock: ClockConfig
   ui: { thumbSize: number; look: UiLook; lookV: number; mode: 'produccion' | 'sunday' }
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
@@ -236,6 +238,8 @@ export interface Slide {
   feed?: FeedSource
   /** Temporizador a pantalla completa. */
   timer?: TimerConfig
+  /** Diapositiva de una presentación importada (imagen gfmedia://<id>/p/<n>). */
+  pres?: { id: string; n: number }
 }
 
 export interface Presentation {
@@ -418,6 +422,22 @@ export interface OutputState {
   video?: VideoControl
   /** Marcha del temporizador en directo. */
   timer?: TimerRun
+  /** Alerta que se ve encima de todo (null = ninguna). */
+  alert?: AlertRun | null
+  /** Reloj de esquina encima de todo (null = apagado). */
+  clock?: ClockConfig | null
+}
+
+/** Presentación importada (PowerPoint o PDF convertidos en imágenes). */
+export interface PresentationFile {
+  id: string
+  name: string
+  source: 'powerpoint' | 'pdf'
+  fileName: string
+  slides: number
+  /** Ancho / alto de las diapositivas. */
+  ratio: number
+  createdAt: string
 }
 
 export interface VideoControl {

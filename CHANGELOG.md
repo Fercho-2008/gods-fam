@@ -5,7 +5,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
-- **GOD'S FAM UPDATE**: Ajustes → Actualizaciones. GOD'S FAM busca versiones nuevas (al abrir y cada 12 horas, nunca
+- **Alertas** (pestaña y botón de la barra): avisos encima de lo proyectado sin quitarlo. Pasan por la pantalla (N veces)
+  o franja fija (N segundos), arriba o abajo, tres tamaños y colores. Se guardan con nombre y se lanzan con un clic desde la barra;
+  «Quitar de la pantalla» en cualquier momento. Vista previa en directo mientras se escribe.
+- **Reloj** (botón de la barra): hora actual o cuenta atrás hasta una hora («Empezamos en…») en la esquina elegida, encima de todo;
+  se aparta solo de la franja de una alerta. Las opciones se guardan (ajuste `clock`).
+- **Presentaciones** (pestaña): importar PowerPoint (.pptx/.ppt/.ppsx/.pps/.odp, con el PowerPoint instalado) y PDF (lector de PDF
+  de Windows, sin instalar nada). Cada diapositiva se convierte en una imagen de 1920 px en `%APPDATA%\GodsFam\presentations`;
+  se proyecta en cualquier PC, se añade al servicio y se arrastra. Las diapositivas ocultas no se importan.
+- Migración v12 (tablas `alerts` y `presentations`). Menús Insertar y Herramientas conectados (versículo, imagen/vídeo,
+  presentación, cámara, temporizador, alerta, reloj).- **GOD'S FAM UPDATE**: Ajustes → Actualizaciones. GOD'S FAM busca versiones nuevas (al abrir y cada 12 horas, nunca
   mientras se proyecta; sin Internet no pasa nada), avisa con una tarjeta discreta, descarga con progreso (se puede pausar
   y continúa donde se quedó) y comprueba que la versión es auténtica (firma) y está completa antes de instalarla.
   Antes de instalar hace una copia de seguridad; luego GOD'S FAM se cierra y se vuelve a abrir solo con todo igual.

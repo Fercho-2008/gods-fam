@@ -68,3 +68,8 @@ Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de pro
 - Repositorio público (decisión actual) o privado: con privado, las actualizaciones automáticas necesitarían otro repositorio público para las Releases
 - Firma de código del instalador (tiene coste anual; sin ella Windows avisa al instalar)
 - Traducciones bíblicas a usar y su licencia (de momento solo en el PC del usuario, nunca en el repositorio)
+
+## Alertas, Reloj y Presentaciones (22-12-2026)
+- ✅ Alertas (pasan / fijas, guardadas, botón de la barra), reloj de esquina (hora / cuenta atrás), presentaciones PowerPoint y PDF: unitarias + e2e (PDF real con el lector de Windows).
+- ✅ PowerPoint probado a mano en este PC (3 de 4 diapositivas: la oculta se salta). 🔌 Sin probar en un PC sin PowerPoint (debe avisar y sugerir PDF) ni con presentaciones grandes (100+ diapositivas).
+- ⏳ Pendiente en menús: Importar/Exportar servicio, Deshacer, Diapositiva de texto, Plantillas, Pantalla de escenario, OBS, NDI.

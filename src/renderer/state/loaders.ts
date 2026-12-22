@@ -1,5 +1,5 @@
 /** Convierte canciones, pasajes y elementos del servicio en presentaciones listas para proyectar. */
-import { biblePresentation, timerPresentation, feedPresentation, mediaPresentation, songPresentation, lookOf } from '@shared/slides'
+import { biblePresentation, timerPresentation, feedPresentation, mediaPresentation, presentationSlides, songPresentation, lookOf } from '@shared/slides'
 import type { BibleRef, Presentation, ServiceItem, Settings } from '@shared/types'
 import { api } from '../api'
 import { mediaIndex, resolverFor } from './media'
@@ -31,6 +31,11 @@ export async function itemToPresentation(item: ServiceItem, s: Settings | null):
     const t = (await api('timers:list')).find((x) => x.id === item.refId)
     if (!t) throw new Error('el temporizador ya no existe')
     return timerPresentation(t)
+  }
+  if (item.kind === 'presentation' && item.refId) {
+    const p = (await api('presentations:list')).find((x) => x.id === item.refId)
+    if (!p) throw new Error('la presentación ya no existe')
+    return presentationSlides(p)
   }
   if (item.kind === 'camera' && item.refId) {
     const f = (await api('feeds:list')).find((x) => x.id === item.refId)

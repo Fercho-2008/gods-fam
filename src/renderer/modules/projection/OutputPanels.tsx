@@ -76,7 +76,8 @@ export function PreviewPanel(): JSX.Element {
 }
 
 export function LivePanel(): JSX.Element {
-  const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs, video, timer } = useProjection()
+  const ps = useProjection()
+  const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs, video, timer } = ps
   const liveVideo = live?.style === 'media' && live.slides[liveIndex]?.media?.kind === 'video'
   const liveTimer = live?.style === 'timer' ? live.slides[liveIndex]?.timer : undefined
   const on = status.open
@@ -103,8 +104,8 @@ export function LivePanel(): JSX.Element {
           <div className="monitor-wrap">
             <div className={`monitor live${on ? ' on' : ''} has-slide`}>
               <span className="badge">LIVE</span>
-              {live || mode !== 'show' || backgrounds.song ? (
-                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} backgrounds={backgrounds} motion transition={transitionMs} video={video} audio={!on} timer={timer} />
+              {live || mode !== 'show' || backgrounds.song || ps.alert || ps.clock ? (
+                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : backgrounds.song ? 'clear' : 'black'} backgrounds={backgrounds} motion transition={transitionMs} video={video} audio={!on} timer={timer} alert={ps.alert} clock={ps.clock} />
               ) : (
                 <div className="monitor-idle">
                   <img src={logo} alt="" draggable={false} />

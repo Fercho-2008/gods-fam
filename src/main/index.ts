@@ -148,7 +148,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null)
     applySecurity(log)
-    handleMediaProtocol(() => data, log)
+    handleMediaProtocol(() => data, log, paths.presentations)
     const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
     // pantalla de inicio (las pruebas automáticas la desactivan con GF_NO_SPLASH)
     let splash: BrowserWindow | null = null

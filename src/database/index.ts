@@ -11,6 +11,8 @@ import { SongsRepo } from './repositories/songs'
 import { MediaRepo } from './repositories/media'
 import { FeedsRepo } from './repositories/feeds'
 import { TimersRepo } from './repositories/timers'
+import { AlertsRepo } from './repositories/alerts'
+import { PresentationsRepo } from './repositories/presentations'
 
 export interface Database {
   db: Db
@@ -21,6 +23,8 @@ export interface Database {
   media: MediaRepo
   feeds: FeedsRepo
   timers: TimersRepo
+  alerts: AlertsRepo
+  presentations: PresentationsRepo
   status(): DbStatus
   integrity: { ok: boolean; detail: string }
   applied: number[]
@@ -63,6 +67,8 @@ export function openDatabase(path: string, backupDir: string, log: (m: string) =
     media: new MediaRepo(db),
     feeds: new FeedsRepo(db),
     timers: new TimersRepo(db),
+    alerts: new AlertsRepo(db),
+    presentations: new PresentationsRepo(db),
     status: () => ({
       path,
       schemaVersion: db.userVersion,

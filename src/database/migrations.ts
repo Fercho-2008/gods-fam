@@ -237,6 +237,28 @@ export const migrations: Migration[] = [
       // las anteriores se aplicaron antes de existir este registro
       for (const m of migrations) if (m.version < 11) db.run('INSERT INTO schema_history (version, name) VALUES (?, ?)', [m.version, m.name])
     }
+  },
+  {
+    version: 12,
+    name: 'Alertas guardadas y presentaciones importadas (PowerPoint y PDF convertidos en imágenes)',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE alerts (
+          id         TEXT PRIMARY KEY,
+          name       TEXT NOT NULL,
+          config     TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL
+        );
+        CREATE TABLE presentations (
+          id         TEXT PRIMARY KEY,
+          name       TEXT NOT NULL,
+          source     TEXT NOT NULL,
+          file_name  TEXT NOT NULL,
+          slides     INTEGER NOT NULL,
+          ratio      REAL NOT NULL DEFAULT 1.7778,
+          created_at TEXT NOT NULL
+        );
+      `)
   }
 ]
 

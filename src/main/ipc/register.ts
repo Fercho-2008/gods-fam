@@ -20,6 +20,7 @@ import { listDisplays } from '../displays'
 import { APP_VERSION } from '../version'
 import type { Logger } from '../logger'
 import type { Paths } from '../paths'
+import { PDF_EXT, PPT_EXT, importPresentation, removePresentation } from '../presentations'
 
 const STARTED = Date.now()
 
@@ -221,6 +222,38 @@ export function registerIpc(ctx: IpcContext): void {
   handle('timers:save', (_e, input, id) => data.timers.save(input, id))
   handle('timers:remove', (_e, id) => data.timers.remove(id))
   handle('media:update', (_e, id, patch) => data.media.update(id, patch))
+  // --- alertas guardadas y presentaciones importadas
+  handle('alerts:list', () => data.alerts.list())
+  handle('alerts:save', (_e, input, id) => data.alerts.save(input, id))
+  handle('alerts:remove', (_e, id) => data.alerts.remove(id))
+  handle('presentations:list', () => data.presentations.list())
+  handle('presentations:rename', (_e, id, name) => data.presentations.rename(id, name))
+  handle('presentations:remove', (_e, id) => removePresentation(id, paths.presentations, data))
+  handle('presentations:import', async (e) => {
+    const w = win(e)
+    const opts: Electron.OpenDialogOptions = {
+      title: 'Importar presentaciones',
+      buttonLabel: 'Importar',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'PowerPoint y PDF', extensions: [...PPT_EXT, ...PDF_EXT] },
+        { name: 'PowerPoint', extensions: PPT_EXT },
+        { name: 'PDF', extensions: PDF_EXT }
+      ]
+    }
+    const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
+    if (r.canceled) return []
+    const added = []
+    for (const [i, f] of r.filePaths.entries()) {
+      const send = (done: number, total: number): void => {
+        if (!e.sender.isDestroyed()) e.sender.send('presentations:progress', { file: i + 1, files: r.filePaths.length, done, total })
+      }
+      send(0, 0)
+      added.push(await importPresentation(f, paths.presentations, data, send))
+      log.info(`Presentación importada: ${added[added.length - 1].slides} diapositivas`)
+    }
+    return added
+  })
   // --- GOD'S FAM CHECK (solo lee) y vigilancia del equipo
   handle('check:run', () => runMainChecks({ data, dbFile: paths.db, displays: listDisplays(), output: output.status(), gpu: app.getGPUFeatureStatus() as unknown as Record<string, string> }))
   handle('monitor:get', () => monitor.last)

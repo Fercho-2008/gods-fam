@@ -58,6 +58,29 @@ async function waitFor(f, what) {
 }
 
 const root = new URL('../../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')
+/** PDF mínimo válido (una página 16:9 por texto) para probar la importación sin archivos externos. */
+function tinyPdf(pages) {
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+  const kids = []
+  for (const t of pages) {
+    const stream = `BT /F1 72 Tf 120 260 Td (${t}) Tj ET`
+    objs.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`)
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 540] /Resources << /Font << /F1 3 0 R >> >> /Contents ${objs.length} 0 R >>`)
+    kids.push(`${objs.length} 0 R`)
+  }
+  objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`
+  let out = '%PDF-1.4\n'
+  const offs = objs.map((o, i) => {
+    const at = out.length
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`
+    return at
+  })
+  const xref = out.length
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, 'latin1')
+}
+
 const dataDir = mkdtempSync(join(tmpdir(), 'godsfam-e2e-'))
 const shotDir = process.env.GF_SHOTS || ''
 const results = []
@@ -113,7 +136,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v11/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v12/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -915,6 +938,71 @@ try {
     await page.click('.lib-tab:has-text("Canciones")')
   })
 
+  await step('Alertas: escribir y mostrar encima de lo proyectado, guardar, lanzar desde la barra y quitar', async () => {
+    await page.click('.lib-tab:has-text("Alertas")')
+    await page.fill('#al-text', 'Padres de Lucas, acudan a la guardería')
+    await page.waitForSelector('.al-screen .ov-alert.scroll')
+    await page.click('.al-show')
+    await page.waitForSelector('.monitor.live .ov-alert:has-text("Padres de Lucas")')
+    const st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
+    assert.equal(st.alert?.text, 'Padres de Lucas, acudan a la guardería')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'alertas.png') })
+    await page.click('.al-hide')
+    await page.waitForFunction(() => !document.querySelector('.monitor.live .ov-alert'))
+    // franja fija guardada con nombre; se lanza desde el botón Alertas de la barra
+    await page.click('.al-grid .seg button:has-text("Franja fija")')
+    await page.fill('#al-name', 'Guardería')
+    await page.click('.al .lib-tools button:has-text("Guardar")')
+    await page.waitForSelector('.al-row:has-text("Guardería")')
+    await page.click('.toolbar .tb-alert')
+    await page.click('.ovpop-item:has-text("Guardería")')
+    await page.waitForSelector('.monitor.live .ov-alert.fixed')
+    await page.waitForSelector('.toolbar .tb-alert.active')
+    await page.click('.toolbar .tb-alert')
+    await page.click('.ovpop-now')
+    await page.waitForFunction(() => !document.querySelector('.monitor.live .ov-alert'))
+  })
+
+  await step('Reloj: encender en una esquina, cambiar a cuenta atrás y esquina (se guarda), apagar', async () => {
+    await page.click('.toolbar .tb-clock')
+    await page.waitForSelector('.monitor.live .ov-clock.br')
+    assert.match(await page.textContent('.monitor.live .ov-clock'), /^\d\d:\d\d$/)
+    await page.click('.toolbar .tb-caret')
+    await page.click('.clockpop .seg button:has-text("Cuenta atrás")')
+    await page.click('.clockpop .ck-pos.tl')
+    await page.waitForSelector('.monitor.live .ov-clock.tl:has-text("Empezamos en")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'reloj.png') })
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.clock.pos === 'tl')
+    await page.keyboard.press('Escape')
+    await page.click('.toolbar .tb-clock')
+    await page.waitForFunction(() => !document.querySelector('.monitor.live .ov-clock'))
+  })
+
+  await step('Presentaciones: importar un PDF (lector de Windows), verlo en Preparado, proyectarlo y añadirlo al servicio', async () => {
+    await page.click('.lib-tab:has-text("Presentaciones")')
+    await page.waitForSelector('.pr-empty')
+    if (process.platform !== 'win32') return
+    const pdf = join(dataDir, 'anuncios.pdf')
+    writeFileSync(pdf, tinyPdf(['Bienvenidos', 'Anuncios']))
+    await app.evaluate(({ dialog }, f) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] })
+    }, pdf)
+    await page.click('.pr-empty button:has-text("Importar")')
+    await page.waitForSelector('.pr-tile:has-text("anuncios")', { timeout: 60_000 })
+    assert.match(await page.textContent('.pr-tile'), /2 diapositivas/)
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
+    // la imagen se sirve de verdad (gfmedia://<id>/p/1) y tiene tamaño
+    await page.waitForFunction(() => { const i = document.querySelector('.pr-thumb img'); return i && i.complete && i.naturalWidth === 1920 })
+    await page.dblclick('.pr-tile')
+    await page.waitForSelector('.monitor.live .sv-pres')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'presentaciones.png') })
+    const n = await page.locator('.svc-item').count()
+    await page.click('.pr .lib-tools button:has-text("Añadir al servicio")')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k + 1, n)
+    await page.keyboard.press('c')
+    await page.click('.lib-tab:has-text("Canciones")')
+  })
+
   await step('menús desplegables', async () => {
     await page.click('.menu-btn:has-text("Archivo")')
     await page.waitForSelector('.dropdown .item:has-text("Nuevo servicio")')
@@ -960,8 +1048,13 @@ try {
     await page.waitForSelector('.bcol.chapters .ch')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible-caps.png') })
     await page.click('.lib-tab:has-text("Canciones")')
-    // 2 canciones, el pasaje bíblico, los 2 de INSIGHT, el vídeo, la cámara y el temporizador
-    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 8)
+    // 2 canciones, el pasaje bíblico, los 2 de INSIGHT, el vídeo, la cámara, el temporizador y (en Windows) la presentación
+    await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n, process.platform === 'win32' ? 9 : 8)
+    if (process.platform === 'win32') {
+      // la presentación del servicio vuelve a cargarse tras reiniciar
+      await page.click('.svc-item:has-text("anuncios")')
+      await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
+    }
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
     // el pasaje bíblico del servicio se vuelve a cargar en Preparado
     await page.click('.svc-item:has-text("Juan 3:16-17")')

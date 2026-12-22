@@ -12,6 +12,8 @@ import type { Background, DefaultBackgrounds, FeedSource, OutputMode, Presentati
 import logo from '../assets/logo-256.png'
 import { FeedVideo } from './FeedVideo'
 import { TimerView } from './TimerView'
+import { OverlayLayer } from './OverlayLayer'
+import type { AlertRun, ClockConfig } from '@shared/overlay'
 import { acquireFeed, feedIsReady, feedKey, releaseFeed } from '../state/feeds'
 import './slideview.css'
 
@@ -38,9 +40,13 @@ interface Props {
   live?: boolean
   /** Marcha del temporizador (En directo, proyección, editor). Sin ella se ve quieto. */
   timer?: TimerRun
+  /** Alerta encima de todo (proyección y monitor En directo). */
+  alert?: AlertRun | null
+  /** Reloj de esquina encima de todo. */
+  clock?: ClockConfig | null
 }
 
-export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live, timer }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live, timer, alert, clock }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -86,18 +92,19 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
   const slide = presentation?.slides[index]
   const media = presentation?.style === 'media' ? slide?.media : undefined
   const feed = presentation?.style === 'media' ? slide?.feed : undefined
+  const pres = presentation?.style === 'media' ? slide?.pres : undefined
   const style = presentation?.style === 'bible' ? 'bible' : 'song'
   // Prioridad: fondo de la diapositiva → de la canción → por defecto de su tipo (canciones o Biblia).
   // Una imagen, un vídeo o una fuente del servicio va sobre negro (sin fondo).
   const tcfg = presentation?.style === 'timer' ? slide?.timer : undefined
   // los temporizadores tienen su propio fondo por defecto (pestaña Fondos)
   const typeBg = tcfg ? backgrounds?.timer ?? null : backgrounds?.[style] ?? null
-  const background = media || feed ? null : slide?.background ?? presentation?.background ?? typeBg
+  const background = media || feed || pres ? null : slide?.background ?? presentation?.background ?? typeBg
 
   // Capa de fondo y capa de contenido: cada una hace su propio fundido al cambiar,
   // así un vídeo de fondo no se reinicia cuando solo cambia la letra.
   const solid = mode === 'show' && tcfg?.bg ? tcfg.bg : null
-  const bgKey = mode === 'black' || mode === 'logo' || media || feed ? 'black' : solid ? `c:${solid}` : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
+  const bgKey = mode === 'black' || mode === 'logo' || media || feed || pres ? 'black' : solid ? `c:${solid}` : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
   const bgNode =
     bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
     : solid ? <div className="sv-fill" style={{ background: solid }} />
@@ -114,6 +121,8 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
     )
     : mode === 'show' && tcfg ? (
       <TimerView cfg={tcfg} run={thumb ? null : timer ?? null} still={thumb} />
+    ) : mode === 'show' && pres ? (
+      <img className="sv-pres" src={`gfmedia://${pres.id}/p/${pres.n}`} alt="" draggable={false} />
     ) : mode === 'show' && feed ? (
       <FeedContent src={feed} active={!thumb && (!!motion || !!live)} audio={!!audio} />
     ) : mode === 'show' && media ? (
@@ -133,6 +142,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
         >
           <Fade k={bgKey} ms={transition}>{bgNode}</Fade>
           <Fade k={contentKey} ms={transition}>{contentNode}</Fade>
+          {!thumb && (alert || clock) && <OverlayLayer alert={alert ?? null} clock={clock ?? null} />}
         </div>
       )}
     </div>

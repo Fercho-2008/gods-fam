@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from 'react'
 import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation, Slide, TimerRun, VideoControl } from '@shared/types'
 import { api } from '../api'
+import { alertDurationMs, type AlertConfig, type AlertRun, type ClockConfig } from '@shared/overlay'
 
 export interface ProjectionState {
   preview: Presentation | null
@@ -27,6 +28,9 @@ export interface ProjectionState {
   video: VideoControl
   /** Temporizador en directo: cuándo empezó y si está en pausa. */
   timer: TimerRun
+  /** Alerta en pantalla (encima de todo) y reloj de esquina (null = apagados). */
+  alert: AlertRun | null
+  clock: ClockConfig | null
 }
 
 const savedVolume = (): number => {
@@ -47,14 +51,17 @@ let state: ProjectionState = {
   liveBackgrounds: { song: null, bible: null, timer: null },
   transitionMs: 500,
   video: { paused: false, volume: savedVolume(), loop: false, restart: 0 },
-  timer: { startedAt: Date.now(), pausedAt: null }
+  timer: { startedAt: Date.now(), pausedAt: null },
+  alert: null,
+  clock: null
 }
 const subs = new Set<() => void>()
+let alertTimer: ReturnType<typeof setTimeout> | undefined
 
 function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
-  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video, timer: state.timer }).catch(() => {})
+  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video, timer: state.timer, alert: state.alert, clock: state.clock }).catch(() => {})
 }
 
 /** ¿Hay un fondo elegido que todavía no está en la pantalla? */
@@ -146,6 +153,23 @@ export const projection = {
   /** Suma (o resta) segundos a lo que queda de una cuenta atrás. */
   timerAdd(seconds: number): void {
     set({ timer: { ...state.timer, startedAt: state.timer.startedAt + seconds * 1000 } }, true)
+  },
+  /** Muestra una alerta encima de lo proyectado; se quita sola al terminar (o con clearAlert). */
+  showAlert(a: AlertConfig): void {
+    clearTimeout(alertTimer)
+    const run: AlertRun = { ...a, run: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, startedAt: Date.now() }
+    set({ alert: run }, true)
+    alertTimer = setTimeout(() => {
+      if (state.alert?.run === run.run) set({ alert: null }, true)
+    }, alertDurationMs(a) + 400)
+  },
+  clearAlert(): void {
+    clearTimeout(alertTimer)
+    if (state.alert) set({ alert: null }, true)
+  },
+  /** Enciende o apaga el reloj de esquina con su configuración (Ajustes del reloj). */
+  setClock(c: ClockConfig | null): void {
+    set({ clock: c }, true)
   },
   setTransition(ms: number): void {
     set({ transitionMs: ms }, true)

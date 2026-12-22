@@ -1,0 +1,46 @@
+.ovpick { position: relative; display: flex; }
+.ovpick .tb-btn.open { background: linear-gradient(#3f454e, #353a42); border-color: #4f5661; }
+/* Desplegables de «Alertas» y «Reloj» en la barra */
+.bgpop.ovpop { width: 320px; left: 0; right: auto; padding: 0; }
+.ovpick .tb-btn.tb-alert span { display: inline-flex; align-items: center; gap: 2px; }
+.ovpop-h { padding: 6px 10px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--seam); }
+.ovpop-list { max-height: 300px; overflow: auto; }
+.ovpop-empty { margin: 0; padding: 10px; font-size: 12px; color: var(--text-2); line-height: 1.4; }
+.ovpop button.ovpop-item, .ovpop button.ovpop-now, .ovpop button.ovpop-foot {
+  width: 100%; height: auto; display: flex; align-items: center; gap: 9px; padding: 6px 10px;
+  text-align: left; border: none; border-bottom: 1px solid var(--seam); border-radius: 0; background: none; box-shadow: none;
+}
+.ovpop button.ovpop-item:hover, .ovpop button.ovpop-foot:hover { background: var(--panel-3); }
+.ovpop-item > span:last-child, .ovpop-now > span { min-width: 0; display: flex; flex-direction: column; }
+.ovpop-item b, .ovpop-now b { font-size: 13px; }
+.ovpop-item small, .ovpop-now small { font-size: 11px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ovpop button.ovpop-now { background: rgba(255, 69, 58, 0.14); color: #fff; }
+.ovpop button.ovpop-now:hover { background: rgba(255, 69, 58, 0.24); }
+.ovpop button.ovpop-now svg { color: var(--live); flex: none; }
+.ovpop button.ovpop-foot { border-bottom: none; color: var(--text); }
+.ovpop .al-sw { flex: none; width: 26px; height: 20px; display: grid; place-items: center; font: 700 12px Tahoma, sans-serif; border: 1px solid rgba(255, 255, 255, 0.25); }
+
+/* Reloj: botón partido (encender | opciones) */
+.tb-split { align-items: stretch; }
+.tb-split .tb-btn { padding-right: 4px; }
+.tb-split button.tb-caret { width: 16px; min-width: 16px; padding: 0; display: grid; place-items: center; align-self: stretch; height: auto; border-radius: 0; background: none; border: none; box-shadow: none; color: var(--text-2); }
+.tb-split button.tb-caret:hover, .tb-split button.tb-caret.open { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.bgpop.clockpop { width: 340px; padding: 10px; }
+.ovpop-on { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--seam); font-weight: 700 !important; }
+.ck-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
+.ck-grid .al-l { font-size: 12px; color: var(--text-2); }
+.ck-screen { position: relative; width: 168px; aspect-ratio: 16 / 9; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; background: radial-gradient(ellipse at 50% 40%, #2b3343, #12151b); border: 1px solid #0f1114; }
+.ck-screen button.ck-pos { height: auto; min-width: 0; padding: 4px; border: 1px dashed transparent; border-radius: 0; background: none; box-shadow: none; font: 700 11px Tahoma, sans-serif; color: #fff; }
+.ck-screen button.ck-pos:hover { border-color: rgba(255, 255, 255, 0.3); }
+.ck-pos.tl { justify-self: stretch; text-align: left; align-content: start; }
+.ck-pos.tr { text-align: right; }
+.ck-pos.bl { text-align: left; }
+.ck-pos.br { text-align: right; }
+.ck-pos.tl, .ck-pos.tr { display: flex; align-items: flex-start; }
+.ck-pos.bl, .ck-pos.br { display: flex; align-items: flex-end; }
+.ck-pos.tr, .ck-pos.br { justify-content: flex-end; }
+.ck-screen button.ck-pos.on { color: #fff; }
+.ck-screen button.ck-pos.on::after { content: none; }
+.ck-pos.on { text-shadow: 0 1px 3px #000; }
+.ck-pos.on:not(:empty) { background: none; }
+.ck-screen button.ck-pos:not(.on)::before { content: ''; width: 26px; height: 11px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.35); }

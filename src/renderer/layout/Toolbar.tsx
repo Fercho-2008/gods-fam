@@ -1,7 +1,8 @@
-import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
+import { FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
 import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
+import { AlertButton, ClockButton } from '../modules/alerts/ToolbarOverlays'
 import type { Commands } from './commands'
 import { SundayIcon } from '../components/SundayIcon'
 import { useApp } from '../state/AppState'
@@ -52,14 +53,8 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <span>Enviar a directo</span>
       </button>
       <div className="tb-side right">
-      <button className="tb-btn soon" disabled title="Llegará pronto">
-        <Bell {...ic} />
-        Alertas
-      </button>
-      <button className="tb-btn soon" disabled title="Llegará pronto">
-        <Clock {...ic} />
-        Reloj
-      </button>
+      <AlertButton />
+      <ClockButton />
       <span className="sep" />
       <BackgroundPicker />
       <span className="sep" />

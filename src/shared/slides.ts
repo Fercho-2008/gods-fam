@@ -6,7 +6,7 @@
  *  - Una línea en blanco = nueva diapositiva.
  *  - Una etiqueta en su propia línea empieza una sección: «[Coro]», «[Verso 2]» o simplemente «Coro», «Verso 2», «Puente»…
  */
-import type { Feed, Timer, BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
+import type { Feed, Timer, PresentationFile, BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -171,6 +171,13 @@ export function mediaPresentation(m: { id: string; name: string; kind: 'image' |
 export function timerPresentation(t: Timer): Presentation {
   const { id, name, createdAt: _c, ...cfg } = t
   return { key: `timer:${id}`, title: name, style: 'timer', font: cfg.font, slides: [{ id: 't0', label: 'Temporizador', text: name, timer: cfg }] }
+}
+
+/** Presentación importada (PowerPoint o PDF): una diapositiva por imagen, entera sobre negro. */
+export function presentationSlides(p: PresentationFile): Presentation {
+  const slides: Slide[] = []
+  for (let n = 1; n <= p.slides; n++) slides.push({ id: `p${n}`, label: `Diapositiva ${n}`, text: '', pres: { id: p.id, n } })
+  return { key: `pres:${p.id}`, title: p.name, style: 'media', font: 'Tahoma', slides }
 }
 
 /** Fuente en directo (cámara o capturadora) como elemento propio: una diapositiva a pantalla completa. */

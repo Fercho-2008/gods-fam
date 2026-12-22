@@ -9,6 +9,8 @@ import { useApp } from '../../state/AppState'
 import { SongsLibrary } from '../songs/SongsLibrary'
 import { BibleLibrary } from '../bible/BibleLibrary'
 import { MediaLibrary } from '../media/MediaLibrary'
+import { AlertsLibrary } from '../alerts/AlertsLibrary'
+import { PresentationsLibrary } from '../presentations/PresentationsLibrary'
 
 interface TabDef {
   id: string
@@ -23,8 +25,8 @@ const TABS: TabDef[] = [
   { id: 'bible', label: 'Biblia' },
   { id: 'media', label: 'Medios' },
   { id: 'backgrounds', label: 'Fondos' },
-  { id: 'presentations', label: 'Presentaciones', phase: 'Fase 3', text: 'PDF e imágenes; PowerPoint mediante exportación a PDF o imágenes.' },
-  { id: 'alerts', label: 'Alertas', phase: 'Fase 4', text: 'Avisos personalizados con plantillas, duración, colores, posición y animación.' }
+  { id: 'presentations', label: 'Presentaciones' },
+  { id: 'alerts', label: 'Alertas' }
 ]
 
 export function LibraryPanel(): JSX.Element {
@@ -50,6 +52,10 @@ export function LibraryPanel(): JSX.Element {
               <MediaTab />
             ) : tab.id === 'backgrounds' ? (
               <MediaLibrary />
+            ) : tab.id === 'presentations' ? (
+              <PresentationsLibrary />
+            ) : tab.id === 'alerts' ? (
+              <AlertsLibrary />
             ) : (
               <ComingSoon title={tab.label} phase={tab.phase!}>
                 {tab.text}

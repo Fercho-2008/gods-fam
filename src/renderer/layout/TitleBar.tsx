@@ -5,9 +5,20 @@ import { Dropdown, type MenuEntry } from '../components/Dropdown'
 import { useOnline } from '../hooks/useOnline'
 import { useApp } from '../state/AppState'
 import type { Commands } from './commands'
+import { projection } from '../state/projection'
+import { emit } from '../utils/events'
 
 export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
-  const { info, service } = useApp()
+  const { info, service, settings, setLibraryTab } = useApp()
+  /** Abre una pestaña de la biblioteca (y en Medios, su apartado). */
+  const tab = (t: string, side?: string) => (): void => {
+    if (side) localStorage.setItem('gf.media.kind', side)
+    setLibraryTab(t)
+  }
+  const writeAlert = (): void => {
+    setLibraryTab('alerts')
+    setTimeout(() => emit('focus-alert'), 50)
+  }
   const online = useOnline()
   const [open, setOpen] = useState<{ name: string; rect: DOMRect } | null>(null)
 
@@ -46,18 +57,21 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
       ],
       Insertar: [
         { label: 'Canción…', action: cmd.newSong },
-        { label: 'Versículo bíblico…', phase: 'Fase 2' },
-        { label: 'Diapositiva de texto…', phase: 'Fase 2' },
-        { label: 'Imagen / vídeo…', phase: 'Fase 3' },
-        { label: 'Presentación…', phase: 'Fase 3' },
-        { label: 'Cámara…', phase: 'Fase 4' },
-        { label: 'Alerta…', phase: 'Fase 4' }
+        { label: 'Versículo bíblico…', action: tab('bible') },
+        { label: 'Imagen / vídeo…', action: tab('media', 'video') },
+        { label: 'Presentación (PowerPoint o PDF)…', action: tab('presentations') },
+        { label: 'Cámara o capturadora…', action: tab('media', 'sources') },
+        { label: 'Temporizador…', action: tab('media', 'timers') },
+        { label: 'Alerta…', action: writeAlert },
+        { sep: true },
+        { label: 'Diapositiva de texto…', phase: 'Fase 1' }
       ],
       Herramientas: [
         { label: "GOD'S FAM CHECK (comprobar antes del culto)…", shortcut: 'Ctrl+K', action: cmd.check },
         { sep: true },
-        { label: 'Reloj y cuenta atrás', phase: 'Fase 4' },
-        { label: 'Alertas', phase: 'Fase 4' },
+        { label: 'Mostrar u ocultar el reloj', action: () => projection.setClock(projection.get().clock ? null : settings?.clock ?? null) },
+        { label: 'Alertas…', action: writeAlert },
+        { label: 'Quitar la alerta de la pantalla', action: () => projection.clearAlert() },
         { label: 'OBS Studio', phase: 'Fase 5' },
         { label: 'NDI', phase: 'Fase 5' },
         { sep: true },
@@ -78,7 +92,8 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: "Acerca de GOD'S FAM", action: cmd.about }
       ]
     }),
-    [cmd]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cmd, settings?.clock]
   )
 
   return (

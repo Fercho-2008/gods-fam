@@ -7,9 +7,11 @@ import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type { CheckReport, MonitorSnapshot } from './check'
 import type { RemoteStatus } from './remote'
+import type { Alert } from './overlay'
 import type {
   Feed,
   Timer,
+  PresentationFile,
   BibleBook, BibleImportResult, BibleInfo, BibleMark, BiblePassage, BibleSearchResult, BibleVerse,
   OutputState, OutputStatus, MediaItem,
   AppInfo, BackupInfo, DbStatus, DisplayInfo, Service, ServiceWithItems, Settings, Song, SongSummary
@@ -118,6 +120,16 @@ export const SettingsSchema = z.object({
       capsOff: z.array(z.string().trim().min(1).max(60)).max(500).default([])
     })
     .prefault({}),
+  /** Reloj de esquina (botón «Reloj»): hora actual o cuenta atrás hasta una hora. */
+  clock: z
+    .object({
+      kind: z.enum(['time', 'until']).default('time'),
+      until: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('11:00'),
+      pos: z.enum(['tl', 'tr', 'bl', 'br']).default('br'),
+      size: z.enum(['small', 'medium', 'large']).default('medium'),
+      seconds: z.boolean().default(false)
+    })
+    .prefault({}),
   /** look = diseño del programa (solo aspecto): clásico (el de siempre), moderno o estilo Mac. */
   ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('mac'), lookV: z.number().int().default(2), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
   /** GOD'S FAM CHECK y vigilancia del equipo. */
@@ -184,6 +196,25 @@ const TimerConfigSchema = z.object({
   showSeconds: z.boolean(),
   bg: hex.nullable()
 })
+const AlertConfigSchema = z.object({
+  text: z.string().trim().min(1, 'Escribe el texto de la alerta').max(300),
+  mode: z.enum(['scroll', 'fixed']),
+  pos: z.enum(['top', 'bottom']),
+  color: hex,
+  bg: hex,
+  size: z.enum(['small', 'medium', 'large']),
+  repeat: z.number().int().min(1).max(20),
+  seconds: z.number().int().min(3).max(600)
+})
+const AlertRunSchema = AlertConfigSchema.extend({ run: z.string().min(1).max(80), startedAt: z.number() })
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+export const ClockConfigSchema = z.object({
+  kind: z.enum(['time', 'until']),
+  until: hhmm,
+  pos: z.enum(['tl', 'tr', 'bl', 'br']),
+  size: z.enum(['small', 'medium', 'large']),
+  seconds: z.boolean()
+})
 const BgSchema = z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() })
 const SlideSchema = z.object({
   id: text(80),
@@ -195,7 +226,8 @@ const SlideSchema = z.object({
   background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
   media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional(),
   feed: FeedConfigSchema.extend({ feedId: id }).optional(),
-  timer: TimerConfigSchema.optional()
+  timer: TimerConfigSchema.optional(),
+  pres: z.object({ id, n: z.number().int().min(1).max(9999) }).optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -215,7 +247,9 @@ export const OutputStateSchema = z.object({
   backgrounds: z.object({ song: BgSchema.nullable(), bible: BgSchema.nullable(), timer: BgSchema.nullable().optional(), logo: BgSchema.nullable().optional() }).optional(),
   transitionMs: z.number().int().min(0).max(3000).optional(),
   video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional(),
-  timer: z.object({ startedAt: z.number(), pausedAt: z.number().nullable() }).optional()
+  timer: z.object({ startedAt: z.number(), pausedAt: z.number().nullable() }).optional(),
+  alert: AlertRunSchema.nullable().optional(),
+  clock: ClockConfigSchema.nullable().optional()
 })
 
 /** Argumentos de cada canal (tupla). */
@@ -275,6 +309,13 @@ export const ipcSchemas = {
   'timers:list': z.tuple([]),
   'timers:save': z.tuple([TimerConfigSchema.extend({ name: z.string().trim().min(1).max(200) }), id.optional()]),
   'timers:remove': z.tuple([id]),
+  'alerts:list': z.tuple([]),
+  'alerts:save': z.tuple([AlertConfigSchema.extend({ name: z.string().trim().min(1).max(200) }), id.optional()]),
+  'alerts:remove': z.tuple([id]),
+  'presentations:list': z.tuple([]),
+  'presentations:import': z.tuple([]),
+  'presentations:rename': z.tuple([id, z.string().trim().min(1).max(200)]),
+  'presentations:remove': z.tuple([id]),
   'media:update': z.tuple([id, z.object({ name: z.string().trim().min(1).max(200).optional(), thumbAt: z.number().min(0).max(86_400).nullable().optional(), fit: FitSchema.nullable().optional() })]),
   'media:setLoop': z.tuple([id, z.boolean()]),
   'check:run': z.tuple([]),
@@ -360,6 +401,13 @@ export interface IpcResults {
   'timers:list': Timer[]
   'timers:save': Timer
   'timers:remove': void
+  'alerts:list': Alert[]
+  'alerts:save': Alert
+  'alerts:remove': void
+  'presentations:list': PresentationFile[]
+  'presentations:import': PresentationFile[]
+  'presentations:rename': PresentationFile
+  'presentations:remove': void
   'media:setLoop': MediaItem
   'check:run': Omit<CheckReport, 'ranAt'>
   'monitor:get': MonitorSnapshot

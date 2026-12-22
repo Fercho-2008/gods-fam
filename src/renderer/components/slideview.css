@@ -161,3 +161,6 @@
 .sv-feed-ph span { font-size: 60px; color: #8a93a0; }
 .feed-video { position: absolute; inset: 0; overflow: hidden; background: #000; }
 .feed-video video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+/* Diapositiva de una presentación importada (imagen entera sobre negro) */
+.sv-pres { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
