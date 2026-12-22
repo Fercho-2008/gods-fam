@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 const root = resolve(import.meta.dirname, '../..')
 const dataDir = resolve(process.argv[2])
 const gfb = process.argv[3]
-const fresh = !existsSync(join(dataDir, 'godsfam.db'))
+const fresh = !existsSync(join(dataDir, 'data'))
 mkdirSync(join(dataDir, 'bibles'), { recursive: true })
 if (fresh && gfb) for (const b of ['RVR60.gfb', 'NVI.gfb']) if (existsSync(join(gfb, b))) copyFileSync(join(gfb, b), join(dataDir, 'bibles', b))
 const exe = [join(root, 'node_modules/electron/dist/electron.exe'), resolve(root, '../gods-fam/node_modules/electron/dist/electron.exe')].find(existsSync)

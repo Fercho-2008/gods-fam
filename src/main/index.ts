@@ -280,6 +280,7 @@ if (!app.requestSingleInstanceLock()) {
       monitor.stop()
       void remote.stop()
       control = null
+      sionEngine.close() // la ventana oculta del motor no debe mantener vivo el programa
       out.close()
     })
 
