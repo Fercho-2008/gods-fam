@@ -9,6 +9,7 @@ import { LogOut, Wifi, WifiOff } from 'lucide-react'
 import type { RemoteLayout, RemotePerms } from '@shared/remote'
 import type { SundayAction, SundayState } from '@shared/sunday'
 import { SundayView } from './modules/sunday/SundayView'
+import { PhoneMic } from './modules/sunday/PhoneMic'
 import { SundayIcon } from './components/SundayIcon'
 import logo from './assets/logo-256.png'
 import './remote.css'
@@ -183,6 +184,7 @@ function Remote(): JSX.Element {
       ) : (
         <Splash text="Esperando al ordenador…" />
       )}
+      {state?.assistant && me.perms.project && <PhoneMic assistant={state.assistant} disabled={!online} />}
       {!online && state && <div className="rm-banner">Sin conexión con el ordenador. Reintentando…</div>}
       {notice && <div className="rm-toast" role="alert">{notice}</div>}
     </>

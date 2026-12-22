@@ -226,7 +226,13 @@ if (!app.requestSingleInstanceLock()) {
         control.webContents.send('remote:action', a)
         return true
       },
-      onStatus: (s) => control?.webContents.send('remote:status', s)
+      onStatus: (s) => control?.webContents.send('remote:status', s),
+      certDir: join(paths.root, 'remote'),
+      onVoice: (pcm, device) => {
+        const ok = sionEngine.phone(pcm)
+        if (ok) log.info('Asistente: orden hablada desde «' + device + '»')
+        return ok
+      }
     })
 
     registerIpc({

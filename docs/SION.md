@@ -128,3 +128,16 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
 - ✅ Canción nueva: «crea una canción nueva llamada …» abre el editor con el título puesto (probado por voz). La letra se escribe a mano.
 - Si al principio queda un trozo del nombre («ción crea…»), se prueba la orden sin esa palabra.
 - 23 pruebas unitarias de SION, 180 en total ✅.
+
+## SION desde el móvil (GOD'S FAM SUNDAY) — 22-12-2026
+- ✅ Sunday va cifrado (https) con un **certificado propio** creado en el ordenador sin Internet (`src/main/remote/cert.ts`: ECDSA P-256,
+  X.509 escrito a mano en DER, 10 años, guardado en `%APPDATA%\GodsFam\remote\`). Cookie con `Secure`. Si falla el certificado, sigue en http.
+- ✅ Botón **«Hablar con SION»** en el móvil (`modules/sunday/PhoneMic.tsx`): mantener pulsado y hablar (máx. 14 s), sin «Oye…».
+  El móvil solo graba; lo pasa a 16 kHz/16 bits y lo envía a `POST /api/voice` (sesión con PIN, permiso «proyectar», máx. 15 s).
+- ✅ El ordenador lo reconoce con el mismo motor (`SionEngineHost.phone` → `engine.phone`: ambos reconocedores + 1 s de silencio).
+  Solo con el asistente encendido en el ordenador (si no, el móvil dice «Active SION en el ordenador»).
+- ✅ El móvil ve al asistente: `SundayState.assistant` (nombre, color, lo que dice) en una burbuja encima del botón.
+- Aviso honesto: la primera vez cada móvil muestra «la conexión no es privada» (Configuración avanzada → Continuar). Chrome puede
+  volver a preguntarlo pasados unos días. Lo explica la ventana de Sunday.
+- Pruebas: `tests/lab/sion-movil.mjs` (11 comprobaciones ✔: https, PIN, audio aceptado, canción en Preparado en ~2 s, el móvil recibe la
+  respuesta, sin PIN 401, audio largo rechazado). e2e 39/39 ✔ (adaptada a https). 🔌 Falta probarlo con un móvil de verdad.

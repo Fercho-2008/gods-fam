@@ -72,7 +72,7 @@ export function RemoteSettings({ autoStart = false }: { autoStart?: boolean }): 
     }
   }
   const address = st.addresses.find((a) => a.ip === ip) ?? st.addresses[0]
-  const url = address ? `http://${address.ip}:${st.port}` : null
+  const url = address ? `http${st.secure ? 's' : ''}://${address.ip}:${st.port}` : null
   const layout = { ...DEFAULT_LAYOUT, ...st.layout }
   const setLayout = (patch: Partial<RemoteLayout>): void => {
     setRemoteStatus({ ...st, layout: { ...layout, ...patch } })
@@ -100,6 +100,12 @@ export function RemoteSettings({ autoStart = false }: { autoStart?: boolean }): 
             <ol className="rs-steps">
               <li>Conecta el móvil a la <b>misma Wi-Fi</b> que este ordenador.</li>
               <li>Escanea el código con la cámara del móvil. <span className="muted">O escribe </span><span className="rs-url" id="remote-url">{url}</span></li>
+              {st.secure && (
+                <li>
+                  La primera vez el móvil avisa de que la conexión «no es privada»: pulsa <b>Configuración avanzada</b> y <b>Continuar</b>.{' '}
+                  <span className="muted">Es normal: la conexión va cifrada con un certificado de este ordenador, sin Internet. Hace falta para hablar con el asistente desde el móvil.</span>
+                </li>
+              )}
               <li>Escribe el PIN: <span className="rs-pin" id="remote-pin">{st.pin.slice(0, 3)} {st.pin.slice(3)}</span></li>
             </ol>
             <div className="rs-tools">

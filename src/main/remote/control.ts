@@ -4,7 +4,8 @@
 import { DEFAULT_LAYOUT, type RemoteLayout, type RemotePerms, type RemoteStatus } from '@shared/remote'
 import type { SundayAction, SundayState } from '@shared/sunday'
 import type { Database } from '@database/index'
-import { newPin, RemoteServer } from './server'
+import { localAddresses, newPin, RemoteServer } from './server'
+import { loadOrCreateCertificate } from './cert'
 
 export interface RemoteControlDeps {
   data: Database
@@ -12,6 +13,10 @@ export interface RemoteControlDeps {
   rendererDir: string
   onAction(a: SundayAction): boolean
   onStatus(s: RemoteStatus): void
+  /** Carpeta del certificado propio (conexión cifrada). Sin ella, la página va sin cifrar. */
+  certDir?: string
+  /** Voz del móvil para el asistente. */
+  onVoice?(pcm: Buffer, device: string): boolean
 }
 
 export class RemoteControl {
@@ -25,7 +30,9 @@ export class RemoteControl {
       onStatus: () => deps.onStatus(this.status()),
       getPin: () => this.cfg().pin,
       getPort: () => this.cfg().port,
-      getLayout: () => ({ ...DEFAULT_LAYOUT, ...this.deps.data.settings.get().remote.layout })
+      getLayout: () => ({ ...DEFAULT_LAYOUT, ...this.deps.data.settings.get().remote.layout }),
+      getTls: deps.certDir ? () => loadOrCreateCertificate(deps.certDir!, localAddresses().map((a) => a.ip)) : undefined,
+      onVoice: deps.onVoice
     })
   }
 

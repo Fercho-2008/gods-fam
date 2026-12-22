@@ -38,6 +38,8 @@ export interface SundayState {
   projectionOpen: boolean
   video: { active: boolean; paused: boolean; volume: number }
   timer: { active: boolean; paused: boolean }
+  /** Asistente de voz del ordenador (null = apagado): el móvil puede hablarle y ve lo que responde. */
+  assistant?: { name: string; color: string; status: string; text: string } | null
 }
 
 /** Órdenes permitidas (se validan siempre, también las del propio ordenador). */

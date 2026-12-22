@@ -10,13 +10,15 @@ import { writeFakeEwb } from '../helpers/fakeEwb.ts'
 import { parseEwb } from '../../src/database/bible/ewb.ts'
 import { encodeGfb } from '../../src/database/bible/gfb.ts'
 import { writeFileSync } from 'node:fs'
-import { request as httpRequest } from 'node:http'
+import { request as tlsRequest } from 'node:https'
+// Sunday va cifrado con un certificado propio (autofirmado): el «móvil» de la prueba lo acepta, como al pulsar «Continuar»
+const httpRequest = (o, cb) => tlsRequest({ ...o, rejectUnauthorized: false }, cb)
 
 /** Petición al servidor de GOD'S FAM SUNDAY como si fuera el navegador del móvil. */
 function http(port, method, path, { body, cookie } = {}) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? undefined : JSON.stringify(body)
-    const headers = { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}` }
+    const headers = { Host: `127.0.0.1:${port}`, Origin: `https://127.0.0.1:${port}` }
     if (data) headers['Content-Type'] = 'application/json'
     if (cookie) headers.Cookie = cookie
     const req = httpRequest({ host: '127.0.0.1', port, method, path, headers }, (res) => {
@@ -104,7 +106,7 @@ const FEED = `http://127.0.0.1:${feedServer.address().port}/releases`
 
 async function launch() {
   const app = await electron.launch({
-    args: [join(root, 'out/main/index.js'), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    args: [join(root, 'out/main/index.js'), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--user-data-dir=' + join(dataDir, 'chromium'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     cwd: root,
     env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '', GF_NO_SPLASH: '1', GODSFAM_UPDATE_FEED: FEED }
   })

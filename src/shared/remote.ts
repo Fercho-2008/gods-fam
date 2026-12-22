@@ -33,6 +33,8 @@ export interface RemoteStatus {
   running: boolean
   error: string | null
   port: number
+  /** La página va cifrada (https): hace falta para usar el micrófono del móvil con el asistente. */
+  secure: boolean
   pin: string
   /** Direcciones IPv4 de la red local de este ordenador (Wi-Fi, Ethernet…). */
   addresses: Array<{ ip: string; iface: string }>

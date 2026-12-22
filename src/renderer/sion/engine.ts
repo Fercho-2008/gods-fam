@@ -206,6 +206,31 @@ export class SionEngine {
     this.wakeRec = rec
   }
 
+  /**
+   * Orden hablada desde el móvil (pulsar y hablar en GOD'S FAM SUNDAY): ya es la orden, sin «Oye …».
+   * Se reconoce con los mismos dos reconocedores que el micrófono del ordenador. Si el asistente está hablando, se ignora.
+   */
+  phone(bytes: Uint8Array): void {
+    if (!this.model || this.mode === 'off' || this.mode === 'muted') return
+    const n = bytes.length >> 1
+    const view = new DataView(bytes.buffer, bytes.byteOffset, n * 2)
+    const pcm = new Float32Array(n)
+    for (let i = 0; i < n; i++) pcm[i] = view.getInt16(i * 2, true) / 32768
+    // silencio al final: así el reconocedor sabe que la frase ha terminado sin esperar al micrófono
+    const tail = new Float32Array(RATE)
+    if (this.mode === 'command') {
+      for (const d of [pcm, tail]) {
+        this.cmdRec?.acceptWaveformFloat(d, RATE)
+        this.guideRec?.acceptWaveformFloat(d, RATE)
+      }
+      return
+    }
+    this.utter = []
+    this.utterLen = 0
+    this.emit({ type: 'wake' })
+    this.listenCommand([pcm, tail])
+  }
+
   private fireWake(): void {
     const buffered = this.utter
     this.utter = []

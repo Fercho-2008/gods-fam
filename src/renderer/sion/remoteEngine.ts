@@ -10,6 +10,8 @@ export type EngineCommand =
   | { cmd: 'configure'; wake: boolean; sensitivity: number }
   | { cmd: 'vocab'; words: string[] }
   | { cmd: 'listen' | 'mute' | 'resume' | 'cancel' | 'stop' }
+  /** Solo del proceso principal (voz del móvil): PCM 16 bits, 16 kHz, mono. */
+  | { cmd: 'phone'; pcm: Uint8Array }
 
 export type RemoteEvent = EngineEvent | { type: 'started' } | { type: 'stopped' } | { type: 'boot' }
 
@@ -49,7 +51,7 @@ export class RemoteEngine {
     return this.isRunning
   }
 
-  private send(c: EngineCommand): void {
+  private send(c: Exclude<EngineCommand, { cmd: 'phone' }>): void {
     void api('sion:engine', c).catch(() => undefined)
   }
 

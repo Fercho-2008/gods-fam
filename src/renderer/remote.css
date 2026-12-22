@@ -36,3 +36,20 @@ body { background: #1f2228; color: #e6e8ec; font-family: Arial, Helvetica, sans-
 /* avisos */
 .rm-banner { position: fixed; left: 0; right: 0; top: 0; z-index: 20; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: #b30d0c; color: #fff; font-size: 14px; font-weight: 700; text-align: center; }
 .rm-toast { position: fixed; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 20; max-width: 480px; margin: 0 auto; padding: 12px 14px; background: #2e333a; border-left: 3px solid #ffb02e; color: #fff; font-size: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+
+/* ---- Hablar con el asistente desde el móvil (mantener pulsado) ---- */
+.pm { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 40; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.pm > * { pointer-events: auto; }
+.pm-btn { width: 68px; height: 68px; border-radius: 50%; border: 2px solid var(--pm); background: #272b32; color: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, .35), 0 0 18px color-mix(in srgb, var(--pm) 45%, transparent); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .12s, background .12s; }
+.pm-btn:active, .pm-btn.rec { transform: scale(1.08); background: var(--pm); color: #1f2228; }
+.pm-btn.rec { animation: pm-pulse 1s ease-in-out infinite; }
+.pm-btn.sending, .pm-btn.opening { opacity: .75; }
+.pm-btn.off { border-color: #5c616b; color: #9aa0aa; box-shadow: none; }
+.pm-btn:disabled { opacity: .4; }
+@keyframes pm-pulse { 50% { box-shadow: 0 0 0 4px rgba(0, 0, 0, .35), 0 0 0 12px color-mix(in srgb, var(--pm) 30%, transparent); } }
+.pm-label { font: 600 12px Arial, sans-serif; color: #e6e8eb; background: rgba(31, 34, 40, .92); padding: 3px 8px; border-radius: 3px; }
+.pm-bubble { max-width: min(78vw, 340px); background: #272b32; border: 1px solid #3a3f48; border-left: 3px solid var(--pm); padding: 8px 10px; font: 14px/1.35 Arial, sans-serif; color: #f1f2f4; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); display: flex; flex-direction: column; gap: 2px; }
+.pm-bubble b { font-size: 11px; color: var(--pm); letter-spacing: .02em; }
+.pm-bubble.warn { border-left-color: #e0a030; }
+@media (prefers-reduced-motion: reduce) { .pm-btn.rec { animation: none; } }

@@ -16,6 +16,7 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { createServer as createTlsServer } from 'node:https'
 import { networkInterfaces } from 'node:os'
 import { basename, extname, join } from 'node:path'
 import { SundayActionSchema, type SundayAction, type SundayState } from '@shared/sunday'
@@ -39,7 +40,14 @@ export interface RemoteDeps {
   getPort(): number
   /** Qué aparece en el móvil (lo quitado tampoco se acepta). */
   getLayout?(): RemoteLayout
+  /** Certificado propio: con él la página va cifrada (https), necesario para usar el micrófono del móvil. */
+  getTls?(): { key: string; cert: string } | null
+  /** Voz del móvil para el asistente (PCM 16 bits, 16 kHz, mono). false si el asistente no está activo. */
+  onVoice?(pcm: Buffer, device: string): boolean
 }
+
+/** Máximo de una orden hablada desde el móvil: 15 s de audio a 16 kHz y 16 bits. */
+export const MAX_VOICE_BYTES = 15 * 16000 * 2
 
 const COOKIE = 'gf_s'
 const MAX_DEVICES = 12
@@ -76,6 +84,7 @@ export class RemoteServer {
   private error: string | null = null
   private timers: NodeJS.Timeout[] = []
   private port = 0
+  private secure = false
 
   constructor(private deps: RemoteDeps) {}
 
@@ -90,6 +99,7 @@ export class RemoteServer {
       running: this.running,
       error: this.error,
       port: this.port || this.deps.getPort(),
+      secure: this.running ? this.secure : !!this.deps.getTls,
       pin: this.deps.getPin(),
       addresses: this.addresses,
       devices: [...this.sessions.values()].map(({ id, name, ip, connected, since, lastSeen, perms }) => ({ id, name, ip, connected, since, lastSeen, perms }))
@@ -108,13 +118,21 @@ export class RemoteServer {
     if (this.running) return
     this.error = null
     this.port = this.deps.getPort()
-    const server = createServer((req, res) => {
+    const onReq = (req: IncomingMessage, res: ServerResponse): void => {
       this.handle(req, res).catch((e) => {
         this.deps.log.error(`Remoto: ${String(e)}`)
         if (!res.headersSent) this.send(res, 500, { error: 'Error interno' })
         else res.end()
       })
-    })
+    }
+    let tls: { key: string; cert: string } | null = null
+    try {
+      tls = this.deps.getTls?.() ?? null
+    } catch (e) {
+      this.deps.log.warn(`Remoto: sin certificado, la página irá sin cifrar (${String(e)})`)
+    }
+    this.secure = !!tls
+    const server: Server = tls ? createTlsServer({ key: tls.key, cert: tls.cert }, onReq) : createServer(onReq)
     server.headersTimeout = 10_000
     server.requestTimeout = 15_000
     await new Promise<void>((resolve) => {
@@ -217,9 +235,10 @@ export class RemoteServer {
     if (req.method === 'GET' && path === '/api/me') return this.send(res, 200, this.me(session))
     if (req.method === 'GET' && path === '/api/events') return this.events(req, res, session)
     if (req.method === 'POST' && path === '/api/action') return this.action(req, res, session)
+    if (req.method === 'POST' && path === '/api/voice') return this.voice(req, res, session)
     if (req.method === 'POST' && path === '/api/logout') {
       this.kick(session.id, 'Has salido.')
-      res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`)
+      res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly${this.secure ? '; Secure' : ''}; SameSite=Strict; Path=/; Max-Age=0`)
       return this.send(res, 200, { ok: true })
     }
     return this.send(res, 404, { error: 'No existe' })
@@ -235,7 +254,7 @@ export class RemoteServer {
 
   private originAllowed(req: IncomingMessage): boolean {
     const origin = req.headers.origin
-    return !!origin && origin.toLowerCase() === `http://${(req.headers.host ?? '').toLowerCase()}`
+    return !!origin && origin.toLowerCase() === `http${this.secure ? 's' : ''}://${(req.headers.host ?? '').toLowerCase()}`
   }
 
   private session(req: IncomingMessage): Session | null {
@@ -288,7 +307,7 @@ export class RemoteServer {
     }
     this.sessions.set(token, s)
     this.deps.log.info(`Remoto: conectado «${s.name}» (${ip})`)
-    res.setHeader('Set-Cookie', `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}`)
+    res.setHeader('Set-Cookie', `${COOKIE}=${token}; HttpOnly${this.secure ? '; Secure' : ''}; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}`)
     this.send(res, 200, this.me(s))
     this.emit()
   }
@@ -322,6 +341,28 @@ export class RemoteServer {
     s.seen.set(id, code)
     if (s.seen.size > 300) s.seen.delete(s.seen.keys().next().value!)
     this.send(res, code, ok ? { ok: true } : { error: 'El programa no está listo' })
+  }
+
+  /** Orden hablada desde el móvil (pulsar y hablar): audio PCM 16 bits, 16 kHz, mono, como mucho 15 s. */
+  private async voice(req: IncomingMessage, res: ServerResponse, s: Session): Promise<void> {
+    if (!s.perms.project) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
+    if (!this.deps.onVoice) return this.send(res, 503, { error: 'El asistente no está disponible' })
+    const pcm = await new Promise<Buffer | null>((resolve) => {
+      let size = 0
+      const chunks: Buffer[] = []
+      req.on('data', (c: Buffer) => {
+        size += c.length
+        if (size > MAX_VOICE_BYTES) {
+          resolve(null)
+          req.destroy()
+        } else chunks.push(c)
+      })
+      req.on('end', () => resolve(Buffer.concat(chunks)))
+      req.on('error', () => resolve(null))
+    })
+    if (!pcm || pcm.length < 3200 || pcm.length % 2) return this.send(res, 400, { error: 'Audio no válido' })
+    const ok = this.deps.onVoice(pcm, s.name)
+    this.send(res, ok ? 200 : 503, ok ? { ok: true } : { error: 'Active el asistente en el ordenador' })
   }
 
   // ------------------------------------------------------------------------------------------ utilidades

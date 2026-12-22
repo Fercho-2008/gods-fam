@@ -9,6 +9,17 @@ import { api } from '../api'
 import { useApp } from './AppState'
 import { projection, subscribeProjection } from './projection'
 import { buildSundayState, runSundayAction } from './sunday'
+import { getSion, subscribeSion } from '../sion/store'
+import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
+import type { SundayState } from '@shared/sunday'
+
+/** Asistente para el móvil: nombre, color y lo que dice (sin el nivel del micrófono, que cambia sin parar). */
+function assistantForSunday(id: AssistantId | undefined): SundayState['assistant'] {
+  const v = getSion()
+  if (v.status === 'off' || !id) return null
+  const a = ASSISTANTS[id]
+  return { name: a.name, color: `rgb(${a.colors[0].join(',')})`, status: v.status, text: v.text }
+}
 
 let status: RemoteStatus | null = null
 const subs = new Set<() => void>()
@@ -20,10 +31,11 @@ export const useRemote = (): RemoteStatus | null => useSyncExternalStore((f) => 
 
 /** Montado una vez en la ventana principal. */
 export function useRemoteBridge(): void {
-  const { service, selectItem } = useApp()
+  const { service, selectItem, settings } = useApp()
   const remote = useRemote()
-  const ctx = useRef({ service, selectItem })
-  ctx.current = { service, selectItem }
+  const assistant = settings?.sion.enabled ? settings.sion.assistant : undefined
+  const ctx = useRef({ service, selectItem, assistant })
+  ctx.current = { service, selectItem, assistant }
 
   useEffect(() => {
     void api('remote:status').then(setRemoteStatus).catch(() => {})
@@ -51,7 +63,7 @@ export function useRemoteBridge(): void {
     if (!running || timer.current) return
     timer.current = window.setTimeout(() => {
       timer.current = null
-      const json = JSON.stringify(buildSundayState(ctx.current.service, projection.get()))
+      const json = JSON.stringify({ ...buildSundayState(ctx.current.service, projection.get()), assistant: assistantForSunday(ctx.current.assistant) })
       if (json === last.current) return
       last.current = json
       void api('remote:state', JSON.parse(json)).catch(() => {})
@@ -63,7 +75,12 @@ export function useRemoteBridge(): void {
       return
     }
     schedule.current()
-    return subscribeProjection(() => schedule.current())
-  }, [running, service])
+    const offP = subscribeProjection(() => schedule.current())
+    const offS = subscribeSion(() => schedule.current())
+    return () => {
+      offP()
+      offS()
+    }
+  }, [running, service, assistant])
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 }
