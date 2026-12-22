@@ -26,6 +26,14 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
     configurable. Nunca en la ventana de proyección.
   - ✅ el usuario aprueba la esfera v3 y la posición. En Ajustes: **tamaño ajustable** (deslizador 160–400 px,
     280 por defecto) y **posición** (abajo centro · abajo derecha · abajo izquierda · centro · arriba derecha).
+- 🟡 22-12-2026 · Paso 3: laboratorio de reconocimiento (frases sintetizadas con las 3 voces de Windows, vosk-browser
+  en Electron, modelo small-es-0.42):
+  - órdenes en texto libre: «pon génesis uno uno», «proyecta», «siguiente diapositiva», «salmo veintitrés»,
+    «busca la canción santo por siempre» → reconocidas palabra por palabra con las 3 voces;
+  - activación: con gramática mínima «oye X» salta con cualquier «oye s…»; con palabras señuelo no salta nunca en
+    frases trampa, pero «oye sion» quedaba demasiado estricto. Regla: **«oye» obligatorio delante**; se aceptan
+    variantes de acento y parecidas (síon/sión, shálom/shalóm/shalon/salom, éden/eden/edem) por petición del usuario.
+  - pendiente: equilibrio variantes/señuelos y prueba con voz real del usuario.
 - ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)
