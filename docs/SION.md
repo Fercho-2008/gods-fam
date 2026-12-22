@@ -33,7 +33,14 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
   - activación: con gramática mínima «oye X» salta con cualquier «oye s…»; con palabras señuelo no salta nunca en
     frases trampa, pero «oye sion» quedaba demasiado estricto. Regla: **«oye» obligatorio delante**; se aceptan
     variantes de acento y parecidas (síon/sión, shálom/shalóm/shalon/salom, éden/eden/edem) por petición del usuario.
-  - pendiente: equilibrio variantes/señuelos y prueba con voz real del usuario.
+  - resultado con variantes (75 grabaciones sintéticas): EDÉN 100 % en edén/éden/eden/edem; SHALOM 100 % en
+    shalom/shálom/shalóm/salom; SION 100 % en «sión» (la forma natural); la voz sintética lee «sion» sin tilde como
+    «salón» y «síon» como «sí on». Frases trampa (oye canción, oye son, oye visión, oye hermano, el salón de la
+    iglesia, el jardín del edén, shalom a todos, sion es la ciudad de Dios…): **ninguna activa**. Cruces entre nombres
+    (decir «oye shalom» con SION activo) despiertan al asistente activo: aceptado, solo hay uno a la vez.
+  - variantes finales: sion = sión, sion, sí on, si on, zion · shalom = shalom, salón, jalón · edén = edén, eden.
+    El modelo no conoce salom/shalon/chalón/éden/edem como palabras, pero las reconoce por sonido como las de arriba.
+  - pendiente: prueba con la voz real del usuario y su micrófono.
 - ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)
