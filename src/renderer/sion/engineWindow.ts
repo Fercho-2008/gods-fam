@@ -44,6 +44,9 @@ window.sionHost.onCommand(async (raw) => {
       case 'phone':
         engine.phone(c.pcm)
         break
+      case 'phoneStream':
+        engine.phoneStream(c.pcm)
+        break
       case 'stop':
         await engine.stop(false)
         window.sionHost.emit({ type: 'stopped' })

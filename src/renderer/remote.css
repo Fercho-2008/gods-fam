@@ -53,3 +53,9 @@ body { background: #1f2228; color: #e6e8ec; font-family: Arial, Helvetica, sans-
 .pm-bubble b { font-size: 11px; color: var(--pm); letter-spacing: .02em; }
 .pm-bubble.warn { border-left-color: #e0a030; }
 @media (prefers-reduced-motion: reduce) { .pm-btn.rec { animation: none; } }
+.pm-row { display: flex; align-items: center; gap: 10px; }
+.pm-free { font: 600 13px Arial, sans-serif; color: #e6e8eb; background: #272b32; border: 1px solid #4a505a; border-radius: 3px; padding: 9px 11px; min-height: 40px; }
+.pm-free.on { background: var(--pm); border-color: var(--pm); color: #1f2228; }
+.pm-free:disabled { opacity: .45; }
+.pm-btn.live { background: color-mix(in srgb, var(--pm) 22%, #272b32); animation: pm-pulse 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pm-btn.live { animation: none; } }

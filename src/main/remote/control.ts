@@ -16,7 +16,7 @@ export interface RemoteControlDeps {
   /** Carpeta del certificado propio (conexión cifrada). Sin ella, la página va sin cifrar. */
   certDir?: string
   /** Voz del móvil para el asistente. */
-  onVoice?(pcm: Buffer, device: string): boolean
+  onVoice?(pcm: Buffer, device: string, stream: boolean): boolean
 }
 
 export class RemoteControl {

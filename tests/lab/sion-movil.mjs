@@ -83,6 +83,33 @@ try {
   const lastState = [...sse.matchAll(/event: state\ndata: (.+)\n/g)].map((m) => JSON.parse(m[1])).filter((s) => s.assistant).at(-1)
   check(!!lastState?.assistant?.name, `El móvil recibe al asistente: ${lastState?.assistant?.name} · «${lastState?.assistant?.text}»`)
 
+  // 4b) Manos libres: trozos de 250 ms a ritmo real, con «Oye SION» incluido
+  if (process.argv[4]) {
+    await page.waitForFunction(() => !/Procesando|Escuchando/.test(document.querySelector('.sion-orb-text')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => {})
+    await page.waitForTimeout(2500)
+    await page.evaluate(() => { window.__s = [] })
+    const stream = Buffer.concat([readFileSync(process.argv[4]).subarray(44), Buffer.alloc(16000 * 2 * 3)])
+    const sendChunk = (b) => fetch(base + '/api/voice-stream', { method: 'POST', headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/octet-stream' }, body: b })
+    let okChunks = 0
+    const t1 = Date.now()
+    for (let i = 0; i < stream.length; i += 8000) {
+      if ((await sendChunk(stream.subarray(i, i + 8000))).status === 200) okChunks++
+      const wait = t1 + ((i + 8000) / 32000) * 1000 - Date.now()
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+    }
+    check(okChunks > 0, `Manos libres: ${okChunks} trozos aceptados`)
+    await page.waitForFunction(() => /negro/i.test(document.querySelector('.sion-orb-text')?.textContent ?? ''), null, { timeout: 8000 }).catch(() => {})
+    const said = await page.evaluate(() => window.__s)
+    log('   manos libres dijo:', JSON.stringify(said))
+    check(said.some((x) => /negro/i.test(x)), '«Oye SION, pasa a negro» por manos libres: pantalla en negro')
+    // otro móvil a la vez: rechazado
+    const l2 = await fetch(base + '/api/login', { method: 'POST', headers: H, body: JSON.stringify({ name: 'Otro', pin: st.pin }) })
+    const c2 = (l2.headers.get('set-cookie') ?? '').split(';')[0]
+    await sendChunk(Buffer.alloc(8000))
+    const other = await fetch(base + '/api/voice-stream', { method: 'POST', headers: { Origin: base, Cookie: c2 }, body: Buffer.alloc(8000) })
+    check(other.status === 409, 'Un segundo móvil en manos libres a la vez: rechazado')
+  }
+
   // 5) Sin sesión no se acepta audio
   const anon = await fetch(base + '/api/voice', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/octet-stream' }, body: pcm })
   check(anon.status === 401, 'Sin PIN no se acepta audio')

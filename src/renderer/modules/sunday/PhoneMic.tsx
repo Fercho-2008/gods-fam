@@ -105,31 +105,120 @@ export function PhoneMic({ assistant, disabled }: { assistant: NonNullable<Sunda
     }
   }
 
+  // ------------------------------------------------------------ manos libres: el móvil hace de micrófono con «Oye …»
+  const [free, setFree] = useState(false)
+  const freeRef = useRef(false)
+  const flushTimer = useRef<number | null>(null)
+  const wakeLock = useRef<{ release(): Promise<void> } | null>(null)
+  const sendingRef = useRef(false)
+
+  const stopFree = (why?: string): void => {
+    freeRef.current = false
+    recording.current = false
+    setFree(false)
+    if (flushTimer.current) clearInterval(flushTimer.current)
+    flushTimer.current = null
+    chunks.current = []
+    void wakeLock.current?.release().catch(() => {})
+    wakeLock.current = null
+    release()
+    if (why) setNote(why)
+  }
+
+  const flush = async (): Promise<void> => {
+    if (!freeRef.current || sendingRef.current || !chunks.current.length) return
+    const pcm = toPcm16(chunks.current, mic.current?.ctx.sampleRate ?? 48000)
+    chunks.current = []
+    sendingRef.current = true
+    try {
+      const r = await fetch('/api/voice-stream', { method: 'POST', body: pcm, headers: { 'Content-Type': 'application/octet-stream' }, credentials: 'same-origin', cache: 'no-store' })
+      if (r.status === 409) stopFree('Otro móvil está usando manos libres.')
+      else if (r.status === 503) stopFree(`Active ${assistant.name} en el ordenador.`)
+      else if (r.status === 401 || r.status === 403) stopFree('Este dispositivo no puede usar manos libres.')
+    } catch {
+      /* un trozo perdido no importa: el siguiente sigue */
+    } finally {
+      sendingRef.current = false
+    }
+  }
+
+  const startFree = async (): Promise<void> => {
+    if (!secure) {
+      setNote('Para hablar desde el móvil, abra la dirección que empieza por https (la del código QR).')
+      return
+    }
+    try {
+      const m = await open()
+      if (m.ctx.state === 'suspended') await m.ctx.resume()
+      if (releaseTimer.current) clearTimeout(releaseTimer.current)
+      chunks.current = []
+      freeRef.current = true
+      recording.current = true
+      setFree(true)
+      flushTimer.current = window.setInterval(() => void flush(), 250)
+      // la pantalla no se apaga mientras está en manos libres (con la pantalla apagada el móvil corta el micrófono)
+      wakeLock.current = (await (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen').catch(() => null)) ?? null
+      setNote(`Manos libres: diga «Oye ${assistant.name}» y la orden.`)
+    } catch {
+      stopFree('El móvil no deja usar el micrófono. Permítalo para esta página en los ajustes del navegador.')
+    }
+  }
+
+  useEffect(() => {
+    const onVis = (): void => {
+      if (document.visibilityState === 'hidden' && freeRef.current) stopFree('Manos libres se ha parado al salir de la página. Vuelva a activarlo.')
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      if (freeRef.current) stopFree()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (disabled && freeRef.current) stopFree('Sin conexión con el ordenador: manos libres parado.')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled])
+
   const talking = assistant.status !== 'idle' && assistant.status !== 'error' && !!assistant.text
-  const label = phase === 'rec' ? 'Suelte para enviar' : phase === 'sending' ? 'Enviando…' : `Hablar con ${assistant.name}`
+  const label = free
+    ? `Diga «Oye ${assistant.name}»`
+    : phase === 'rec' ? 'Suelte para enviar' : phase === 'sending' ? 'Enviando…' : `Mantener para hablar`
   return (
     <div className="pm" style={{ ['--pm' as string]: assistant.color }}>
       {(talking || note) && (
-        <div className={'pm-bubble' + (note ? ' warn' : '')} role="status">
-          {!note && <b>{assistant.name}</b>}
-          <span>{note ?? assistant.text}</span>
+        <div className={'pm-bubble' + (note && !talking ? ' warn' : '')} role="status">
+          {talking && <b>{assistant.name}</b>}
+          <span>{talking ? assistant.text : note}</span>
         </div>
       )}
-      <button
-        className={'pm-btn ' + phase + (secure ? '' : ' off')}
-        disabled={disabled}
-        aria-label={label}
-        onPointerDown={(e) => {
-          e.preventDefault()
-          ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-          void start()
-        }}
-        onPointerUp={() => void stop()}
-        onPointerCancel={() => void stop()}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        {secure ? <Mic size={30} /> : <MicOff size={28} />}
-      </button>
+      <div className="pm-row">
+        <button
+          className={'pm-free' + (free ? ' on' : '')}
+          disabled={disabled || !secure}
+          aria-pressed={free}
+          onClick={() => (free ? stopFree() : void startFree())}
+          title="Escuchar siempre: se activa diciendo «Oye …», sin tocar el móvil"
+        >
+          Manos libres
+        </button>
+        <button
+          className={'pm-btn ' + (free ? 'live' : phase) + (secure ? '' : ' off')}
+          disabled={disabled}
+          aria-label={free ? 'Parar manos libres' : `Mantener para hablar con ${assistant.name}`}
+          onPointerDown={(e) => {
+            if (free) return
+            e.preventDefault()
+            ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+            void start()
+          }}
+          onPointerUp={() => (free ? stopFree() : void stop())}
+          onPointerCancel={() => !free && void stop()}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {secure ? <Mic size={30} /> : <MicOff size={28} />}
+        </button>
+      </div>
       <span className="pm-label">{label}</span>
     </div>
   )

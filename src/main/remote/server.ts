@@ -43,7 +43,7 @@ export interface RemoteDeps {
   /** Certificado propio: con él la página va cifrada (https), necesario para usar el micrófono del móvil. */
   getTls?(): { key: string; cert: string } | null
   /** Voz del móvil para el asistente (PCM 16 bits, 16 kHz, mono). false si el asistente no está activo. */
-  onVoice?(pcm: Buffer, device: string): boolean
+  onVoice?(pcm: Buffer, device: string, stream: boolean): boolean
 }
 
 /** Máximo de una orden hablada desde el móvil: 15 s de audio a 16 kHz y 16 bits. */
@@ -85,6 +85,8 @@ export class RemoteServer {
   private timers: NodeJS.Timeout[] = []
   private port = 0
   private secure = false
+  /** Móvil que está en «manos libres» y cuándo envió el último trozo. */
+  private streamer: { id: string; at: number } | null = null
 
   constructor(private deps: RemoteDeps) {}
 
@@ -236,6 +238,7 @@ export class RemoteServer {
     if (req.method === 'GET' && path === '/api/events') return this.events(req, res, session)
     if (req.method === 'POST' && path === '/api/action') return this.action(req, res, session)
     if (req.method === 'POST' && path === '/api/voice') return this.voice(req, res, session)
+    if (req.method === 'POST' && path === '/api/voice-stream') return this.voice(req, res, session, true)
     if (req.method === 'POST' && path === '/api/logout') {
       this.kick(session.id, 'Has salido.')
       res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly${this.secure ? '; Secure' : ''}; SameSite=Strict; Path=/; Max-Age=0`)
@@ -343,16 +346,23 @@ export class RemoteServer {
     this.send(res, code, ok ? { ok: true } : { error: 'El programa no está listo' })
   }
 
-  /** Orden hablada desde el móvil (pulsar y hablar): audio PCM 16 bits, 16 kHz, mono, como mucho 15 s. */
-  private async voice(req: IncomingMessage, res: ServerResponse, s: Session): Promise<void> {
+  /**
+   * Voz del móvil. Normal: una orden entera (pulsar y hablar, ≤15 s). `stream`: «manos libres», trozos seguidos
+   * (≤1 s cada uno) que hacen de micrófono con «Oye …»; solo un móvil a la vez (dos se mezclarían).
+   */
+  private async voice(req: IncomingMessage, res: ServerResponse, s: Session, stream = false): Promise<void> {
     if (!s.perms.project) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
     if (!this.deps.onVoice) return this.send(res, 503, { error: 'El asistente no está disponible' })
+    const now = Date.now()
+    if (stream && this.streamer && this.streamer.id !== s.id && now - this.streamer.at < 3000)
+      return this.send(res, 409, { error: 'Otro móvil está usando manos libres' })
+    const max = stream ? 16000 * 2 : MAX_VOICE_BYTES
     const pcm = await new Promise<Buffer | null>((resolve) => {
       let size = 0
       const chunks: Buffer[] = []
       req.on('data', (c: Buffer) => {
         size += c.length
-        if (size > MAX_VOICE_BYTES) {
+        if (size > max) {
           resolve(null)
           req.destroy()
         } else chunks.push(c)
@@ -360,8 +370,9 @@ export class RemoteServer {
       req.on('end', () => resolve(Buffer.concat(chunks)))
       req.on('error', () => resolve(null))
     })
-    if (!pcm || pcm.length < 3200 || pcm.length % 2) return this.send(res, 400, { error: 'Audio no válido' })
-    const ok = this.deps.onVoice(pcm, s.name)
+    if (!pcm || pcm.length < (stream ? 320 : 3200) || pcm.length % 2) return this.send(res, 400, { error: 'Audio no válido' })
+    if (stream) this.streamer = { id: s.id, at: now }
+    const ok = this.deps.onVoice(pcm, s.name, stream)
     this.send(res, ok ? 200 : 503, ok ? { ok: true } : { error: 'Active el asistente en el ordenador' })
   }
 

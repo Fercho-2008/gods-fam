@@ -141,3 +141,9 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
   volver a preguntarlo pasados unos días. Lo explica la ventana de Sunday.
 - Pruebas: `tests/lab/sion-movil.mjs` (11 comprobaciones ✔: https, PIN, audio aceptado, canción en Preparado en ~2 s, el móvil recibe la
   respuesta, sin PIN 401, audio largo rechazado). e2e 39/39 ✔ (adaptada a https). 🔌 Falta probarlo con un móvil de verdad.
+- ✅ **Manos libres desde el móvil** (22-12-2026, petición del usuario): interruptor «Manos libres» junto al botón. El móvil envía el micrófono
+  en trozos de 250 ms a `POST /api/voice-stream` (≤1 s por trozo, uno detrás de otro) y el motor los usa como micrófono con «Oye …»
+  (`engine.phoneStream`); mientras llegan, el micrófono del ordenador se ignora. Solo un móvil a la vez (409 al segundo). La pantalla
+  del móvil no se apaga (Wake Lock); al salir de la página se para y lo avisa. Lab: «Oye SION, pasa a negro» → pantalla en negro ✔.
+- ✅ Orden de un tirón con pausita tras el nombre: el motor ignora el nombre mal oído («oyes cien») como frase suelta y sigue
+  escuchando la orden (`stripWakeLoose`, `isScrap` en engine.ts). Antes se perdía la orden mientras procesaba ese trozo.

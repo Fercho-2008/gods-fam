@@ -61,6 +61,8 @@ export class SionEngine {
   private sensitivity = 3
   private micId = ''
   private micLabel = ''
+  /** Hasta cuándo manda el micrófono del móvil («manos libres»). */
+  private phoneUntil = 0
 
   on(fn: (e: EngineEvent) => void): () => void {
     this.listeners.add(fn)
@@ -159,6 +161,8 @@ export class SionEngine {
         lastLevel = now
         this.emit({ type: 'level', value: level })
       }
+      // con un móvil en «manos libres», manda el móvil (dos micrófonos a la vez estropearían el reconocimiento)
+      if (now < this.phoneUntil) return
       this.feed(data)
     }
     src.connect(this.node)
@@ -232,6 +236,25 @@ export class SionEngine {
     this.utterLen = 0
     this.emit({ type: 'wake' })
     this.listenCommand([pcm, tail])
+  }
+
+  /**
+   * «Manos libres» desde el móvil: trozos seguidos de audio (PCM 16 bits, 16 kHz) que hacen de micrófono,
+   * con «Oye …» incluido. Mientras llegan, el micrófono del ordenador se ignora.
+   */
+  phoneStream(bytes: Uint8Array): void {
+    if (!this.model || this.mode === 'off') return
+    const n = bytes.length >> 1
+    const view = new DataView(bytes.buffer, bytes.byteOffset, n * 2)
+    const pcm = new Float32Array(n)
+    let sum = 0
+    for (let i = 0; i < n; i++) {
+      pcm[i] = view.getInt16(i * 2, true) / 32768
+      sum += pcm[i] * pcm[i]
+    }
+    this.phoneUntil = performance.now() + 1500
+    this.emit({ type: 'level', value: Math.min(1, Math.sqrt(sum / Math.max(1, n)) * 6) })
+    this.feed(pcm)
   }
 
   private fireWake(): void {
