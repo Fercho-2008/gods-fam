@@ -22,6 +22,9 @@
 .sion-orb { position: fixed; z-index: 900; display: flex; flex-direction: column; align-items: center; pointer-events: none; transform-origin: 50% 40%; will-change: transform, opacity; }
 /* entra creciendo con un pequeño rebote; sale encogiéndose y desvaneciéndose (solo transform y opacidad: ligero) */
 .sion-orb.in { animation: sion-orb-in 0.5s cubic-bezier(0.18, 0.9, 0.32, 1.18) both; }
+.sion-orb.asleep { opacity: 0; animation: none; }
+/* ensayo invisible al encender el asistente: la tarjeta gráfica lo prepara todo y la primera aparición no da tirones */
+.sion-orb.warming { opacity: 0.01; animation: none; }
 .sion-orb.out { animation: sion-orb-out 0.38s cubic-bezier(0.5, 0, 0.75, 0) both; }
 .sion-orb.in .sion-orb-text { animation: sion-text-in 0.35s 0.12s ease-out both; }
 @keyframes sion-orb-in { from { opacity: 0; transform: scale(0.45) rotate(-25deg); } 60% { opacity: 1; } to { opacity: 1; transform: scale(1) rotate(0); } }
@@ -94,13 +97,16 @@
 .sion-place-bar button.primary:hover { background: #e3262b; }
 
 /* aura de activación: tinte de sus colores + línea de luz que recorre el borde de la ventana */
-@property --au-rot { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.sion-aura { position: fixed; inset: 0; z-index: 899; pointer-events: none; animation: sion-aura-life 1.9s ease-out forwards; }
-.sion-aura-tint { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 70% at 50% 100%, rgba(var(--au-a), 0.34), rgba(var(--au-b), 0.12) 55%, transparent 80%); box-shadow: inset 0 0 140px rgba(var(--au-a), 0.55), inset 0 0 40px rgba(var(--au-b), 0.35); animation: sion-aura-tint 1.9s ease-out forwards; }
-.sion-aura-ring { position: absolute; inset: 0; padding: 3px; background: conic-gradient(from var(--au-rot) at 50% 50%, transparent 0deg, rgba(var(--au-a), 1) 40deg, rgba(var(--au-b), 1) 75deg, #fff 90deg, transparent 130deg, transparent 180deg, rgba(var(--au-a), 1) 220deg, rgba(var(--au-b), 1) 255deg, #fff 270deg, transparent 310deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 6px rgba(var(--au-a), 0.9)); animation: sion-aura-spin 1.9s cubic-bezier(0.3, 0.1, 0.2, 1) forwards; }
-@keyframes sion-aura-life { 0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes sion-aura-tint { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes sion-aura-spin { from { --au-rot: 0deg; } to { --au-rot: 360deg; } }
-.sion-aura-hold { position: fixed; inset: 0; z-index: 898; pointer-events: none; box-shadow: inset 0 0 0 2px rgba(var(--au-a), 0.55), inset 0 0 60px rgba(var(--au-a), 0.22); animation: sion-aura-in 0.4s ease-out; }
-@keyframes sion-aura-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .sion-aura-ring { animation: none; } }
+.sion-aura { position: fixed; inset: 0; z-index: 899; pointer-events: none; opacity: 0; will-change: opacity; }
+.sion-aura-tint { position: absolute; inset: 0; opacity: 0; will-change: opacity; background: radial-gradient(ellipse 80% 70% at 50% 100%, rgba(var(--au-a), 0.34), rgba(var(--au-b), 0.12) 55%, transparent 80%); box-shadow: inset 0 0 140px rgba(var(--au-a), 0.55), inset 0 0 40px rgba(var(--au-b), 0.35); }
+.sion-aura-edge { position: absolute; overflow: hidden; display: block; }
+.sion-aura-edge.e-t { top: 0; left: 0; right: 0; height: 4px; }
+.sion-aura-edge.e-b { bottom: 0; left: 0; right: 0; height: 4px; }
+.sion-aura-edge.e-l { left: 0; top: 0; bottom: 0; width: 4px; }
+.sion-aura-edge.e-r { right: 0; top: 0; bottom: 0; width: 4px; }
+.sion-aura-edge b { position: absolute; display: block; will-change: transform; transform: translateX(-100%); }
+.sion-aura-edge.e-l b, .sion-aura-edge.e-r b { transform: translateY(-100%); }
+.sion-aura-edge.e-t b, .sion-aura-edge.e-b b { top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(var(--au-a), 1) 45%, rgba(var(--au-b), 1) 75%, #fff 92%, transparent); }
+.sion-aura-edge.e-l b, .sion-aura-edge.e-r b { left: 0; right: 0; top: 0; height: 40%; background: linear-gradient(180deg, transparent, rgba(var(--au-a), 1) 45%, rgba(var(--au-b), 1) 75%, #fff 92%, transparent); }
+.sion-aura-hold { position: fixed; inset: 0; z-index: 898; pointer-events: none; opacity: 0; will-change: opacity; transition: opacity 0.4s ease-out; box-shadow: inset 0 0 0 2px rgba(var(--au-a), 0.55), inset 0 0 60px rgba(var(--au-a), 0.22); }
+.sion-aura-hold.on { opacity: 1; }

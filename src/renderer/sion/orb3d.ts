@@ -67,6 +67,26 @@ const ICO = (() => {
   return { v: v.map((q) => [...q, Math.random()] as [number, number, number, number]), e: [...edges].map((s) => s.split('_').map(Number) as [number, number]) }
 })()
 
+/**
+ * Prepara la esfera sin verla (al encender el asistente, cuando el ordenador está libre): la primera vez que se dibuja
+ * el navegador compila el código y prepara el lienzo, y eso daba un tirón justo al aparecer.
+ */
+export function warmOrb(size: number, colors: [number, number, number][]): void {
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = Math.round(size)
+  const x = cv.getContext('2d')
+  if (!x) return
+  const k = cv.width / ORB_W
+  const anim = new OrbAnim()
+  const col = { main: colors[0], second: colors[1], core: colors[2] }
+  for (let i = 0; i < 12; i++) {
+    x.setTransform(k, 0, 0, k, 0, 0)
+    anim.draw(x, 1 / 60, (i % 4) / 3, col, 1)
+  }
+  x.font = 'bold 30px Arial'
+  x.fillText('SION', 10, 10)
+}
+
 export interface OrbColors {
   main: Rgb
   second: Rgb

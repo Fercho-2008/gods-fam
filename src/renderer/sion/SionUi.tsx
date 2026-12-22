@@ -14,6 +14,7 @@ import { sion } from './controller'
 import { speak, SpeakerMissing } from './speaker'
 import { SionOrb } from './SionOrb'
 import { SionAura } from './SionAura'
+import { warmOrb } from './orb3d'
 import { useSion } from './store'
 import './sion.css'
 
@@ -67,6 +68,27 @@ export function SionHost(): JSX.Element | null {
       }
     })
   }, [settings, updateSettings, setLibraryTab])
+  // la esfera se prepara sin verse al encender el asistente (así no da un tirón la primera vez que aparece)
+  const enabled = !!cfg?.enabled
+  const [warm, setWarm] = useState(false)
+  const warmKey = enabled ? `${cfg?.assistant}:${cfg?.size}` : ''
+  useEffect(() => {
+    if (!warmKey) return
+    const [id, size] = warmKey.split(':')
+    let off = 0
+    const run = (): void => {
+      warmOrb(Number(size) * Math.min(2, window.devicePixelRatio || 1), ASSISTANTS[id as keyof typeof ASSISTANTS].colors)
+      setWarm(true)
+      off = window.setTimeout(() => setWarm(false), 700)
+    }
+    const h = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 3000 }) : window.setTimeout(run, 500)
+    return () => {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(h)
+      else clearTimeout(h)
+      clearTimeout(off)
+      setWarm(false)
+    }
+  }, [warmKey])
   const v = useSion()
   useEffect(() => {
     if (v.status !== 'listening' && v.status !== 'waking' && v.status !== 'speaking') return
@@ -79,8 +101,8 @@ export function SionHost(): JSX.Element | null {
   if (!cfg || (!cfg.enabled && !placing)) return null
   return (
     <>
-      {cfg.enabled && !placing && <SionAura assistant={cfg.assistant} />}
-      <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} />
+      {cfg.enabled && !placing && <SionAura assistant={cfg.assistant} warm={warm} />}
+      <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} warm={warm && !placing} />
     </>
   )
 }

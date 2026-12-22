@@ -1,6 +1,6 @@
 /**
  * Esfera del asistente (diseño aprobado por el usuario, v4 «Reactor + Holograma» en 3D, ver orb3d.ts) que se mueve
- * según el volumen de quien habla. Canvas 2D a 30 fps y SOLO mientras se ve; fondo transparente con un halo
+ * según el volumen de quien habla. Canvas 2D a 60 fps (baja solo a 30 si el ordenador no llega) y SOLO mientras se ve; fondo transparente con un halo
  * oscuro suave para leerse sobre cualquier fondo. Vive en la ventana principal: nunca en la proyección ni en OBS.
  */
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
@@ -22,7 +22,7 @@ export interface OrbPlacing {
   onCancel: () => void
 }
 
-export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placing }: { assistant: AssistantId; size: number; position: string; posX?: number; posY?: number; placing?: OrbPlacing }): JSX.Element | null {
+export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placing, warm }: { assistant: AssistantId; size: number; position: string; posX?: number; posY?: number; placing?: OrbPlacing; warm?: boolean }): JSX.Element | null {
   const v = useSion()
   const show = VISIBLE.has(v.status) || !!placing
   // posición libre (y la que se va arrastrando), en px del centro de la esfera
@@ -37,12 +37,21 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
 
   // aparece al instante y desaparece suavemente (la animación sigue hasta que termina el fundido)
   useEffect(() => {
-    if (show) setMounted(true)
+    if (show || warm) setMounted(true)
     else {
       const t = setTimeout(() => setMounted(false), 380)
       return () => clearTimeout(t)
     }
-  }, [show])
+  }, [show, warm])
+
+  // el lienzo se prepara ya (tamaño y contexto), aunque la esfera esté dormida
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv) return
+    const px = Math.round(size * Math.min(2, window.devicePixelRatio || 1))
+    if (cv.width !== px) cv.width = cv.height = px
+    cv.getContext('2d')
+  }, [size])
 
   useEffect(() => {
     if (!mounted) return
@@ -53,14 +62,23 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
     const [main, second, core] = a.colors as [number, number, number][]
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const anim = new OrbAnim()
+    // el lienzo a su tamaño real en pantalla (no el doble y encogido): 4 veces menos píxeles que pintar
+    const px = Math.round(size * Math.min(2, window.devicePixelRatio || 1))
+    if (cv.width !== px) cv.width = cv.height = px
+    const k = px / ORB_W
     let last = 0
     let raf = 0
     let smooth = 0
+    // 60 fps (movimiento suave); si un ordenador no llega, baja solo a 30 fps sin saltos
+    let cost = 0
+    let minGap = 0
     const frame = (ms: number): void => {
       raf = requestAnimationFrame(frame)
-      if (ms - last < 33) return // 30 fps: suficiente y ligero para la 940M
-      const dt = last ? Math.min(0.1, (ms - last) / 1000) : 0.033
+      if (ms - last < minGap) return
+      const dt = last ? Math.min(0.1, (ms - last) / 1000) : 1 / 60
       last = ms
+      const t0 = performance.now()
+      x.setTransform(k, 0, 0, k, 0, 0)
       const s = getSion()
       const st = s.status
       // volumen de quien habla: usted (micrófono) o el asistente (su propia voz, tramo a tramo)
@@ -68,7 +86,8 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
       const target =
         voice !== null ? Math.min(1, voice * 1.15) : st === 'listening' || st === 'waking' ? Math.min(1, s.level * 1.4) : st === 'processing' || st === 'executing' ? 0.25 : 0.08
       // sube al momento y baja más despacio: el movimiento se nota y no tiembla
-      smooth += (target - smooth) * (target > smooth ? 0.6 : 0.18)
+      // (por tiempo, no por fotograma: igual a 60 que a 30 fps)
+      smooth += (target - smooth) * (1 - Math.pow(target > smooth ? 0.4 : 0.82, dt * 30))
       const sp = st === 'processing' || st === 'executing' ? 2.4 : st === 'error' ? 0.4 : 1
       const m = st === 'error' ? ([255, 120, 60] as [number, number, number]) : main
       anim.draw(x, reduced ? dt * 0.25 : dt, reduced ? smooth * 0.4 : smooth, { main: m, second, core }, sp)
@@ -78,10 +97,16 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
       x.fillText(a.name, ORB_W / 2 + 2, ORB_W - 50)
       x.fillStyle = `rgb(${second.join(',')})`
       x.fillText(a.name, ORB_W / 2, ORB_W - 52)
+      cost = cost * 0.9 + (performance.now() - t0) * 0.1
+      minGap = cost > 7 ? 30 : cost < 4 ? 0 : minGap
     }
     raf = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(raf)
-  }, [mounted, assistant])
+    return () => {
+      cancelAnimationFrame(raf)
+      x.setTransform(1, 0, 0, 1, 0, 0)
+      x.clearRect(0, 0, cv.width, cv.height)
+    }
+  }, [mounted, assistant, size])
 
   useEffect(() => {
     if (!placing) return
@@ -92,7 +117,7 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
     return () => window.removeEventListener('keydown', onKey)
   }, [placing])
 
-  if (!mounted) return null
+  // dormida: la esfera sigue creada pero oculta y quieta (así aparecer no cuesta nada: sin tirón la primera vez)
   const free = placing ? drag : position === 'free' ? clampCenter((posX / 100) * window.innerWidth, (posY / 100) * window.innerHeight, size) : null
   const style: React.CSSProperties = { width: size }
   if (free) Object.assign(style, { left: free[0], top: free[1], marginLeft: -size / 2, marginTop: -size / 2 })
@@ -113,15 +138,15 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
   return (
     <>
       {placing && <div className="sion-place-hint">Arrastre la esfera hasta donde la quiera y pulse «Guardar aquí»</div>}
-      <div className={'sion-orb ' + (free ? 'pos-free' : 'pos-' + position) + (show ? ' in' : ' out') + (placing ? ' placing' : '')} style={style} aria-live="polite">
-        <canvas ref={ref} width={ORB_W} height={ORB_W} style={{ width: size, height: size }} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+      <div className={'sion-orb ' + (free ? 'pos-free' : 'pos-' + position) + (show ? ' in' : warm ? ' warming' : mounted ? ' out' : ' asleep') + (placing ? ' placing' : '')} style={style} aria-live="polite" aria-hidden={!mounted}>
+        <canvas ref={ref} style={{ width: size, height: size }} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
         {placing ? (
           <div className="sion-place-bar">
             <button className="primary" onClick={save}>Guardar aquí</button>
             <button onClick={placing.onCancel}>Cancelar</button>
           </div>
         ) : (
-          v.text && <div className={'sion-orb-text' + (v.status === 'error' ? ' err' : '')}>{v.text}</div>
+          mounted && v.text && <div className={'sion-orb-text' + (v.status === 'error' ? ' err' : '')}>{v.text}</div>
         )}
       </div>
     </>
