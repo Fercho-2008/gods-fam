@@ -2,8 +2,8 @@
  * Interfaz del asistente: botones propios de la barra (ajustes con el logo + «Hablar»), panel de ajustes propio
  * (no está en Configuración, decisión del usuario) y el anfitrión que aplica los ajustes y dibuja la esfera.
  */
-import { useEffect, useRef, useState } from 'react'
-import { Mic, MicOff, RotateCcw, Volume2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Move, Mic, MicOff, RotateCcw, Volume2 } from 'lucide-react'
 import heart from '../assets/sion-heart-128.png'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
@@ -16,12 +16,46 @@ import { useSion } from './store'
 import './sion.css'
 
 const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
-const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, position: 'bc' }
+const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, position: 'bc', posX: 50, posY: 70 }
+
+/** Modo «colocar la esfera arrastrando»: solo se entra desde el apartado Esfera del panel. */
+let placingNow = false
+const placingSubs = new Set<() => void>()
+function setPlacing(on: boolean): void {
+  placingNow = on
+  placingSubs.forEach((f) => f())
+}
+const usePlacing = (): boolean =>
+  useSyncExternalStore(
+    (f) => {
+      placingSubs.add(f)
+      return () => placingSubs.delete(f)
+    },
+    () => placingNow
+  )
 
 /** Aplica los ajustes al controlador, dibuja la esfera y atiende Esc para cancelar. Montado una vez en App. */
 export function SionHost(): JSX.Element | null {
-  const { settings, updateSettings } = useApp()
+  const { settings, updateSettings, setDialog } = useApp()
   const cfg = settings?.sion
+  const placingOn = usePlacing()
+  const placing = useMemo(
+    () =>
+      placingOn
+        ? {
+            onSave: (posX: number, posY: number) => {
+              setPlacing(false)
+              void updateSettings({ sion: { position: 'free', posX, posY } })
+              setDialog('sion')
+            },
+            onCancel: () => {
+              setPlacing(false)
+              setDialog('sion')
+            }
+          }
+        : undefined,
+    [placingOn, updateSettings, setDialog]
+  )
   useEffect(() => {
     sion.apply(settings, () => void updateSettings({ sion: { enabled: false } }))
   }, [settings, updateSettings])
@@ -34,8 +68,8 @@ export function SionHost(): JSX.Element | null {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [v.status])
-  if (!cfg?.enabled) return null
-  return <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} />
+  if (!cfg || (!cfg.enabled && !placing)) return null
+  return <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} />
 }
 
 /** Botones de la barra: el del logo (ajustes, siempre) y el de activación (si está encendido y con botón). */
@@ -250,8 +284,16 @@ export function SionDialog(): JSX.Element {
               <option value="br">Abajo a la derecha</option>
               <option value="c">En el centro</option>
               <option value="tr">Arriba a la derecha</option>
+              <option value="free">Donde yo la coloque</option>
             </select>
           </label>
+          <div className="row">
+            <span />
+            <button className="sion-plain sion-place" onClick={() => { setDialog(null); setPlacing(true) }}>
+              <Move size={15} /> Colocar arrastrando
+            </button>
+            <span />
+          </div>
         </fieldset>
 
         {msg && <p className="sion-warn">{msg}</p>}

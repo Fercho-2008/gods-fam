@@ -3,7 +3,7 @@
  * núcleo con rayos que crece con la voz. Canvas 2D a 30 fps y SOLO mientras se ve; fondo transparente con un halo
  * oscuro suave para leerse sobre cualquier fondo. Vive en la ventana principal: nunca en la proyección ni en OBS.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { getSion, useSion } from './store'
 
@@ -19,9 +19,27 @@ interface Particle {
   k: 0 | 1
 }
 
-export function SionOrb({ assistant, size, position }: { assistant: AssistantId; size: number; position: string }): JSX.Element | null {
+/** Centro de la esfera (en px) limitado para que quede entera dentro de la ventana. */
+function clampCenter(x: number, y: number, size: number): [number, number] {
+  const h = size / 2
+  return [Math.min(Math.max(x, h), window.innerWidth - h), Math.min(Math.max(y, h), window.innerHeight - h - 24)]
+}
+
+export interface OrbPlacing {
+  onSave: (posX: number, posY: number) => void
+  onCancel: () => void
+}
+
+export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placing }: { assistant: AssistantId; size: number; position: string; posX?: number; posY?: number; placing?: OrbPlacing }): JSX.Element | null {
   const v = useSion()
-  const show = VISIBLE.has(v.status)
+  const show = VISIBLE.has(v.status) || !!placing
+  // posición libre (y la que se va arrastrando), en px del centro de la esfera
+  const [drag, setDrag] = useState<[number, number] | null>(null)
+  const grab = useRef<{ dx: number; dy: number } | null>(null)
+  useEffect(() => {
+    if (placing) setDrag(clampCenter((posX / 100) * window.innerWidth, (posY / 100) * window.innerHeight, size))
+    else setDrag(null)
+  }, [placing, posX, posY, size])
   const [mounted, setMounted] = useState(show)
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -141,11 +159,47 @@ export function SionOrb({ assistant, size, position }: { assistant: AssistantId;
     return () => cancelAnimationFrame(raf)
   }, [mounted, assistant])
 
+  useEffect(() => {
+    if (!placing) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') placing.onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [placing])
+
   if (!mounted) return null
+  const free = placing ? drag : position === 'free' ? clampCenter((posX / 100) * window.innerWidth, (posY / 100) * window.innerHeight, size) : null
+  const style: React.CSSProperties = { width: size }
+  if (free) Object.assign(style, { left: free[0], top: free[1], marginLeft: -size / 2, marginTop: -size / 2 })
+  const down = (e: RPointerEvent<HTMLCanvasElement>): void => {
+    if (!placing || !drag) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    grab.current = { dx: e.clientX - drag[0], dy: e.clientY - drag[1] }
+  }
+  const move = (e: RPointerEvent<HTMLCanvasElement>): void => {
+    if (grab.current) setDrag(clampCenter(e.clientX - grab.current.dx, e.clientY - grab.current.dy, size))
+  }
+  const up = (): void => {
+    grab.current = null
+  }
+  const save = (): void => {
+    if (drag) placing?.onSave(Math.round((drag[0] / window.innerWidth) * 1000) / 10, Math.round((drag[1] / window.innerHeight) * 1000) / 10)
+  }
   return (
-    <div className={'sion-orb pos-' + position + (show ? ' in' : ' out')} style={{ width: size }} aria-live="polite">
-      <canvas ref={ref} width={W} height={W} style={{ width: size, height: size }} aria-hidden="true" />
-      {v.text && <div className={'sion-orb-text' + (v.status === 'error' ? ' err' : '')}>{v.text}</div>}
-    </div>
+    <>
+      {placing && <div className="sion-place-hint">Arrastre la esfera hasta donde la quiera y pulse «Guardar aquí»</div>}
+      <div className={'sion-orb ' + (free ? 'pos-free' : 'pos-' + position) + (show ? ' in' : ' out') + (placing ? ' placing' : '')} style={style} aria-live="polite">
+        <canvas ref={ref} width={W} height={W} style={{ width: size, height: size }} aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+        {placing ? (
+          <div className="sion-place-bar">
+            <button className="primary" onClick={save}>Guardar aquí</button>
+            <button onClick={placing.onCancel}>Cancelar</button>
+          </div>
+        ) : (
+          v.text && <div className={'sion-orb-text' + (v.status === 'error' ? ' err' : '')}>{v.text}</div>
+        )}
+      </div>
+    </>
   )
 }

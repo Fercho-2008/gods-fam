@@ -198,7 +198,10 @@ export const SettingsSchema = z.object({
       /** 1 = muy tolerante … 5 = muy exigente al reconocer «Oye …». */
       sensitivity: z.number().int().min(1).max(5).default(3),
       size: z.number().int().min(160).max(400).default(280),
-      position: z.enum(['bc', 'br', 'bl', 'c', 'tr']).default('bc')
+      position: z.enum(['bc', 'br', 'bl', 'c', 'tr', 'free']).default('bc'),
+    /** centro de la esfera en % de la ventana (posición «free», colocada arrastrando) */
+    posX: z.number().min(0).max(100).default(50),
+    posY: z.number().min(0).max(100).default(70)
     })
     .prefault({})
 })
