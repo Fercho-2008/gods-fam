@@ -156,10 +156,15 @@ class Controller {
     this.engine.mute()
     setSion({ status: 'processing', heard: text, text: 'Procesando…', level: 0 })
     try {
-      let intent = interpret(text)
-      // al decirlo de un tirón, a veces queda un trozo del nombre delante («ción crea una canción…»): se prueba sin él
-      if (intent.kind === 'unknown' && text.includes(' ')) {
-        const alt = interpret(text.slice(text.indexOf(' ') + 1))
+      // «oye» mal oído delante: se quita con la palabra siguiente (el nombre) antes de entender la orden
+      const lead = /^(oye|oyes|oyen|oyé|hoy|olle|oie|oí|oe) \S+ (.+)$/.exec(text)
+      let intent = interpret(lead ? lead[2] : text)
+      if (lead && intent.kind === 'unknown') intent = interpret(text)
+      // al decirlo de un tirón, delante queda «oye» + el nombre mal oído («oyes guion proyecta…», «ción crea…»):
+      // se prueba quitando hasta tres palabras del principio
+      const words = text.split(' ')
+      for (let k = 1; intent.kind === 'unknown' && k <= 3 && k < words.length; k++) {
+        const alt = interpret(words.slice(k).join(' '))
         if (alt.kind !== 'unknown') intent = alt
       }
       if (intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
