@@ -1,0 +1,29 @@
+# GOD'S FAM — SION (asistente de voz local)
+
+Rama `jarvis`. Spec completa del usuario en la conversación del 22-12-2026. Nombre provisional: debe poder cambiarse
+sin tocar la arquitectura (un único sitio con el nombre y la palabra de activación).
+
+## Registro de avance (se actualiza en cada paso)
+- ✅ 22-12-2026 · Paso 1: inspección (resultados abajo).
+- ▶ Paso 2: arquitectura propuesta; pendientes las decisiones del usuario (palabra de activación, voz, modelo en el instalador).
+
+## Inspección (PC de desarrollo, Windows 10)
+- Voces locales en español de España: OneCore **Pablo**, **Laura**, **Helena**; SAPI Helena Desktop. Sin Internet.
+- Dispositivos: Micrófono Realtek, Altavoces Realtek, VB-Audio Virtual Cable (CABLE Input/Output, posible ruta de OBS).
+  No hay cascos conectados ahora mismo.
+- Reconocimiento candidato: **Vosk** con `vosk-browser` 0.0.8 (Apache-2.0, WASM en un Worker, sin llamadas de red,
+  sin eval; 5,8 MB) + modelo `vosk-model-small-es-0.42` (Apache-2.0, 38 MB comprimido; SHA-256 del ZIP
+  09B239888F633EF2F0B4E09736E3D9936ACFD810BC65D53FAD45261762C6511F). Admite gramática limitada en tiempo de ejecución.
+- Descartados: Porcupine (necesita clave de acceso comercial), Whisper.cpp (modelo ≥75 MB y 1–2 s por orden en CPU de 2015,
+  binario nativo), servicios en la nube (prohibidos por la spec).
+
+## Arquitectura propuesta
+| Parte | Dónde | Cómo |
+|---|---|---|
+| Captura | renderer principal | `getUserMedia` con el `deviceId` elegido; nunca el predeterminado si se eligió otro |
+| Palabra de activación | Worker (WASM) | Vosk con gramática mínima `["sion", "[unk]"]`: barato, no transcribe nada más |
+| Orden | mismo Worker | Vosk con gramática de órdenes + libros + títulos de canciones, ventana de 5 s |
+| Interpretación | `src/shared/sion/` | reglas propias, puras y con pruebas (preparar ≠ proyectar) |
+| Ejecución | renderer | las funciones que ya existen (loaders, projection, servicio) |
+| Voz | proceso aparte | WinRT SpeechSynthesis → WAV → `audio.setSinkId(cascos)`; si faltan los cascos, no suena |
+| Interfaz | ventana principal | esfera SVG/CSS 100–130 px abajo en el centro; nunca en la proyección |
