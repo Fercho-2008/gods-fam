@@ -4,6 +4,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-22
+
+### Añadido
+- **Asistente de voz SION** (con SHALOM y EDÉN como voces alternativas), apagado por defecto: se enciende con su propio botón
+  de la barra (el corazón). Funciona sin Internet: el reconocimiento de voz va dentro del programa.
+  - Se despierta con «Oye Sion» (o el nombre del asistente elegido) o con el botón «Hablar», y entiende la orden dicha de un
+    tirón: «Oye Sion, proyecta Santo por siempre», «pasa a negro», «la segunda diapositiva», «Juan 3:16 en la NVI»…
+  - Proyecta canciones y pasajes por su nombre, cambia de diapositiva, de traducción de la Biblia y de asistente
+    («quiero hablar con Shalom»), crea canciones nuevas («crea una canción llamada Dios es fiel») y pide que se repita si no entiende.
+  - Responde con voz de Windows y muestra una esfera 3D que se mueve con el volumen de quien habla; se puede colocar donde se quiera.
+- **SION desde el móvil** (GOD'S FAM SUNDAY): botón para hablar manteniendo pulsado o modo manos libres. La conexión con el móvil
+  va ahora cifrada (https con certificado propio); la primera vez el navegador avisa de que «no es privada»: se acepta una vez.
+
+### Cambiado
+- Animaciones del asistente más fluidas (60 fotogramas por segundo; bajan solas a 30 en ordenadores lentos).
+
 ## [0.3.0] - 2026-12-22
 
 ### Añadido

@@ -35,6 +35,13 @@ if (-not (Test-Path 'node_modules\electron\dist\electron.exe') -or -not (Test-Pa
   if ($LASTEXITCODE -eq 0) { Set-Content $lockMark $lockHash }
 }
 
+# 2b. Modelo de voz del asistente SION (solo si falta; ~40 MB, se descarga una vez y se comprueba su huella)
+if ((Test-Path 'scripts\sion-modelo.mjs') -and -not (Test-Path 'resources\sion\modelo-es.tar.gz')) {
+  Say 'Descargando el modelo de voz del asistente (solo la primera vez)...'
+  node scripts/sion-modelo.mjs
+  if ($LASTEXITCODE -ne 0) { Say 'Sin conexión: el asistente de voz no estará disponible hasta la próxima vez.' }
+}
+
 # 3. Compilar (solo si cambió el código)
 $rev = if (Get-Command git -ErrorAction SilentlyContinue) { git rev-parse HEAD } else { 'sin-git' }
 $buildMark = 'out\.gf-build'

@@ -21,6 +21,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Modelo de voz de SION (va dentro del instalador; se comprueba su huella)
+        run: node scripts/sion-modelo.mjs
       - name: La etiqueta coincide con package.json
         shell: bash
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"

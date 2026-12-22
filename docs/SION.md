@@ -153,3 +153,15 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
   Se mueve con el VOLUMEN de quien habla: micrófono (usted) o la voz del asistente (`speakingLevel()` en speaker.ts calcula el
   volumen del propio WAV cada 30 ms). Con la voz: la malla saca picos, la esfera interior se hincha, el núcleo crece, las órbitas
   aceleran y cada golpe de voz lanza una onda. Sube al momento y baja despacio (no tiembla). Movimiento reducido respetado.
+
+## Fluidez y versión 0.4.0 (22-12-2026)
+- ✅ Esfera a 60 fps dibujada a su tamaño real en pantalla (antes lienzo de 600 px encogido); si un fotograma cuesta más de 7 ms
+  baja sola a 30 fps. Suavizado del volumen por tiempo (igual a 30 que a 60 fps). La esfera queda creada y dormida (opacidad 0)
+  y al encender el asistente se hace un «ensayo invisible» (warmOrb + animaciones al 1 %) para que la primera aparición no dé tirones.
+- ✅ Aura: la luz del borde ya no es un degradado cónico que gira (repintaba toda la ventana): cuatro estelas que solo se
+  desplazan (transform) con Web Animations; las piezas están siempre creadas y transparentes.
+- Medido con `tests/lab/sion-fluidez.mjs`: reposo 61 fps, esfera escuchando 60 fps sin tirones, activaciones 2.ª y siguientes
+  60 fps sin tirones; la primera de la sesión 53 fps con 2 fotogramas largos (antes 43 fps y 4).
+- Modelo de voz en el instalador: los workflows de GitHub ejecutan `node scripts/sion-modelo.mjs` antes de compilar
+  (comprueba SHA256) y `abrir-gods-fam.ps1` lo descarga si falta.
+- 0.4.0: `jarvis` unida a `main`; SION sigue apagado por defecto (`sion.enabled` false).

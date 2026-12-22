@@ -67,6 +67,9 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- ✅ **0.4.0** (22-12-2026): SION unido a `main` (apagado por defecto). Modelo de voz: lo preparan los workflows y
+  `abrir-gods-fam.ps1` (`node scripts/sion-modelo.mjs`). El usuario actualiza él mismo su app del escritorio (no abrir su acceso
+  directo ni tocar la carpeta `gods-fam`) y publica él el borrador de la versión en Releases.
 **Versión 0.3.0 (22-12-2026: diapositiva de texto, plantillas, deshacer, papelera, exportar/importar, emergencia, ensayo, perfiles, buscar en todo) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
 - ✅ 157 pruebas unitarias · ✅ 39 pasos e2e sobre Electron real (22-12-2026, esquema v13).
 - ✅ **0.3.0** (22-12-2026, petición «haz lo que queda del punto 1 y 2, más fluido y publica»): migración v13 (templates, trash,

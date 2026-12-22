@@ -18,6 +18,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Modelo de voz de SION (va dentro del instalador; se comprueba su huella)
+        run: node scripts/sion-modelo.mjs
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
