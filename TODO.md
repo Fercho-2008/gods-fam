@@ -50,7 +50,7 @@ Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de pro
 - [ ] R5 Mensaje claro si la base de datos es de una versión más nueva
 
 ## GOD'S FAM INSIGHT
-- ✅ Panel, motor temático local, base revisada (39 temas), comparar traducciones, añadir en orden sin duplicados.
+- ✅ Panel, motor temático local, base revisada (38 temas, 301 pasajes), comparar traducciones, añadir en orden sin duplicados.
 - ⏳ Ampliar la base con más temas revisados (paquetes nuevos en src/shared/insight/topics.ts).
 - ⏳ Que el usuario revise las explicaciones y la selección de pasajes (decisión pastoral).
 

@@ -74,7 +74,7 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   monitor:get, perf:report (la proyección informa de fotogramas perdidos), evento monitor:update.
 - ✅ **GOD'S FAM INSIGHT** (22-12-2026, spec del usuario): búsqueda temática bíblica local, sin IA ni red. Botón «INSIGHT»
   (.bible-insight, destello dorado) en la barra de la Biblia → panel lateral modules/bible/InsightPanel.tsx + insight.css
-  dentro de .bible-area. Base revisada src/shared/insight/topics.ts (paquete «base» rev. 1: 39 temas, ~320 pasajes,
+  dentro de .bible-area. Base revisada src/shared/insight/topics.ts (paquete «base» rev. 1: 38 temas, 301 pasajes, 156 relaciones,
   relaciones eq/rel/sub; cada pasaje [cita, nivel 1-3, tipo e/r/o/p/a, explicación]; NUNCA texto bíblico), ooks.ts
   (66 libros, parseInsightRef), engine.ts (raíces sin acentos, alias fuertes / claves débiles, el tema más concreto manda,
   temas relacionados solo con sus pasajes nivel 1 y menos peso; la etiqueta nunca supera el nivel revisado ni «Relacionado»

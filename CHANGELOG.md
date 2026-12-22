@@ -9,7 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   («arrepentimiento», «Dios no abandona a sus hijos»…) aunque el texto no use esas palabras. Muestra la cita, el texto de
   la traducción elegida, por qué está relacionado y su nivel (muy relacionado / relacionado / complementario); permite
   comparar traducciones, explorar conceptos relacionados, volver atrás y añadir uno o varios pasajes al servicio en orden.
-  Funciona sin Internet con una base temática revisada (39 temas) que se puede ampliar.
+  Funciona sin Internet con una base temática revisada (38 temas, 301 pasajes) que se puede ampliar.
 - **GOD'S FAM SUNDAY** (paso 1): modo sencillo para voluntarios, con botones grandes. Se cambia con «Producción / Sunday»
   en la barra de título. Muestra el servicio, Preparado, En directo, el elemento siguiente, Enviar a directo, Anterior/Siguiente,
   Negro/Blanco/Logo/Limpiar y, cuando hace falta, pausa y volumen del vídeo o del temporizador. Usa el mismo motor que Producción.
