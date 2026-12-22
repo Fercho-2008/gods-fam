@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Mic, MicOff, RotateCcw, Volume2 } from 'lucide-react'
-import logoMark from '../assets/logo-mark-64.png'
+import heart from '../assets/sion-heart-128.png'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
 import { Dialog } from '../components/Dialog'
@@ -52,11 +52,7 @@ export function SionToolbarButtons(): JSX.Element {
     <div className="tb-sion-group" style={style}>
       <button className={'tb-btn tb-sion-set' + (on ? ' on' : '') + (problem ? ' warn' : '')} onClick={() => setDialog('sion')} title={`Asistente de voz ${a.name}: ajustes${problem ? ' · ' + (v.micProblem || v.outProblem || v.text) : ''}`}>
         <span className="sion-logo" aria-hidden="true">
-          <img src={logoMark} alt="" />
-          <svg viewBox="0 0 40 40" className="sion-waves">
-            <path d="M31 13a10 10 0 0 1 0 14" />
-            <path d="M35 9a16 16 0 0 1 0 22" />
-          </svg>
+          <img src={heart} alt="" />
           {on && <i className={'sion-dot' + (problem ? ' warn' : '')} />}
         </span>
         {a.name}
@@ -69,6 +65,12 @@ export function SionToolbarButtons(): JSX.Element {
       )}
     </div>
   )
+}
+
+/** Deslizador con la parte recorrida en rojo (estilo propio del panel). */
+function Range(p: { min: number; max: number; step: number; value: number; onChange: (n: number) => void }): JSX.Element {
+  const pct = ((p.value - p.min) / (p.max - p.min)) * 100
+  return <input type="range" className="sion-range" min={p.min} max={p.max} step={p.step} value={p.value} style={{ '--p': pct + '%' } as React.CSSProperties} onChange={(e) => p.onChange(Number(e.target.value))} />
 }
 
 /** Barra de nivel del micrófono para la prueba. */
@@ -113,7 +115,7 @@ function MicTest({ deviceId }: { deviceId: string }): JSX.Element {
   }
   return (
     <div className="sion-mictest">
-      <button onClick={() => (running ? stop.current() : void start())} disabled={!deviceId}>
+      <button className="sion-plain" onClick={() => (running ? stop.current() : void start())} disabled={!deviceId}>
         {running ? <MicOff size={15} /> : <Mic size={15} />} {running ? 'Parar prueba' : 'Probar micrófono'}
       </button>
       <div className="sion-meter" aria-label="Nivel del micrófono">
@@ -174,7 +176,7 @@ export function SionDialog(): JSX.Element {
     <Dialog title="Asistente de voz" onClose={() => setDialog(null)} className="sion-dialog" footer={<button onClick={() => setDialog(null)}>Cerrar</button>}>
       <div className="sion-panel" style={style}>
         <div className="sion-head">
-          <img src={logoMark} alt="" />
+          <img src={heart} alt="" />
           <div>
             <b>{a.name}</b>
             <span className={'sion-state s-' + v.status}>{STATUS[v.status]}</span>
@@ -209,8 +211,8 @@ export function SionDialog(): JSX.Element {
           <label className="chk"><input type="checkbox" checked={cfg.wake} onChange={(e) => set({ wake: e.target.checked })} /> Al decir «Oye {a.name}»</label>
           <label className="chk"><input type="checkbox" checked={cfg.button} onChange={(e) => set({ button: e.target.checked })} /> Con el botón «Hablar» de la barra</label>
           <label className="row">
-            Exigencia al reconocer «Oye {a.name}»
-            <input type="range" min={1} max={5} step={1} value={cfg.sensitivity} onChange={(e) => set({ sensitivity: Number(e.target.value) })} />
+            Exigencia al oír «Oye {a.name}»
+            <Range min={1} max={5} step={1} value={cfg.sensitivity} onChange={(n) => set({ sensitivity: n })} />
             <span>{['Muy tolerante', 'Tolerante', 'Normal', 'Exigente', 'Muy exigente'][cfg.sensitivity - 1]}</span>
           </label>
         </fieldset>
@@ -232,14 +234,14 @@ export function SionDialog(): JSX.Element {
             {outs.map((o) => <option key={o.deviceId} value={o.deviceId}>{o.label || 'Salida sin nombre'}</option>)}
           </select>
           <p className="sion-note">La respuesta suena solo aquí. Si se desconectan los cascos, el asistente no hablará por otra salida.</p>
-          <label className="row">Volumen<input type="range" min={0} max={1} step={0.05} value={cfg.volume} onChange={(e) => set({ volume: Number(e.target.value) })} /><span>{Math.round(cfg.volume * 100)} %</span></label>
-          <label className="row">Velocidad<input type="range" min={0.6} max={1.6} step={0.05} value={cfg.rate} onChange={(e) => set({ rate: Number(e.target.value) })} /><span>{cfg.rate.toFixed(2)}×</span></label>
-          <button onClick={() => void testVoice()}><Volume2 size={15} /> Probar la voz</button>
+          <label className="row">Volumen<Range min={0} max={1} step={0.05} value={cfg.volume} onChange={(n) => set({ volume: n })} /><span>{Math.round(cfg.volume * 100)} %</span></label>
+          <label className="row">Velocidad<Range min={0.6} max={1.6} step={0.05} value={cfg.rate} onChange={(n) => set({ rate: n })} /><span>{cfg.rate.toFixed(2)}×</span></label>
+          <button className="sion-plain" onClick={() => void testVoice()}><Volume2 size={15} /> Probar la voz</button>
         </fieldset>
 
         <fieldset>
           <legend>Esfera</legend>
-          <label className="row">Tamaño<input type="range" min={160} max={400} step={10} value={cfg.size} onChange={(e) => set({ size: Number(e.target.value) })} /><span>{cfg.size} px</span></label>
+          <label className="row">Tamaño<Range min={160} max={400} step={10} value={cfg.size} onChange={(n) => set({ size: n })} /><span>{cfg.size} px</span></label>
           <label className="row">
             Posición
             <select value={cfg.position} onChange={(e) => set({ position: e.target.value as typeof cfg.position })}>

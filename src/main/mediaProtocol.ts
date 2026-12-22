@@ -19,7 +19,7 @@ const TYPES: Record<string, string> = {
 /** Debe llamarse antes de que la aplicación esté lista. */
 export function registerMediaScheme(): void {
   protocol.registerSchemesAsPrivileged([
-    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
+    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }
   ])
 }
 
@@ -51,7 +51,7 @@ export function handleMediaProtocol(getData: () => Database | null, log: Logger,
     if (id === 'sion') {
       if (url.pathname !== '/modelo-es.tar.gz' || !sionModel || !existsSync(sionModel)) return new Response('No encontrado', { status: 404 })
       const size = statSync(sionModel).size
-      return new Response(Readable.toWeb(createReadStream(sionModel)) as ReadableStream, { headers: { 'content-type': 'application/gzip', 'content-length': String(size) } })
+      return new Response(Readable.toWeb(createReadStream(sionModel)) as ReadableStream, { headers: { 'content-type': 'application/gzip', 'content-length': String(size), 'access-control-allow-origin': '*' } })
     }
     // Diapositiva de una presentación: gfmedia://<id>/p/<n>. Solo de presentaciones registradas y con número válido.
     const pm = /^\/p\/(\d{1,4})$/.exec(url.pathname)

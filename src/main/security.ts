@@ -27,10 +27,14 @@ export function applySecurity(log: Logger): void {
   })
 
   ses.webRequest.onHeadersReceived((details, cb) => {
+    // Ventana oculta del motor de voz: la librería de reconocimiento genera código al vuelo (WebAssembly + Function).
+    // Solo ESA ventana lo permite; no tiene acceso a datos ni canales de GOD'S FAM y no carga nada de fuera.
+    const engine = details.url.includes('sion-engine.html')
     const csp = DEV_URL
       ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file: gfmedia:"
-      : // 'wasm-unsafe-eval' + worker blob: = motor de voz de SION (WebAssembly en un Worker); solo compila WASM, no permite eval
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file: gfmedia:; media-src 'self' blob: file: gfmedia: mediastream:; font-src 'self' data:; connect-src 'self' gfmedia:; object-src 'none'; base-uri 'none'; form-action 'none'"
+      : engine
+        ? "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src gfmedia: blob:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'"
+        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file: gfmedia:; media-src 'self' blob: file: gfmedia: mediastream:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } })
   })
 

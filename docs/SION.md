@@ -83,3 +83,13 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
 | Ejecución | renderer | las funciones que ya existen (loaders, projection, servicio) |
 | Voz | proceso aparte | WinRT SpeechSynthesis → WAV → `audio.setSinkId(cascos)`; si faltan los cascos, no suena |
 | Interfaz | ventana principal | esfera SVG/CSS 100–130 px abajo en el centro; nunca en la proyección |
+
+### 22-12-2026 · Probado en la app real
+- El motor de voz vive en una **ventana oculta aparte** (src/main/sion/engineHost.ts, src/renderer/sion-engine.html, preload propio src/preload/sion.ts):
+  si se cae, GOD'S FAM y la proyección siguen. Solo esa ventana permite 'unsafe-eval' (la librería Vosk lo exige); no tiene acceso a datos ni canales.
+  La ventana principal vuelve a la política estricta (script-src 'self').
+- El modelo se descarga en la página del motor y se pasa al Worker como blob: (el Worker no podía leer gfmedia:).
+- Resultado (tests/lab/sion-ui.mjs, datos de prueba aparte): arranca en ~3 s; en espera ~3 % de CPU; Esc oculta la esfera; al apagar se cierra la ventana y se libera el micrófono.
+- Icono del asistente = corazón con corona de espinas del usuario (src/renderer/assets/sion-heart-128.png, fondo transparente y borde blanco).
+- Panel: secciones sin recuadros, deslizadores en rojo, tarjetas de asistente con su esfera de color. Botón «Escuchando» en rojo con ancho fijo.
+- ⏳ Falta: prueba con la voz real del usuario y cascos; pruebas e2e; modelo en CI; documentación final.

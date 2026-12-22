@@ -93,6 +93,7 @@ export const INVOKE_CHANNELS = [
   'sion:voices',
   'sion:speak',
   'sion:stop',
+  'sion:engine',
   'update:status',
   'update:check',
   'update:download',
@@ -106,7 +107,7 @@ export const INVOKE_CHANNELS = [
   'backup:restore'
 ] as const
 
-export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update', 'remote:status', 'remote:action', 'update:status', 'presentations:progress'] as const
+export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update', 'remote:status', 'remote:action', 'update:status', 'presentations:progress', 'sion:event'] as const
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number]
 export type EventChannel = (typeof EVENT_CHANNELS)[number]

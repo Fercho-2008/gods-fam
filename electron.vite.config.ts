@@ -20,7 +20,7 @@ export default defineConfig({
   },
   preload: {
     resolve: { alias },
-    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts') } } }
+    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts'), sion: resolve(__dirname, 'src/preload/sion.ts') } } }
   },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
@@ -31,7 +31,8 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
           output: resolve(__dirname, 'src/renderer/output.html'),
-          remote: resolve(__dirname, 'src/renderer/remote.html')
+          remote: resolve(__dirname, 'src/renderer/remote.html'),
+          'sion-engine': resolve(__dirname, 'src/renderer/sion-engine.html')
         }
       }
     }

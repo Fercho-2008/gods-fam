@@ -394,6 +394,13 @@ export const ipcSchemas = {
   'sion:voices': z.tuple([]),
   'sion:speak': z.tuple([z.string().trim().min(1).max(400), z.string().max(40), z.number().min(0.6).max(1.6)]),
   'sion:stop': z.tuple([]),
+  'sion:engine': z.tuple([
+    z.discriminatedUnion('cmd', [
+      z.object({ cmd: z.literal('start'), micId: z.string().max(300), micLabel: z.string().max(300), wake: z.boolean(), sensitivity: z.number().int().min(1).max(5) }),
+      z.object({ cmd: z.literal('configure'), wake: z.boolean(), sensitivity: z.number().int().min(1).max(5) }),
+      z.object({ cmd: z.enum(['listen', 'mute', 'resume', 'cancel', 'stop']) })
+    ])
+  ]),
   'update:status': z.tuple([]),
   'update:check': z.tuple([]),
   'update:download': z.tuple([]),
@@ -500,6 +507,7 @@ export interface IpcResults {
   'sion:voices': string[]
   'sion:speak': { wav: string; voice: string }
   'sion:stop': void
+  'sion:engine': void
   'update:status': UpdateStatus
   'update:check': UpdateStatus
   'update:download': UpdateStatus

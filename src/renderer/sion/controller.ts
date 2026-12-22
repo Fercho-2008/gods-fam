@@ -7,7 +7,7 @@
 import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
-import { SionEngine } from './engine'
+import { RemoteEngine } from './remoteEngine'
 import { execute, resetMemory } from './executor'
 import { speak, SpeakerMissing, stopSpeaking } from './speaker'
 import { getSion, setSion } from './store'
@@ -18,7 +18,7 @@ const COOLDOWN_MS = 700
 type SionSettings = Settings['sion']
 
 class Controller {
-  private engine = new SionEngine()
+  private engine = new RemoteEngine()
   private cfg: SionSettings | null = null
   private settings: Settings | null = null
   private onDisable: (() => void) | null = null
@@ -160,7 +160,7 @@ class Controller {
   private async shutdown(): Promise<void> {
     stopSpeaking()
     resetMemory()
-    await this.engine.stop(false) // suelta micrófono y memoria del modelo
+    await this.engine.stop() // se cierra la ventana del motor: micrófono y memoria libres
     void import('../api').then(({ api }) => api('sion:stop').catch(() => undefined))
     setSion({ status: 'off', level: 0, text: '', micProblem: '', outProblem: '' })
   }

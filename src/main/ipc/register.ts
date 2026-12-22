@@ -1,4 +1,5 @@
-import { SionVoice } from '../sion/tts'
+import type { SionVoice } from '../sion/tts'
+import type { SionEngineHost } from '../sion/engineHost'
 import { FALLBACK_VOICE } from '@shared/sion/assistants'
 import { basename } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
@@ -41,6 +42,7 @@ export interface IpcContext {
   remote: RemoteControl
   updater: Updater
   sionVoice: SionVoice
+  sionEngine: SionEngineHost
   /** Cierra la base de datos y pone en su lugar la copia indicada (guardando antes la actual). */
   restoreDb(backupPath: string): void
   changedSince(iso: string): { songs: number; services: number }
@@ -314,6 +316,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('sion:voices', () => sionVoice.voices())
   handle('sion:speak', (_e, text, voice, rate) => sionVoice.speak(text, voice, FALLBACK_VOICE, rate))
   handle('sion:stop', () => sionVoice.stop())
+  handle('sion:engine', (_e, cmd) => ctx.sionEngine.send(cmd))
   handle('remote:status', () => remote.status())
   handle('remote:setEnabled', (_e, on) => remote.setEnabled(on))
   handle('remote:newPin', () => remote.newPin())

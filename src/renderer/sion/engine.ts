@@ -82,7 +82,15 @@ export class SionEngine {
     if (!this.model) {
       try {
         this.vosk = this.vosk ?? (await import('vosk-browser'))
-        this.model = await this.vosk.createModel(MODEL_URL, -1)
+        // se descarga aquí (no en el Worker de la librería) y se le pasa como blob: del mismo origen que el Worker
+        const res = await fetch(MODEL_URL)
+        if (!res.ok) throw new Error('modelo ' + res.status)
+        const blobUrl = URL.createObjectURL(await res.blob())
+        try {
+          this.model = await this.vosk.createModel(blobUrl, -1)
+        } finally {
+          URL.revokeObjectURL(blobUrl)
+        }
       } catch (e) {
         this.emit({ type: 'error', code: 'model', message: 'No se pudo cargar el modelo de voz' })
         throw e
