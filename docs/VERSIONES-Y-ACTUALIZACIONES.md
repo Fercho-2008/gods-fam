@@ -3,8 +3,8 @@
 Parte del máster (`ROADMAP.md`). **Requisito fundamental:** GOD'S FAM debe poder evolucionar durante años sin que el
 usuario reinstale cada versión, y **sin perder nunca sus datos**. La estabilidad y los datos van antes que la comodidad.
 
-Estado a 22-12-2026: **GOD'S FAM UPDATE implementado y probado con pruebas automáticas** (ver §9). La prueba real con
-instaladores en Windows está preparada pero pendiente de que el usuario la autorice. **Falta activarlo de verdad:** guardar la clave privada en GitHub y publicar la
+Estado a 22-12-2026: **GOD'S FAM UPDATE implementado y probado** con pruebas automáticas y una prueba real en Windows 10 con
+instaladores NSIS de prueba (instalar, actualizar, volver atrás, desinstalar; ver §9). **Falta activarlo de verdad:** guardar la clave privada en GitHub y publicar la
 primera Release (§6). Hasta entonces el programa busca y no encuentra nada (sin molestar).
 
 ---
@@ -73,6 +73,8 @@ mismo instalador NSIS de electron-builder (que ya sabe actualizar encima conserv
     y servicios se cambiaron después de actualizar y se pide confirmar; la base de datos actual se guarda en una copia
     protegida `antes-de-restaurar`, así nada se pierde del todo.
 * **Restaurar cualquier copia:** Ajustes → Copias de seguridad → «Restaurar…» (mismo aviso y misma copia previa).
+* La reapertura tras instalar la hace un cmd oculto que espera al instalador y abre el mismo GodsFam.exe (el «--force-run»
+  del instalador usa el acceso directo del menú Inicio, que en una actualización silenciosa puede no existir: fallaba en la prueba real).
 * Si algo falla: el mensaje dice qué ha pasado y qué hacer; los datos están en `%APPDATA%\GodsFam`.
 
 ## 5. Base de datos
@@ -122,7 +124,7 @@ esquema manifiesto + firma, porque son datos y no código. Cualquier cambio que 
 
 | # | Prueba | Cómo | Estado |
 |---|---|---|---|
-| 1, 9, 16 | Primera instalación, instalación correcta, encima de una versión anterior | Windows real, instaladores de prueba 0.2.0 → 0.2.1 (preparada) | ⏳ |
+| 1, 9, 16 | Primera instalación, instalación correcta, encima de una versión anterior | Windows 10 real, instaladores de prueba 0.2.0 → 0.2.1 | ✅ |
 | 2, 3 | Buscar · sin versiones nuevas | unitarias + e2e | ✅ |
 | 4 | Descarga correcta | unitarias | ✅ |
 | 5 | Descarga interrumpida (continúa con Range) | unitarias | ✅ |
@@ -130,9 +132,9 @@ esquema manifiesto + firma, porque son datos y no código. Cualquier cambio que 
 | 7 | Paquete corrupto / cambiado tras descargar | unitarias | ✅ |
 | 8 | Firma incorrecta / manifiesto modificado / sin firma | unitarias | ✅ |
 | 10 | Error durante la instalación (no terminada → «fallido», datos intactos; copia previa fallida → no se instala) | unitarias | ✅ |
-| 11–13 | Conservación de canciones, servicios y ajustes | Windows real (preparada) | ⏳ |
+| 11–13 | Conservación de canciones, servicios y ajustes | Windows 10 real | ✅ |
 | 14 | Migración SQLite registrada y sin repetirse | unitarias | ✅ |
-| 15 | Volver a la versión anterior (sin y con restauración) | unitarias (con y sin restaurar) · Windows real ⏳ | 🟡 |
-| 17 | Desinstalar conservando los datos | Windows real ⏳ | ⏳ |
-| 19 | Windows 10 y 11 | ❔ | ⏳ |
+| 15 | Volver a la versión anterior (sin y con restauración) | Windows 10 real (sin restaurar) · unitarias (con restauración) | ✅ |
+| 17 | Desinstalar conservando los datos | Windows 10 real (silenciosa) · la pregunta al desinstalar a mano ❔ | 🟡 |
+| 19 | Windows 10 y 11 | Windows 10 ✅ · Windows 11 ❔ | 🟡 |
 | 20 | Ordenador limpio | ❔ pendiente (otro PC o máquina virtual) | ⏳ |

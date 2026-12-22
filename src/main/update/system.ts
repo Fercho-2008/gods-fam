@@ -25,9 +25,17 @@ export function installKind(): InstallKind {
  * conserva la carpeta de instalación y los datos, y lo vuelve a abrir). En la versión portable se abre normal.
  */
 export function launchInstaller(path: string, silent: boolean): void {
-  const args = silent ? ['--updated', '/S', '--force-run'] : []
-  const child = spawn(path, args, { detached: true, stdio: 'ignore', windowsHide: false })
-  child.unref()
+  if (!silent) {
+    spawn(path, [], { detached: true, stdio: 'ignore' }).unref()
+    return
+  }
+  // No se usa «--force-run» del instalador: vuelve a abrir el programa con el acceso directo del menú Inicio, que en una
+  // actualización silenciosa puede no existir (Windows muestra «no se encuentra el archivo»). En su lugar, un cmd oculto
+  // espera a que termine el instalador y abre el mismo GodsFam.exe (la carpeta de instalación no cambia al actualizar).
+  const exe = process.execPath
+  if (/["%&|<>^]/.test(path + exe)) throw new Error('Ruta de instalación no válida')
+  const line = `"start "" /wait "${path}" --updated /S & start "" "${exe}""`
+  spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', line], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref()
 }
 
 /** Canciones y servicios cambiados después de una fecha ISO. */
