@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import { interpret, readBibleRef, readNumber } from '../../src/shared/sion/interpret'
+import { isWakeCall, stripWake } from '../../src/shared/sion/assistants'
+
+const projects = (t: string): boolean => {
+  const i = interpret(t)
+  return i.kind === 'project' || ('project' in i && i.project === true)
+}
+
+describe('SION · números hablados', () => {
+  it('lee números en palabras y cifras', () => {
+    const n = (s: string) => readNumber(s.split(' '), 0)?.value
+    expect(n('uno')).toBe(1)
+    expect(n('dieciseis')).toBe(16)
+    expect(n('veintiocho')).toBe(28)
+    expect(n('treinta y uno')).toBe(31)
+    expect(n('ciento diecinueve')).toBe(119)
+    expect(n('ciento cincuenta')).toBe(150)
+    expect(n('23')).toBe(23)
+  })
+})
+
+describe('SION · citas bíblicas', () => {
+  it('reconoce libro, capítulo y versículo dichos de varias formas', () => {
+    expect(readBibleRef('génesis uno uno')).toEqual({ book: 1, chapter: 1, from: 1, to: 1 })
+    expect(readBibleRef('juan tres dieciséis')).toEqual({ book: 43, chapter: 3, from: 16, to: 16 })
+    expect(readBibleRef('juan 3:16')).toEqual({ book: 43, chapter: 3, from: 16, to: 16 })
+    expect(readBibleRef('génesis capítulo uno versículo uno')).toEqual({ book: 1, chapter: 1, from: 1, to: 1 })
+    expect(readBibleRef('romanos ocho versículo veintiocho')).toEqual({ book: 45, chapter: 8, from: 28, to: 28 })
+    expect(readBibleRef('romanos ocho veintiocho al treinta')).toEqual({ book: 45, chapter: 8, from: 28, to: 30 })
+    expect(readBibleRef('salmo veintitrés')).toEqual({ book: 19, chapter: 23, from: null, to: null })
+    expect(readBibleRef('salmos ciento diecinueve ciento cinco')).toEqual({ book: 19, chapter: 119, from: 105, to: 105 })
+    expect(readBibleRef('primera de corintios trece cuatro')).toEqual({ book: 46, chapter: 13, from: 4, to: 4 })
+    expect(readBibleRef('segunda timoteo tres dieciséis')).toEqual({ book: 55, chapter: 3, from: 16, to: 16 })
+    expect(readBibleRef('primera juan uno nueve')).toEqual({ book: 62, chapter: 1, from: 9, to: 9 })
+    expect(readBibleRef('apocalipsis veintidós veinte')).toEqual({ book: 66, chapter: 22, from: 20, to: 20 })
+    expect(readBibleRef('hechos de los apóstoles dos uno')).toEqual({ book: 44, chapter: 2, from: 1, to: 1 })
+  })
+  it('no inventa citas', () => {
+    expect(readBibleRef('santo por siempre')).toBeNull()
+    expect(readBibleRef('génesis')).toBeNull()
+    expect(readBibleRef('juan doscientos uno')).toBeNull()
+  })
+})
+
+describe('SION · preparar no es proyectar (regla absoluta)', () => {
+  it('preparar, buscar y navegar NUNCA proyectan', () => {
+    for (const t of ['pon génesis uno uno', 'busca romanos ocho veintiocho', 'prepara la canción santo por siempre', 'busca la canción grande es tu fidelidad', 'siguiente diapositiva', 'anterior diapositiva', 'quiero génesis capítulo uno versículo uno', 'busca salmo veintitrés', 'génesis uno uno', 'ahora el veintinueve', 'busca el vídeo anuncios']) {
+      expect(projects(t), t).toBe(false)
+    }
+  })
+  it('las órdenes explícitas sí proyectan', () => {
+    for (const t of ['proyecta', 'ponlo en directo', 'mándalo a pantalla', 'muéstralo', 'proyecta romanos ocho veintiocho', 'proyecta la canción santo por siempre', 'proyecta génesis uno uno']) {
+      expect(projects(t), t).toBe(true)
+    }
+  })
+  it('«proyecta Romanos 8:28» lleva la cita', () => {
+    expect(interpret('proyecta romanos ocho veintiocho')).toEqual({ kind: 'bible', ref: { book: 45, chapter: 8, from: 28, to: 28 }, translation: undefined, project: true })
+  })
+})
+
+describe('SION · órdenes', () => {
+  it('pantalla, vídeo, estado y respuestas', () => {
+    expect(interpret('pantalla negra')).toEqual({ kind: 'screen', mode: 'black' })
+    expect(interpret('pantalla blanca')).toEqual({ kind: 'screen', mode: 'white' })
+    expect(interpret('muestra el logo')).toEqual({ kind: 'screen', mode: 'logo' })
+    expect(interpret('limpia la pantalla')).toEqual({ kind: 'screen', mode: 'clear' })
+    expect(interpret('pausa el vídeo')).toEqual({ kind: 'video', action: 'pause' })
+    expect(interpret('qué hay preparado')).toEqual({ kind: 'status', what: 'prepared' })
+    expect(interpret('qué se está proyectando')).toEqual({ kind: 'status', what: 'live' })
+    expect(interpret('sí')).toEqual({ kind: 'yes' })
+    expect(interpret('no gracias')).toEqual({ kind: 'no' })
+    expect(interpret('la segunda')).toEqual({ kind: 'choose', index: 2 })
+    expect(interpret('ahora el veintinueve')).toEqual({ kind: 'verse', verse: 29 })
+    expect(interpret('el capítulo cinco')).toEqual({ kind: 'chapter', chapter: 5 })
+  })
+  it('canciones, medios y traducción', () => {
+    expect(interpret('busca la canción santo por siempre')).toEqual({ kind: 'song', query: 'santo por siempre', project: false })
+    expect(interpret('busca santo por siempre')).toEqual({ kind: 'song', query: 'santo por siempre', project: false })
+    expect(interpret('pon el vídeo de anuncios')).toEqual({ kind: 'media', query: 'anuncios', media: 'video', project: false })
+    expect(interpret('pon juan tres dieciséis en la nvi')).toMatchObject({ kind: 'bible', translation: 'NVI', project: false })
+  })
+  it('lo que no entiende no hace nada', () => {
+    expect(interpret('y entonces el señor les dijo a sus discípulos que fueran').kind).toBe('unknown')
+    expect(interpret('').kind).toBe('unknown')
+  })
+})
+
+describe('SION · activación', () => {
+  it('«oye» obligatorio delante', () => {
+    expect(isWakeCall('oye sión')).toBe(true)
+    expect(isWakeCall('oye shalom')).toBe(true)
+    expect(isWakeCall('oye edén [unk] [unk]')).toBe(true)
+    expect(isWakeCall('sión')).toBe(false)
+    expect(isWakeCall('oye canción')).toBe(false)
+    expect(isWakeCall('el salón de la iglesia')).toBe(false)
+  })
+  it('quita la llamada de la orden', () => {
+    expect(stripWake('oye sión pon génesis uno uno')).toBe('pon génesis uno uno')
+    expect(stripWake('oye sí on proyecta')).toBe('proyecta')
+    expect(stripWake('oye edén')).toBe('')
+  })
+})
