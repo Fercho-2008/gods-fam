@@ -145,7 +145,7 @@ function MicTest({ deviceId }: { deviceId: string }): JSX.Element {
         clearTimeout(t)
         cancelAnimationFrame(raf)
         stream.getTracks().forEach((tr) => tr.stop())
-        void ctx.close()
+        if (ctx.state !== 'closed') void ctx.close().catch(() => undefined)
         setRunning(false)
         setLevel(0)
       }
