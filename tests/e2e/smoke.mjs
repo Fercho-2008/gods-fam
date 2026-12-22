@@ -715,7 +715,11 @@ try {
     await page.waitForFunction(() => {
       const box = document.querySelector('.monitor.live .feed-video')?.getBoundingClientRect()
       const v = document.querySelector('.monitor.live .feed-video video')?.getBoundingClientRect()
-      return box && v && v.width < box.width - 2
+      if (!box || !v) return false
+      // si la pantalla y la cámara tienen la misma forma (en GitHub la pantalla es 4:3, como la cámara simulada),
+      // «Mantener» y «Ampliar» se ven igual: basta con que el vídeo quepa dentro
+      if (Math.abs(box.width / box.height - v.width / v.height) < 0.02) return v.width <= box.width + 1 && v.height <= box.height + 1
+      return v.width < box.width - 2 || v.height < box.height - 2
     })
     // editar: se guarda y sigue en la lista
     await page.click('.feed-tile', { button: 'right' })
