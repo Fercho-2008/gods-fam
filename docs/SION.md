@@ -93,3 +93,13 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
 - Icono del asistente = corazón con corona de espinas del usuario (src/renderer/assets/sion-heart-128.png, fondo transparente y borde blanco).
 - Panel: secciones sin recuadros, deslizadores en rojo, tarjetas de asistente con su esfera de color. Botón «Escuchando» en rojo con ancho fijo.
 - ⏳ Falta: prueba con la voz real del usuario y cascos; pruebas e2e; modelo en CI; documentación final.
+### 22-12-2026 · Esperar la orden, pedir que repita, colocar la esfera y aura
+- Tras «Oye …» espera **12 s** a que empiece la orden; mientras se habla, cada palabra da 3,5 s más (no se corta a media frase).
+- Lo que llega suelto tras «Oye SION» y una pausa (solo el nombre, un ruido, 1–2 palabras sin sentido) se ignora y sigue escuchando.
+  Probado con audio sintético: «Oye Sión» · 2,5 s de silencio · «pon Génesis uno uno» → oye la orden completa.
+- Si no oye nada o no entiende: «No le he oído / Perdone, no le he entendido. ¿Me lo repite?» y vuelve a escuchar sin «oye».
+  La segunda vez seguida: «Sigo sin entenderle. Llámeme cuando quiera.» y vuelve a la espera.
+- Posición «Donde yo la coloque»: botón «Colocar arrastrando» en el apartado Esfera (único sitio donde se puede mover).
+  Se guarda en % de la ventana (ajustes sion.posX / sion.posY). Esc o «Cancelar» no cambian nada.
+- Aura de activación (SionAura.tsx): al despertar, la ventana se tiñe ~1,9 s con los colores del asistente y una línea de luz
+  recorre el borde; mientras escucha queda un borde suave fijo. Solo CSS; no aparece al reabrir tras una pregunta.

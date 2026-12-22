@@ -26,7 +26,10 @@ const RATE = 16000
 const MODEL_URL = 'gfmedia://sion/modelo-es.tar.gz'
 /** Máximo de audio guardado de la frase en curso (para no perder la orden dicha de un tirón tras «Oye …»). */
 const MAX_UTTER = RATE * 10
-const COMMAND_MS = 7000
+/** Tiempo para empezar a decir la orden tras «Oye …» (petición del usuario: más margen). */
+const COMMAND_MS = 12000
+/** Mientras se está hablando, margen extra tras la última palabra oída. */
+const SPEAKING_MS = 3500
 
 interface ResultMsg {
   result: { text?: string; partial?: string; result?: { word: string; conf: number }[] }
@@ -203,6 +206,11 @@ export class SionEngine {
       this.endCommand()
       this.emit({ type: 'command', text })
     })
+    // si está hablando, no se le corta: cada palabra oída da más margen
+    rec.on('partialresult', (m) => {
+      const p = stripWake((m as unknown as ResultMsg).result.partial ?? '')
+      if (p && this.cmdRec === rec && this.mode === 'command') this.armTimeout(SPEAKING_MS)
+    })
     this.cmdRec = rec
     this.mode = 'command'
     for (const chunk of buffered) rec.acceptWaveformFloat(chunk, RATE)
@@ -210,7 +218,7 @@ export class SionEngine {
     this.armTimeout()
   }
 
-  private armTimeout(): void {
+  private armTimeout(ms = COMMAND_MS): void {
     if (this.cmdTimer) clearTimeout(this.cmdTimer)
     this.cmdTimer = setTimeout(() => {
       if (this.mode !== 'command') return
@@ -221,7 +229,7 @@ export class SionEngine {
         this.endCommand()
         this.emit({ type: 'timeout' })
       }, 800)
-    }, COMMAND_MS)
+    }, ms)
   }
 
   private endCommand(): void {

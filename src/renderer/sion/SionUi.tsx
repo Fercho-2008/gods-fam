@@ -12,6 +12,7 @@ import { useApp } from '../state/AppState'
 import { sion } from './controller'
 import { speak, SpeakerMissing } from './speaker'
 import { SionOrb } from './SionOrb'
+import { SionAura } from './SionAura'
 import { useSion } from './store'
 import './sion.css'
 
@@ -69,7 +70,12 @@ export function SionHost(): JSX.Element | null {
     return () => window.removeEventListener('keydown', onKey)
   }, [v.status])
   if (!cfg || (!cfg.enabled && !placing)) return null
-  return <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} />
+  return (
+    <>
+      {cfg.enabled && !placing && <SionAura assistant={cfg.assistant} />}
+      <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} />
+    </>
+  )
 }
 
 /** Botones de la barra: el del logo (ajustes, siempre) y el de activación (si está encendido y con botón). */

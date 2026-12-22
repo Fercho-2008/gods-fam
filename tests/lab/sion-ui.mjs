@@ -13,7 +13,7 @@ const wav = process.argv[3]
 mkdirSync(shots, { recursive: true })
 const dataDir = mkdtempSync(join(tmpdir(), 'gf-sion-'))
 const exe = [join(root, 'node_modules/electron/dist/electron.exe'), resolve(root, '../gods-fam/node_modules/electron/dist/electron.exe')].find(existsSync)
-const args = [join(root, 'out/main/index.js'), '--use-fake-ui-for-media-stream']
+const args = [join(root, 'out/main/index.js'), '--use-fake-ui-for-media-stream', '--user-data-dir=' + join(dataDir, 'chromium')]
 if (wav) args.push('--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${wav}%noloop`)
 const log = (...a) => console.log(...a)
 
@@ -81,6 +81,8 @@ try {
     void m0
     // botón Hablar → esfera
     await page.click('.tb-sion-talk')
+    await page.waitForTimeout(450)
+    await page.screenshot({ path: join(shots, '5a-aura.png') })
     await page.waitForSelector('.sion-orb.in', { timeout: 5000 })
     await page.waitForTimeout(900)
     await page.screenshot({ path: join(shots, '5-esfera-escuchando.png') })
