@@ -97,6 +97,8 @@ try {
     const live = await page.evaluate(async () => (await navigator.mediaDevices.enumerateDevices()).length)
     log('Apagado: estado', await page.evaluate(() => document.querySelector('.tb-sion-talk') ? 'botón Hablar visible (MAL)' : 'botón Hablar oculto'), '· dispositivos', live)
   } else {
+    console.log('Canciones:', JSON.stringify((await inv('songs:list', { limit: 50 })).data?.map((s) => s.title)))
+    await page.evaluate(() => { window.__sayings = []; setInterval(() => { const x = document.querySelector('.sion-orb-text')?.textContent; if (x && window.__sayings.at(-1) !== x) window.__sayings.push(x) }, 100) })
     await page.keyboard.press('Escape')
     const liveBefore = await page.evaluate(() => document.querySelector('.panel-head.live')?.closest('.panel')?.textContent?.slice(0, 80))
     // esperar a que la orden se oiga, se ejecute y se responda
@@ -109,6 +111,7 @@ try {
     await page.screenshot({ path: join(shots, '7-orden-respuesta.png') })
     const prep = await page.evaluate(() => document.querySelector('.panel-head.prep')?.closest('.panel')?.textContent?.slice(0, 120))
     const liveAfter = await page.evaluate(() => document.querySelector('.panel-head.live')?.closest('.panel')?.textContent?.slice(0, 80))
+    log('Dijo:', JSON.stringify(await page.evaluate(() => window.__sayings)))
     log('Preparado:', prep)
     log('En directo sin cambios:', liveBefore === liveAfter ? 'SÍ' : 'NO', `(${liveAfter})`)
     await page.click('.tb-sion-set')

@@ -103,3 +103,20 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
   Se guarda en % de la ventana (ajustes sion.posX / sion.posY). Esc o «Cancelar» no cambian nada.
 - Aura de activación (SionAura.tsx): al despertar, la ventana se tiñe ~1,9 s con los colores del asistente y una línea de luz
   recorre el borde; mientras escucha queda un borde suave fijo. Solo CSS; no aparece al reabrir tras una pregunta.
+### 22-12-2026 · Más preciso, más rápido, contenido por nombre, entrada suave
+Opinión del usuario tras probarlo con su voz: no entendía bien, había que esperar a que terminara de hablar para repetir, y quería cámaras/fuentes/vídeos/imágenes por su nombre.
+- **Reconocimiento doble** durante la orden (engine.ts): uno libre y otro guiado por el vocabulario de GOD'S FAM
+  (commandVocabulary en interpret.ts: órdenes, números, libros y nombres reales de canciones, vídeos, imágenes, cámaras y fuentes;
+  se renueva cada 90 s). El guiado solo gana si es fiable (confianza ≥ 0,62, se entiende como orden) **y coincide** con el libre
+  (textAgreement ≥ 0,5): sin eso forzaba palabras de órdenes sobre frases cualquiera (visto en prueba: «déjalo la play adelante»).
+  Palabras con acento comprobadas contra el diccionario del modelo (~100 000 palabras sacadas de Gr.fst).
+- **Contenido por nombre**: intención nueva 'named' (sustituye a song/media) con pista canción/vídeo/imagen/cámara.
+  El ejecutor busca en todo con parecido tolerante (letras mal oídas, «cámara uno» = «Cámara 1»); si hay varias parecidas pregunta cuál.
+  «… en pantalla / en directo / al aire» al final = orden expresa de proyectar. «proyecta lo» se une a «proyéctalo».
+- **Más rápido**: «¿Perdone?» (corto) y escucha al instante; frases habituales sintetizadas al encender (caché de 60);
+  respuestas más cortas («Génesis 1:1, preparado. ¿Lo proyecto?»); pausa entre órdenes 350 ms.
+- **Más formas de decir**: quita eso, apaga la pantalla, avanza, la próxima, retrocede, reanuda, congela el vídeo, enséñame…
+- **Entrada y salida de la esfera** con animación propia (crece con un pequeño rebote; sale encogiéndose).
+- Pruebas: 17 unitarias; en la app con voz sintética: «pon santo por siempre» → preparada sin tocar el directo;
+  frase sin sentido → «¿Perdone?» y, a la segunda, «Sigo sin entenderle.»; «Oye Sión» + pausa + orden → la oye entera.
+- ⏳ Sin probar con una cámara/fuente real por nombre (misma lógica que canciones). Siguiente: rediseño de la esfera estilo JARVIS.

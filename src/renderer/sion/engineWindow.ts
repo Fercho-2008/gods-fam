@@ -26,6 +26,9 @@ window.sionHost.onCommand(async (raw) => {
       case 'configure':
         engine.configure({ wake: c.wake, sensitivity: c.sensitivity })
         break
+      case 'vocab':
+        engine.setVocab(c.words)
+        break
       case 'listen':
         engine.listenCommand()
         break

@@ -8,12 +8,16 @@ import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
-import { execute, resetMemory } from './executor'
-import { speak, SpeakerMissing, stopSpeaking } from './speaker'
+import { execute, resetMemory, vocabularyNow } from './executor'
+import { speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
 
 /** Pausa entre órdenes (evita encadenar frases y que la cola de su propia voz lo reactive). */
-const COOLDOWN_MS = 700
+const COOLDOWN_MS = 350
+/** Respuestas habituales: se sintetizan al encender para que suenen al instante. */
+const COMMON = ['¿Perdone?', 'Sigo sin entenderle.', 'Siguiente.', 'Anterior.', 'Pantalla en negro.', 'Pantalla en blanco.', 'Logo en pantalla.', 'Pantalla limpia.', 'Se queda preparado.', 'De acuerdo.', 'No hay ningún contenido preparado.']
+/** El vocabulario guiado se renueva cada poco (canciones, vídeos o cámaras nuevas). */
+const VOCAB_MS = 90000
 
 type SionSettings = Settings['sion']
 
@@ -28,6 +32,8 @@ class Controller {
   private misses = 0
   /** Restos cortos ignorados en esta escucha (el «Oye SION» suelto, un ruido): se sigue esperando la orden. */
   private scraps = 0
+  private vocabTimer: ReturnType<typeof setInterval> | null = null
+  private warmKey = ''
 
   constructor() {
     this.engine.on((e) => {
@@ -41,7 +47,7 @@ class Controller {
         setSion({ status: 'listening', text: 'Escuchando…' })
       } else if (e.type === 'timeout') {
         this.scraps = 0
-        void this.miss('No le he oído. ¿Me lo repite?')
+        void this.miss()
       } else if (e.type === 'command') {
         void this.handle(e.text)
       } else if (e.type === 'mic') {
@@ -69,6 +75,7 @@ class Controller {
     const micChanged = !prev?.enabled || prev.micId !== next.micId || prev.micLabel !== next.micLabel
     if (micChanged) void this.boot()
     if (prev?.outId !== next.outId) void this.checkOutput()
+    if (!micChanged) this.warm()
   }
 
   private async boot(): Promise<void> {
@@ -81,6 +88,27 @@ class Controller {
     await this.starting
     this.starting = null
     void this.checkOutput()
+    void this.refreshVocab()
+    if (this.vocabTimer) clearInterval(this.vocabTimer)
+    this.vocabTimer = setInterval(() => void this.refreshVocab(), VOCAB_MS)
+    this.warm()
+  }
+
+  private async refreshVocab(): Promise<void> {
+    if (!this.cfg?.enabled) return
+    const words = await vocabularyNow().catch(() => [])
+    if (words.length) this.engine.setVocab(words)
+  }
+
+  /** Frases habituales listas antes de necesitarlas (solo si cambian voz o velocidad). */
+  private warm(): void {
+    const cfg = this.cfg
+    if (!cfg) return
+    const voice = ASSISTANTS[cfg.assistant].voice
+    const key = voice + cfg.rate
+    if (key === this.warmKey) return
+    this.warmKey = key
+    void warmUp(COMMON, voice, cfg.rate)
   }
 
   private async onDevices(): Promise<void> {
@@ -139,7 +167,7 @@ class Controller {
       this.scraps = 0
       if (intent.kind === 'unknown') {
         this.busy = false
-        await this.miss('Perdone, no le he entendido. ¿Me lo repite?')
+        await this.miss()
         return
       }
       this.misses = 0
@@ -152,7 +180,6 @@ class Controller {
       }
       if (reply.ask && this.cfg?.enabled) {
         // pregunta: el micrófono se reabre para la respuesta, sin «Oye …»
-        await new Promise((r) => setTimeout(r, 250))
         this.engine.resume()
         this.engine.listenCommand()
         return
@@ -169,21 +196,21 @@ class Controller {
   }
 
   /** No oyó o no entendió: la primera vez pide repetir y vuelve a escuchar; la segunda se despide y espera. */
-  private async miss(ask: string): Promise<void> {
+  private async miss(): Promise<void> {
     if (!this.cfg?.enabled || this.busy) return
     this.busy = true
     this.engine.mute()
     try {
       this.misses++
       if (this.misses <= 1) {
-        await this.say(ask)
-        await new Promise((r) => setTimeout(r, 250))
+        // muy corto y escucha al momento: no hay que esperar a que termine una frase larga
+        await this.say('¿Perdone?')
         this.engine.resume()
         this.engine.listenCommand()
         return
       }
       this.misses = 0
-      await this.say('Sigo sin entenderle. Llámeme cuando quiera.')
+      await this.say('Sigo sin entenderle.')
       await new Promise((r) => setTimeout(r, COOLDOWN_MS))
       this.idle()
     } finally {
@@ -206,6 +233,9 @@ class Controller {
   }
 
   private async shutdown(): Promise<void> {
+    if (this.vocabTimer) clearInterval(this.vocabTimer)
+    this.vocabTimer = null
+    this.warmKey = ''
     stopSpeaking()
     resetMemory()
     await this.engine.stop() // se cierra la ventana del motor: micrófono y memoria libres

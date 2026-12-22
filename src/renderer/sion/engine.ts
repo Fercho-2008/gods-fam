@@ -8,6 +8,7 @@
  * - Nada se graba: el audio vive en memoria lo que dura una frase y se descarta.
  */
 import { isWakeCall, stripWake, wakeGrammar, wakeMinConf } from '@shared/sion/assistants'
+import { interpret, textAgreement } from '@shared/sion/interpret'
 
 type VoskModule = typeof import('vosk-browser')
 type Model = Awaited<ReturnType<VoskModule['createModel']>>
@@ -40,6 +41,11 @@ export class SionEngine {
   private model: Model | null = null
   private wakeRec: Recognizer | null = null
   private cmdRec: Recognizer | null = null
+  /** Reconocedor guiado por el vocabulario de GOD'S FAM (órdenes, números, libros, nombres reales). */
+  private guideRec: Recognizer | null = null
+  private vocab: string[] = []
+  private heard: { free?: string; guide?: string; guideOk?: boolean; guideConf?: number } = {}
+  private decideTimer: ReturnType<typeof setTimeout> | null = null
   private stream: MediaStream | null = null
   private ctx: AudioContext | null = null
   private node: ScriptProcessorNode | null = null
@@ -168,6 +174,7 @@ export class SionEngine {
       this.wakeRec.acceptWaveformFloat(data, RATE)
     } else if (this.mode === 'command' && this.cmdRec) {
       this.cmdRec.acceptWaveformFloat(data, RATE)
+      this.guideRec?.acceptWaveformFloat(data, RATE)
     }
   }
 
@@ -195,17 +202,48 @@ export class SionEngine {
     this.listenCommand(buffered)
   }
 
-  /** Escucha una orden sin «Oye …» (botón o respuesta a una pregunta). */
+  /** Palabras que se esperan en las órdenes (las manda el controlador con los nombres reales del programa). */
+  setVocab(words: string[]): void {
+    this.vocab = words
+  }
+
+  /** Escucha una orden sin «Oye …» (botón o respuesta a una pregunta). Dos reconocedores a la vez: libre y guiado. */
   listenCommand(buffered: Float32Array[] = []): void {
     if (!this.model || this.mode === 'off') return
     this.cmdRec?.remove()
+    this.guideRec?.remove()
+    this.guideRec = null
+    this.heard = {}
     const rec = new this.model.KaldiRecognizer(RATE)
     rec.on('result', (m) => {
       const text = stripWake((m as unknown as ResultMsg).result.text ?? '')
       if (!text || text === '[unk]' || this.cmdRec !== rec) return // solo dijo el nombre: sigue escuchando
-      this.endCommand()
-      this.emit({ type: 'command', text })
+      this.heard.free = text
+      this.decide()
     })
+    if (this.vocab.length) {
+      try {
+        const g = new this.model.KaldiRecognizer(RATE, JSON.stringify([...this.vocab, '[unk]']))
+        g.setWords(true)
+        g.on('result', (m) => {
+          const r = (m as unknown as ResultMsg).result
+          const words = (r.result ?? []).filter((w) => w.word !== '[unk]')
+          const all = r.result?.length ?? 0
+          const text = stripWake(words.map((w) => w.word).join(' '))
+          if (!text || this.guideRec !== g) return
+          const conf = words.reduce((s, w) => s + w.conf, 0) / words.length
+          // fiable: confianza alta, casi sin palabras desconocidas, y forma una orden que se entiende
+          this.heard.guide = text
+          this.heard.guideConf = conf
+          this.heard.guideOk = conf >= 0.62 && words.length >= all * 0.7 && interpret(text).kind !== 'unknown'
+          this.decide()
+        })
+        this.guideRec = g
+        for (const chunk of buffered) g.acceptWaveformFloat(chunk, RATE)
+      } catch {
+        this.guideRec = null // sin guía: sigue con el libre
+      }
+    }
     // si está hablando, no se le corta: cada palabra oída da más margen
     rec.on('partialresult', (m) => {
       const p = stripWake((m as unknown as ResultMsg).result.partial ?? '')
@@ -223,6 +261,7 @@ export class SionEngine {
     this.cmdTimer = setTimeout(() => {
       if (this.mode !== 'command') return
       this.cmdRec?.retrieveFinalResult()
+      this.guideRec?.retrieveFinalResult()
       // si en 0,8 s no llega nada útil, se vuelve a esperar
       this.cmdTimer = setTimeout(() => {
         if (this.mode !== 'command') return
@@ -232,11 +271,38 @@ export class SionEngine {
     }, ms)
   }
 
+  /** Elige el texto: el guiado si es fiable; si no, el libre. Espera un poco al otro si solo llegó uno. */
+  private decide(): void {
+    const h = this.heard
+    const finish = (text: string): void => {
+      if (this.decideTimer) clearTimeout(this.decideTimer)
+      this.decideTimer = null
+      this.endCommand()
+      this.emit({ type: 'command', text })
+    }
+    // con los dos: el guiado solo gana si es fiable Y dice básicamente lo mismo que el libre
+    // (si no, el guiado ha forzado palabras de órdenes sobre algo que no era una orden)
+    if (h.guide !== undefined && h.free !== undefined) return finish(h.guideOk && textAgreement(h.guide, h.free) >= 0.5 ? h.guide : h.free)
+    if (h.free !== undefined && !this.guideRec) return finish(h.free)
+    if (this.decideTimer) return
+    this.decideTimer = setTimeout(() => {
+      this.decideTimer = null
+      if (this.mode !== 'command') return
+      const x = this.heard
+      if (x.free) finish(x.free)
+      else if (x.guide && x.guideOk && (x.guideConf ?? 0) >= 0.8) finish(x.guide) // solo el guiado, y muy seguro
+    }, 900)
+  }
+
   private endCommand(): void {
     if (this.cmdTimer) clearTimeout(this.cmdTimer)
     this.cmdTimer = null
+    if (this.decideTimer) clearTimeout(this.decideTimer)
+    this.decideTimer = null
     this.cmdRec?.remove()
     this.cmdRec = null
+    this.guideRec?.remove()
+    this.guideRec = null
     if (this.mode === 'command') this.mode = 'muted'
   }
 

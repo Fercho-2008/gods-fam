@@ -8,6 +8,7 @@ import type { EngineEvent } from './engine'
 export type EngineCommand =
   | { cmd: 'start'; micId: string; micLabel: string; wake: boolean; sensitivity: number }
   | { cmd: 'configure'; wake: boolean; sensitivity: number }
+  | { cmd: 'vocab'; words: string[] }
   | { cmd: 'listen' | 'mute' | 'resume' | 'cancel' | 'stop' }
 
 export type RemoteEvent = EngineEvent | { type: 'started' } | { type: 'stopped' } | { type: 'boot' }
@@ -63,6 +64,10 @@ export class RemoteEngine {
       this.waiting = { ok, ko }
       this.send({ cmd: 'start', micId, micLabel, ...this.cfg })
     })
+  }
+
+  setVocab(words: string[]): void {
+    this.send({ cmd: 'vocab', words })
   }
 
   listenCommand(): void {

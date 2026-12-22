@@ -6,6 +6,8 @@
  */
 import { BOOKS } from '../insight/books'
 
+export type NamedHint = 'song' | 'video' | 'image' | 'camera'
+
 export interface BibleTarget {
   book: number
   chapter: number
@@ -16,8 +18,8 @@ export interface BibleTarget {
 
 export type Intent =
   | { kind: 'bible'; ref: BibleTarget; translation?: string; project: boolean }
-  | { kind: 'song'; query: string; project: boolean }
-  | { kind: 'media'; query: string; media?: 'video' | 'image'; project: boolean }
+  /** Contenido por su nombre: canción, vídeo, imagen, cámara o fuente (el ejecutor busca en todo lo que hay). */
+  | { kind: 'named'; query: string; hint?: NamedHint; project: boolean }
   | { kind: 'project' }
   | { kind: 'next' }
   | { kind: 'prev' }
@@ -160,14 +162,14 @@ const PROJECT_ALONE = /^(proyecta|proyectalo|proyectala|proyectar|ponlo en direc
 const RULES: [RegExp, Intent][] = [
   [/^(si|vale|claro|adelante|hazlo|venga|de acuerdo|si por favor|si claro|correcto|eso es|exacto|perfecto)$/, { kind: 'yes' }],
   [/^(no|nada|dejalo|dejala|cancela|cancelar|no gracias|olvidalo|todavia no|aun no|ahora no|espera)$/, { kind: 'no' }],
-  [/^(pantalla negra|pon negro|negro|pon la pantalla en negro|pantalla en negro|fundido a negro)$/, { kind: 'screen', mode: 'black' }],
-  [/^(pantalla blanca|pon blanco|blanco|pantalla en blanco)$/, { kind: 'screen', mode: 'white' }],
+  [/^(pantalla negra|pon negro|negro|pon la pantalla en negro|pantalla en negro|fundido a negro|a negro|todo negro|apaga la pantalla|apaga pantalla|corta la pantalla|oscurece|oscuro)$/, { kind: 'screen', mode: 'black' }],
+  [/^(pantalla blanca|pon blanco|blanco|pantalla en blanco|a blanco|todo blanco)$/, { kind: 'screen', mode: 'white' }],
   [/^(logo|el logo|pon el logo|muestra el logo|mostrar logo|mostrar el logo|saca el logo)$/, { kind: 'screen', mode: 'logo' }],
-  [/^(limpia|limpiar|limpia la pantalla|limpiar pantalla|limpiar la pantalla|quita el texto|quita la letra|pantalla limpia)$/, { kind: 'screen', mode: 'clear' }],
-  [/^(siguiente|la siguiente|siguiente diapositiva|diapositiva siguiente|pasa|pasa de diapositiva|adelante una|otra|la otra|siguiente estrofa)$/, { kind: 'next' }],
-  [/^(anterior|la anterior|anterior diapositiva|diapositiva anterior|atras|vuelve atras|vuelve a la anterior)$/, { kind: 'prev' }],
-  [/^(reproduce|reproducir|play|dale al play|dale|reproduce el video|continua|continua el video)$/, { kind: 'video', action: 'play' }],
-  [/^(pausa|pausar|pausa el video|para el video|pon pausa)$/, { kind: 'video', action: 'pause' }],
+  [/^(limpia|limpiar|limpia la pantalla|limpiar pantalla|limpiar la pantalla|quita el texto|quita la letra|pantalla limpia|quita eso|quitalo|quitala|quita todo|fuera|fuera texto|borra|borra la pantalla|sin texto|vacia la pantalla)$/, { kind: 'screen', mode: 'clear' }],
+  [/^(siguiente|la siguiente|siguiente diapositiva|diapositiva siguiente|pasa|pasa de diapositiva|adelante una|otra|la otra|siguiente estrofa|sigue|avanza|avanzar|pasala|pasa la|la proxima|proxima|la que sigue|siguiente parte|pasa a la siguiente)$/, { kind: 'next' }],
+  [/^(anterior|la anterior|anterior diapositiva|diapositiva anterior|atras|vuelve atras|vuelve a la anterior|retrocede|para atras|una atras|regresa|vuelve)$/, { kind: 'prev' }],
+  [/^(reproduce|reproducir|play|dale al play|dale|reproduce el video|continua|continua el video|arranca|arranca el video|sigue el video|quita la pausa|reanuda|reanudar)$/, { kind: 'video', action: 'play' }],
+  [/^(pausa|pausar|pausa el video|para el video|pon pausa|pausalo|congela|congela el video|espera el video)$/, { kind: 'video', action: 'pause' }],
   [/^(deten|detener|detenlo|stop|para|parar|deten el video|quita el video)$/, { kind: 'video', action: 'stop' }],
   [/^(reinicia|reiniciar|desde el principio|reinicia el video|empieza de nuevo|otra vez desde el principio)$/, { kind: 'video', action: 'restart' }],
   [/^(que hay preparado|que esta preparado|que tengo preparado|que tienes preparado|que hay en preparado)$/, { kind: 'status', what: 'prepared' }],
@@ -176,27 +178,42 @@ const RULES: [RegExp, Intent][] = [
   [/^(desactivate|apagate|desactivar|desactiva el asistente|apaga el asistente|deja de escuchar)$/, { kind: 'disable' }]
 ]
 
-const PREPARE_VERBS = /^(pon|ponme|prepara|preparame|preparar|busca|buscame|buscar|quiero|abre|abreme|carga|cargame|selecciona|ve a|vamos a|llevame a|dame|necesito|tienes|encuentra|encuentrame)\b/
-const PROJECT_VERBS = /^(proyecta|proyectame|proyectar|pon en directo|muestra en directo|manda a pantalla|manda a directo|saca en pantalla|envia a directo)\b/
+const PREPARE_VERBS = /^(pon|ponme|ponnos|prepara|preparame|preparar|preparanos|busca|buscame|buscar|quiero|quiero ver|abre|abreme|carga|cargame|selecciona|ve a|vete a|vamos a|vamos con|llevame a|dame|necesito|tienes|encuentra|encuentrame|ensename|enseñame|muestrame|muestra|mostrar|saca|sacame|cambia a|pasa a|ir a|elige|escoge|lee|leeme|toca|cantamos|vamos a cantar|siguiente es|ahora)\b/
+const PROJECT_VERBS = /^(proyecta|proyectame|proyectar|pon en directo|muestra en directo|manda a pantalla|manda a directo|saca en pantalla|envia a directo|lanza|lanzame|sube a pantalla|pon en pantalla|manda)\b/
+/** «… en pantalla», «… en directo», «… al aire» al final también es orden expresa de proyectar. */
+const PROJECT_TAIL = /\s+(en pantalla|a pantalla|en directo|al directo|a directo|al aire|ya en pantalla)$/
 const ORDINALS: Record<string, number> = { primera: 1, primero: 1, uno: 1, segunda: 2, segundo: 2, dos: 2, tercera: 3, tercero: 3, tres: 3, cuarta: 4, cuarto: 4, cuatro: 4, quinta: 5, quinto: 5, cinco: 5 }
 
 function contentIntent(rest: string, project: boolean): Intent {
   let r = rest.replace(/^(me |nos |a |por favor )+/, '').trim()
+  const tail = PROJECT_TAIL.exec(r)
+  if (tail) {
+    r = r.slice(0, tail.index).trim()
+    project = true
+  }
   const tr = TRANSLATIONS.find(([re]) => re.test(r))
   if (tr) r = r.replace(tr[0], '').replace(/\b(en|en la|version)\s*$/, '').trim()
-  const song = /^(la cancion|cancion|el canto|canto|el himno|himno|la alabanza|alabanza|el coro)\s+(.+)$/.exec(r)
-  if (song) return { kind: 'song', query: song[2].replace(/^(de |que se llama |llamada )/, ''), project }
-  const media = /^(el video|video|la imagen|imagen|la foto|foto|el fondo)\s+(.+)$/.exec(r)
-  if (media) return { kind: 'media', query: media[2].replace(/^(de |que se llama |llamado |llamada )/, ''), media: /video/.test(media[1]) ? 'video' : 'image', project }
+  const called = (s: string): string => s.replace(/^(de |del |de la |que se llama |llamad[oa] )/, '').trim()
+  const song = /^(la cancion|cancion|el canto|canto|el himno|himno|la alabanza|alabanza|el coro|la adoracion|adoracion|la letra de|letra de)\s+(.+)$/.exec(r)
+  if (song) return { kind: 'named', query: called(song[2]), hint: 'song', project }
+  const media = /^(el video|video|la imagen|imagen|la foto|foto|el fondo|la presentacion)\s+(.+)$/.exec(r)
+  if (media) return { kind: 'named', query: called(media[2]), hint: /video/.test(media[1]) ? 'video' : 'image', project }
+  const cam = /^(la camara|camara|la fuente|fuente|la webcam|webcam|la entrada|entrada|el directo de|la senal de|senal de|el obs|obs)\s*(.*)$/.exec(r)
+  if (cam) return { kind: 'named', query: called(cam[2]) || (cam[1].includes('obs') ? 'obs' : ''), hint: 'camera', project }
   const ref = readBibleRef(r)
   if (ref) return { kind: 'bible', ref, translation: tr?.[1], project }
   const cleaned = r.replace(/^(el |la |los |las )/, '').trim()
-  return cleaned ? { kind: 'song', query: cleaned, project } : { kind: 'unknown', text: rest }
+  return cleaned ? { kind: 'named', query: cleaned, project } : { kind: 'unknown', text: rest }
 }
 
 /** Texto reconocido (ya sin «oye …») → intención. */
 export function interpret(text: string): Intent {
-  const t = norm(text).replace(/\b(por favor|porfa|a ver|eh|em|oye)\b/g, ' ').replace(/\s+/g, ' ').trim()
+  const t = norm(text)
+    .replace(/\b(por favor|porfa|a ver|eh|em|oye)\b/g, ' ')
+    // el reconocimiento separa «proyéctalo» en «proyecta lo»: se vuelven a unir (solo al final: «pon la canción…» no)
+    .replace(/\b(proyecta|muestra|quita|manda|desactiva|apaga|pasa|saca|pon|deja|olvida|detén|deten|pausa) (lo|la|le|me|te|nos)$/, '$1$2')
+    .replace(/\s+/g, ' ')
+    .trim()
   if (!t) return { kind: 'unknown', text }
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
@@ -229,7 +246,8 @@ export function interpret(text: string): Intent {
   // sin verbo: «génesis uno uno», «la canción santo por siempre» → preparar
   const ref = readBibleRef(t)
   if (ref) return { kind: 'bible', ref, project: false }
-  if (/^(la cancion|cancion|el himno|himno|el canto|canto) /.test(t)) return contentIntent(t, false)
+  if (/^(la cancion|cancion|el himno|himno|el canto|canto|el video|video|la imagen|imagen|la camara|camara|la fuente|fuente) /.test(t)) return contentIntent(t, false)
+  if (PROJECT_TAIL.test(t)) return contentIntent(t, false)
   return looseIntent(t) ?? { kind: 'unknown', text }
 }
 
@@ -275,4 +293,67 @@ function looseIntent(t: string): Intent | null {
   if (/\b(proyecta\w*|en directo|a directo|al directo|a pantalla|en pantalla)\b/.test(t)) return { kind: 'maybe', intent: { kind: 'project' }, question: '¿Quiere proyectar lo que está preparado?' }
   if (/\b(pausa|para el|deten)\b/.test(t) && /\bvideo\b/.test(t)) return { kind: 'video', action: 'pause' }
   return null
+}
+
+// ---------------------------------------------------------------- vocabulario para el reconocimiento guiado
+
+const BASE_WORDS = `
+pon ponme ponlo ponla prepara prepárame busca búscame quiero ver abre ábreme carga selecciona ve vete vamos con llévame dame necesito
+encuentra enséñame muéstrame muestra saca sácame cambia pasa ir elige escoge lee léeme toca cantamos cantar siguiente es ahora
+proyecta proyectar directo pantalla aire manda mándalo envía envíalo lanza sube
+negro negra blanco blanca logo logotipo limpia limpiar limpio quita eso todo fuera borra texto letra sin vacía
+apaga corta oscurece oscuro fundido
+anterior atrás vuelve retrocede regresa avanza avanzar próxima sigue otra diapositiva estrofa parte una
+reproduce reproducir play dale continúa arranca reanuda pausa pausar congela para parar detén detener stop reinicia
+principio empieza nuevo de desde el la los las lo un al a en y o que del por favor
+canción canto himno alabanza coro adoración vídeo video imagen foto fondo presentación cámara fuente webcam entrada señal obs
+biblia versículo versículos verso capítulo hasta guion dos puntos
+sí no vale claro adelante hazlo venga acuerdo gracias correcto exacto perfecto nada déjalo cancela olvídalo todavía aún espera
+primera primero segunda segundo tercera tercero cuarta cuarto quinta quinto opción número
+hay preparado está tengo tienes se ve estamos proyectando estás ahí activado me oyes escuchas asistente
+reina valera nueva versión internacional traducción viviente américas dios habla hoy lenguaje actual palabra para todos
+san evangelio apóstoles revelación salmo salmos cantares
+cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve
+veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve treinta cuarenta
+cincuenta sesenta setenta ochenta noventa cien ciento doscientos
+`
+
+/** Palabras que el modelo de voz no conoce (se oirían como otras): no se le piden. */
+const NOT_IN_MODEL = ['miqueas', 'nahúm', 'sofonías', 'hageo']
+
+/**
+ * Palabras que el reconocimiento guiado espera oír: las órdenes, los números, los libros de la Biblia y los nombres
+ * reales de lo que hay en GOD'S FAM (canciones, vídeos, imágenes, cámaras, fuentes). Sin repetir y en minúsculas.
+ */
+export function commandVocabulary(names: string[] = []): string[] {
+  const out = new Set<string>()
+  const addText = (s: string): void => {
+    for (const w of s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(/\s+/)) if (w && w.length <= 30 && !/\d/.test(w)) out.add(w)
+  }
+  addText(BASE_WORDS)
+  for (const [, name] of BOOKS) addText(name)
+  for (const n of names) addText(n)
+  for (const w of NOT_IN_MODEL) out.delete(w)
+  return [...out].slice(0, 6000)
+}
+
+/** Cuánto coinciden dos transcripciones de la misma frase (0–1): palabras de `a` que también están en `b`. */
+export function textAgreement(a: string, b: string): number {
+  const wa = norm(a).split(' ').filter((w) => w.length >= 3)
+  const wb = norm(b).split(' ').filter((w) => w.length >= 3)
+  if (!wa.length) return norm(a) === norm(b) ? 1 : 0
+  if (!wb.length) return 0
+  const near = (x: string, y: string): boolean => {
+    if (x === y || (x.length >= 4 && (x.startsWith(y) || y.startsWith(x)))) return true
+    if (Math.abs(x.length - y.length) > 1 || x.length < 5) return false
+    let diff = 0
+    for (let i = 0, j = 0; i < x.length && j < y.length; i++, j++) {
+      if (x[i] === y[j]) continue
+      if (++diff > 1) return false
+      if (x.length > y.length) j--
+      else if (y.length > x.length) i--
+    }
+    return true
+  }
+  return wa.filter((x) => wb.some((y) => near(x, y))).length / wa.length
 }

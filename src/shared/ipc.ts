@@ -401,6 +401,7 @@ export const ipcSchemas = {
     z.discriminatedUnion('cmd', [
       z.object({ cmd: z.literal('start'), micId: z.string().max(300), micLabel: z.string().max(300), wake: z.boolean(), sensitivity: z.number().int().min(1).max(5) }),
       z.object({ cmd: z.literal('configure'), wake: z.boolean(), sensitivity: z.number().int().min(1).max(5) }),
+      z.object({ cmd: z.literal('vocab'), words: z.array(z.string().min(1).max(40)).max(6000) }),
       z.object({ cmd: z.enum(['listen', 'mute', 'resume', 'cancel', 'stop']) })
     ])
   ]),

@@ -8,15 +8,15 @@
  */
 import type { Presentation, Settings } from '@shared/types'
 import { BOOKS } from '@shared/insight/books'
-import { norm, type BibleTarget, type Intent } from '@shared/sion/interpret'
-import { mediaPresentation } from '@shared/slides'
+import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint } from '@shared/sion/interpret'
+import { feedPresentation, mediaPresentation } from '@shared/slides'
 import { api } from '../api'
 import { projection } from '../state/projection'
 import { bibleToPresentation, songToPresentation } from '../state/loaders'
 
 export type Pending =
   | { type: 'confirm-project'; label: string }
-  | { type: 'choose-song'; options: { id: string; title: string }[]; project: boolean }
+  | { type: 'choose-item'; options: Candidate[]; project: boolean }
   | { type: 'confirm-intent'; intent: Intent }
 
 export interface Reply {
@@ -85,47 +85,123 @@ async function doBible(ref: BibleTarget, project: boolean, settings: Settings | 
     return { say: `Proyectando ${label}.` }
   }
   projection.setPreview(p)
-  return { say: `Lo tengo: ${label}. ¿Quiere que lo proyecte?`, ask: { type: 'confirm-project', label } }
+  return { say: `${label}, preparado. ¿Lo proyecto?`, ask: { type: 'confirm-project', label } }
 }
 
-async function prepareSong(id: string, title: string, project: boolean, settings: Settings | null): Promise<Reply> {
-  const p = await songToPresentation(id, settings)
+// ---------------------------------------------------------------- contenido por su nombre
+
+export interface Candidate {
+  kind: NamedHint
+  id: string
+  title: string
+}
+
+const KIND_WORD: Record<NamedHint, string> = { song: 'la canción', video: 'el vídeo', image: 'la imagen', camera: 'la cámara' }
+
+/** Todo lo que se puede preparar por su nombre (canciones, vídeos, imágenes, cámaras y fuentes). Se guarda 20 s. */
+let catalog: { at: number; items: Candidate[] } | null = null
+async function loadCatalog(): Promise<Candidate[]> {
+  if (catalog && Date.now() - catalog.at < 20000) return catalog.items
+  const [songs, media, feeds] = await Promise.all([
+    api('songs:list', { limit: 5000 }).catch(() => []),
+    api('media:list', undefined, 'media').catch(() => []),
+    api('feeds:list').catch(() => [])
+  ])
+  const items: Candidate[] = [
+    ...songs.map((s) => ({ kind: 'song' as const, id: s.id, title: s.title })),
+    ...media.map((m) => ({ kind: m.kind as NamedHint, id: m.id, title: m.name.replace(/\.[a-z0-9]{2,4}$/i, '') })),
+    ...feeds.map((f) => ({ kind: 'camera' as const, id: f.id, title: f.name }))
+  ]
+  catalog = { at: Date.now(), items }
+  return items
+}
+
+/** Vocabulario para el reconocimiento guiado, con los nombres reales del programa. */
+export async function vocabularyNow(): Promise<string[]> {
+  catalog = null
+  return commandVocabulary((await loadCatalog()).map((c) => c.title))
+}
+
+/** Parecido entre dos palabras (0–1), tolerando una o dos letras mal oídas. */
+function wordSim(a: string, b: string): number {
+  if (a === b) return 1
+  if (a.length >= 4 && (b.startsWith(a) || a.startsWith(b))) return 0.85
+  const m = a.length
+  const n = b.length
+  if (Math.abs(m - n) > 2) return 0
+  const d: number[] = Array.from({ length: n + 1 }, (_, j) => j)
+  for (let i = 1; i <= m; i++) {
+    let prev = d[0]
+    d[0] = i
+    for (let j = 1; j <= n; j++) {
+      const tmp = d[j]
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = tmp
+    }
+  }
+  const dist = d[n]
+  const max = Math.max(m, n)
+  return max >= 5 && dist === 1 ? 0.8 : max >= 7 && dist === 2 ? 0.6 : 0
+}
+
+const STOP = new Set(['el', 'la', 'los', 'las', 'de', 'del', 'y', 'a', 'en', 'un', 'una', 'mi', 'tu', 'su', 'que'])
+const toks = (s: string): string[] => norm(s).split(' ').filter((w) => w && !STOP.has(w))
+const DIGIT_WORDS = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
+/** «cámara uno» ↔ «Cámara 1» */
+const withDigits = (s: string): string => norm(s).replace(/\b(uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/g, (w) => String(DIGIT_WORDS.indexOf(w === 'una' ? 'uno' : w) + 1))
+
+/** Puntuación (0–1) de un nombre frente a lo oído: palabras oídas presentes en el nombre, y al revés. */
+export function nameScore(query: string, title: string): number {
+  const one = (a: string, b: string): number => {
+    if (norm(a) === norm(b)) return 1
+    const q = toks(a)
+    const t = toks(b)
+    if (!q.length || !t.length) return 0
+    const cover = (x: string[], y: string[]): number => x.reduce((s, w) => s + Math.max(...y.map((z) => wordSim(w, z))), 0) / x.length
+    return cover(q, t) * 0.65 + cover(t, q) * 0.35
+  }
+  return Math.max(one(query, title), one(withDigits(query), withDigits(title)))
+}
+
+async function present(c: Candidate, settings: Settings | null): Promise<Presentation | null> {
+  if (c.kind === 'song') return songToPresentation(c.id, settings)
+  if (c.kind === 'camera') {
+    const f = (await api('feeds:list').catch(() => [])).find((x) => x.id === c.id)
+    return f ? feedPresentation(f) : null
+  }
+  const m = (await api('media:list', undefined, 'media').catch(() => [])).find((x) => x.id === c.id)
+  return m ? mediaPresentation(m) : null
+}
+
+async function prepareItem(c: Candidate, project: boolean, settings: Settings | null): Promise<Reply> {
+  const p = await present(c, settings).catch(() => null)
+  if (!p) return { say: `No he podido abrir ${c.title}.` }
   if (project) {
     projection.showNow(p)
-    return { say: `Proyectando ${title}.` }
+    return { say: `Proyectando ${c.title}.` }
   }
   projection.setPreview(p)
-  return { say: `He encontrado ${title}. Preparada. ¿Quiere que la proyecte?`, ask: { type: 'confirm-project', label: title } }
+  return { say: `${c.title}, preparado. ¿Lo proyecto?`, ask: { type: 'confirm-project', label: c.title } }
 }
 
-async function doSong(query: string, project: boolean, settings: Settings | null): Promise<Reply> {
-  const found = await api('songs:list', { q: query }).catch(() => [])
-  if (!found.length) return { say: 'No he encontrado esa canción.' }
-  const q = norm(query)
-  const exact = found.filter((s) => norm(s.title) === q)
-  if (exact.length === 1) return prepareSong(exact[0].id, exact[0].title, project, settings)
-  if (found.length === 1) return prepareSong(found[0].id, found[0].title, project, settings)
-  const options = (exact.length > 1 ? exact : found).slice(0, 3).map((s) => ({ id: s.id, title: s.title }))
+async function doNamed(query: string, hint: NamedHint | undefined, project: boolean, settings: Settings | null): Promise<Reply> {
+  const all = await loadCatalog()
+  const pool = hint ? all.filter((c) => c.kind === hint) : all
+  if (hint === 'camera' && !query) {
+    if (pool.length === 1) return prepareItem(pool[0], project, settings)
+    if (!pool.length) return { say: 'No hay ninguna cámara ni fuente creada.' }
+  }
+  const ranked = pool
+    .map((c) => ({ c, s: nameScore(query, c.title) }))
+    .filter((x) => x.s >= 0.5)
+    .sort((a, b) => b.s - a.s)
+  if (!ranked.length) return { say: hint ? `No he encontrado ${KIND_WORD[hint]} «${query}».` : `No he encontrado «${query}».` }
+  const top = ranked[0]
+  const close = ranked.filter((x) => x.c.id !== top.c.id && x.s >= top.s - 0.08)
+  if (!close.length || top.s >= 0.98) return prepareItem(top.c, project, settings)
+  const options = [top, ...close].slice(0, 3).map((x) => x.c)
   const names = options.map((o, i) => `${['la primera', 'la segunda', 'la tercera'][i]}, ${o.title}`).join('; ')
-  const n = exact.length > 1 ? exact.length : found.length
-  return { say: `He encontrado ${n} canciones parecidas: ${names}. ¿Cuál quiere?`, ask: { type: 'choose-song', options, project } }
-}
-
-async function doMedia(query: string, kind: 'video' | 'image' | undefined, project: boolean): Promise<Reply> {
-  const all = await api('media:list', kind, 'media').catch(() => [])
-  const q = norm(query)
-  const hits = all.filter((m) => norm(m.name).includes(q))
-  const what = kind === 'image' ? 'imagen' : 'vídeo'
-  if (!hits.length) return { say: `No he encontrado ese ${what === 'imagen' ? 'archivo' : what}.` }
-  if (hits.length > 1 && !hits.some((m) => norm(m.name) === q)) return { say: `He encontrado ${hits.length} archivos con ese nombre. Dígame el nombre completo, por favor.` }
-  const m = hits.find((x) => norm(x.name) === q) ?? hits[0]
-  const p = mediaPresentation(m)
-  if (project) {
-    projection.showNow(p)
-    return { say: `Proyectando ${m.name}.` }
-  }
-  projection.setPreview(p)
-  return { say: `${m.name} preparado. ¿Quiere que lo proyecte?`, ask: { type: 'confirm-project', label: m.name } }
+  return { say: `Tengo varias: ${names}. ¿Cuál?`, ask: { type: 'choose-item', options, project } }
 }
 
 function doProject(): Reply {
@@ -152,10 +228,8 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
   switch (intent.kind) {
     case 'bible':
       return doBible(intent.ref, intent.project, settings, intent.translation)
-    case 'song':
-      return doSong(intent.query, intent.project, settings)
-    case 'media':
-      return doMedia(intent.query, intent.media, intent.project)
+    case 'named':
+      return doNamed(intent.query, intent.hint, intent.project, settings)
     case 'project':
       return doProject()
     case 'maybe':
@@ -163,15 +237,15 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'yes':
       if (pending?.type === 'confirm-intent') return run(pending.intent, settings, null)
       if (pending?.type === 'confirm-project') return doProject()
-      if (pending?.type === 'choose-song') return { say: 'Dígame cuál: la primera, la segunda o la tercera.', ask: pending }
+      if (pending?.type === 'choose-item') return { say: '¿Cuál? ¿La primera, la segunda o la tercera?', ask: pending }
       return { say: 'No tengo ninguna pregunta pendiente.' }
     case 'no':
-      return { say: pending?.type === 'confirm-project' ? 'De acuerdo. Se queda preparado.' : 'De acuerdo.' }
+      return { say: pending?.type === 'confirm-project' ? 'Se queda preparado.' : 'De acuerdo.' }
     case 'choose': {
-      if (pending?.type !== 'choose-song') return { say: 'No tengo ninguna lista abierta.' }
+      if (pending?.type !== 'choose-item') return { say: 'No tengo ninguna lista abierta.' }
       const o = pending.options[intent.index - 1]
       if (!o) return { say: `Solo hay ${pending.options.length} opciones.`, ask: pending }
-      return prepareSong(o.id, o.title, pending.project, settings)
+      return prepareItem(o, pending.project, settings)
     }
     case 'next':
     case 'prev': {
@@ -180,7 +254,7 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       if (i >= s.preview.slides.length) return { say: 'Ya es la última diapositiva.' }
       if (i < 0) return { say: 'Ya es la primera diapositiva.' }
       projection.selectPreview(i)
-      return { say: intent.kind === 'next' ? 'Siguiente diapositiva preparada.' : 'Diapositiva anterior preparada.' }
+      return { say: intent.kind === 'next' ? 'Siguiente.' : 'Anterior.' }
     }
     case 'screen': {
       const m = intent.mode

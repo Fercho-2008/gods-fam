@@ -8,6 +8,30 @@ export class SpeakerMissing extends Error {}
 
 let current: HTMLAudioElement | null = null
 
+/** Frases ya sintetizadas (texto+voz+velocidad → wav): las respuestas habituales suenan al instante. */
+const cache = new Map<string, Uint8Array<ArrayBuffer>>()
+const CACHE_MAX = 60
+async function synth(text: string, voice: string, rate: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  const key = voice + '|' + rate + '|' + text
+  const hit = cache.get(key)
+  if (hit) {
+    cache.delete(key)
+    cache.set(key, hit) // la más usada queda al final
+    return hit
+  }
+  const { wav } = await api('sion:speak', text, voice, rate)
+  if (!wav) return null
+  const bytes = Uint8Array.from(atob(wav), (c) => c.charCodeAt(0))
+  cache.set(key, bytes)
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string)
+  return bytes
+}
+
+/** Prepara de antemano las frases cortas que más se repiten (al encender el asistente o cambiar de voz). */
+export async function warmUp(phrases: string[], voice: string, rate: number): Promise<void> {
+  for (const p of phrases) await synth(p, voice, rate).catch(() => null)
+}
+
 /** Busca la salida por id y, si cambió el id, por nombre. Nunca la predeterminada de Windows. */
 export async function resolveOutput(outId: string, outLabel: string): Promise<string | null> {
   if (!outId && !outLabel) return null
@@ -22,9 +46,8 @@ export async function resolveOutput(outId: string, outLabel: string): Promise<st
 export async function speak(text: string, o: { voice: string; rate: number; volume: number; outId: string; outLabel: string }): Promise<void> {
   const sink = await resolveOutput(o.outId, o.outLabel)
   if (!sink) throw new SpeakerMissing('Los cascos del asistente no están conectados')
-  const { wav } = await api('sion:speak', text, o.voice, o.rate)
-  if (!wav) return
-  const bytes = Uint8Array.from(atob(wav), (c) => c.charCodeAt(0))
+  const bytes = await synth(text, o.voice, o.rate)
+  if (!bytes) return
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
   stopSpeaking()
   const el = new Audio()

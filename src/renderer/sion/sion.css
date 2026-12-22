@@ -19,9 +19,15 @@
 @media (prefers-reduced-motion: reduce) { .tb-btn.tb-sion-talk.live { animation: none; } }
 
 /* ---------- Esfera flotante (fondo transparente; nunca recibe clics) ---------- */
-.sion-orb { position: fixed; z-index: 900; display: flex; flex-direction: column; align-items: center; pointer-events: none; transition: opacity 0.35s, transform 0.35s; }
-.sion-orb.in { opacity: 1; transform: scale(1); }
-.sion-orb.out { opacity: 0; transform: scale(0.85); }
+.sion-orb { position: fixed; z-index: 900; display: flex; flex-direction: column; align-items: center; pointer-events: none; transform-origin: 50% 40%; will-change: transform, opacity; }
+/* entra creciendo con un pequeño rebote; sale encogiéndose y desvaneciéndose (solo transform y opacidad: ligero) */
+.sion-orb.in { animation: sion-orb-in 0.5s cubic-bezier(0.18, 0.9, 0.32, 1.18) both; }
+.sion-orb.out { animation: sion-orb-out 0.38s cubic-bezier(0.5, 0, 0.75, 0) both; }
+.sion-orb.in .sion-orb-text { animation: sion-text-in 0.35s 0.12s ease-out both; }
+@keyframes sion-orb-in { from { opacity: 0; transform: scale(0.45) rotate(-25deg); } 60% { opacity: 1; } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes sion-orb-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.6) rotate(20deg); } }
+@keyframes sion-text-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sion-orb.in, .sion-orb.out { animation-duration: 0.2s; } }
 .sion-orb.pos-bc { left: 50%; bottom: 34px; translate: -50% 0; }
 .sion-orb.pos-bl { left: 16px; bottom: 34px; }
 .sion-orb.pos-br { right: 16px; bottom: 34px; }

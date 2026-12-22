@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { interpret, readBibleRef, readNumber } from '../../src/shared/sion/interpret'
+import { commandVocabulary, interpret, readBibleRef, readNumber } from '../../src/shared/sion/interpret'
 import { isWakeCall, stripWake } from '../../src/shared/sion/assistants'
 
 const projects = (t: string): boolean => {
@@ -75,9 +75,9 @@ describe('SION · órdenes', () => {
     expect(interpret('el capítulo cinco')).toEqual({ kind: 'chapter', chapter: 5 })
   })
   it('canciones, medios y traducción', () => {
-    expect(interpret('busca la canción santo por siempre')).toEqual({ kind: 'song', query: 'santo por siempre', project: false })
-    expect(interpret('busca santo por siempre')).toEqual({ kind: 'song', query: 'santo por siempre', project: false })
-    expect(interpret('pon el vídeo de anuncios')).toEqual({ kind: 'media', query: 'anuncios', media: 'video', project: false })
+    expect(interpret('busca la canción santo por siempre')).toEqual({ kind: 'named', query: 'santo por siempre', hint: 'song', project: false })
+    expect(interpret('busca santo por siempre')).toEqual({ kind: 'named', query: 'santo por siempre', project: false })
+    expect(interpret('pon el vídeo de anuncios')).toEqual({ kind: 'named', query: 'anuncios', hint: 'video', project: false })
     expect(interpret('pon juan tres dieciséis en la nvi')).toMatchObject({ kind: 'bible', translation: 'NVI', project: false })
   })
   it('frases libres de pantalla: claras se hacen, dudosas se preguntan', () => {
@@ -90,7 +90,7 @@ describe('SION · órdenes', () => {
     expect(interpret('vuelve a la anterior')).toEqual({ kind: 'prev' })
     expect(interpret('creo que deberíamos dejar la pantalla un poco más oscura')).toMatchObject({ kind: 'maybe', intent: { kind: 'screen', mode: 'black' } })
     expect(interpret('negro o blanco').kind).toBe('unknown')
-    expect(interpret('pon la canción blanco como la nieve')).toEqual({ kind: 'song', query: 'blanco como la nieve', project: false })
+    expect(interpret('pon la canción blanco como la nieve')).toEqual({ kind: 'named', query: 'blanco como la nieve', hint: 'song', project: false })
   })
   it('lo que no entiende no hace nada', () => {
     expect(interpret('y entonces el señor les dijo a sus discípulos que fueran').kind).toBe('unknown')
@@ -111,5 +111,37 @@ describe('SION · activación', () => {
     expect(stripWake('oye sión pon génesis uno uno')).toBe('pon génesis uno uno')
     expect(stripWake('oye sí on proyecta')).toBe('proyecta')
     expect(stripWake('oye edén')).toBe('')
+  })
+})
+
+describe('SION · vocabulario ampliado y contenido por nombre', () => {
+  it('cámaras y fuentes por su nombre (preparar)', () => {
+    expect(interpret('pon la cámara uno')).toEqual({ kind: 'named', query: 'uno', hint: 'camera', project: false })
+    expect(interpret('enséñame la fuente obs')).toEqual({ kind: 'named', query: 'obs', hint: 'camera', project: false })
+    expect(interpret('la cámara del púlpito')).toEqual({ kind: 'named', query: 'púlpito'.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), hint: 'camera', project: false })
+  })
+  it('proyectar solo con orden expresa, también al final de la frase', () => {
+    expect(interpret('proyecta la cámara dos')).toEqual({ kind: 'named', query: 'dos', hint: 'camera', project: true })
+    expect(interpret('pon el vídeo bienvenida en pantalla')).toEqual({ kind: 'named', query: 'bienvenida', hint: 'video', project: true })
+    expect(interpret('pon génesis uno uno en directo')).toMatchObject({ kind: 'bible', project: true })
+    expect(interpret('muéstrame la imagen anuncios')).toEqual({ kind: 'named', query: 'anuncios', hint: 'image', project: false })
+  })
+  it('«proyecta lo» separado por el reconocimiento se entiende como «proyéctalo»', () => {
+    expect(interpret('proyecta lo')).toEqual({ kind: 'project' })
+    expect(interpret('pon la canción santo')).toEqual({ kind: 'named', query: 'santo', hint: 'song', project: false })
+  })
+  it('más formas de decir las órdenes', () => {
+    expect(interpret('quita eso')).toEqual({ kind: 'screen', mode: 'clear' })
+    expect(interpret('apaga la pantalla')).toEqual({ kind: 'screen', mode: 'black' })
+    expect(interpret('avanza')).toEqual({ kind: 'next' })
+    expect(interpret('la próxima')).toEqual({ kind: 'next' })
+    expect(interpret('retrocede')).toEqual({ kind: 'prev' })
+    expect(interpret('reanuda')).toEqual({ kind: 'video', action: 'play' })
+    expect(interpret('congela el vídeo')).toEqual({ kind: 'video', action: 'pause' })
+  })
+  it('vocabulario guiado: órdenes, números, libros y nombres reales, sin repetir', () => {
+    const v = commandVocabulary(['Cámara Púlpito', 'Santo por siempre'])
+    for (const w of ['proyecta', 'cámara', 'génesis', 'veintitrés', 'púlpito', 'santo']) expect(v).toContain(w)
+    expect(new Set(v).size).toBe(v.length)
   })
 })
