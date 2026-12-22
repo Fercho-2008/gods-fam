@@ -49,6 +49,15 @@ Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de pro
 - [ ] R4 Restaurar copia desde la app
 - [ ] R5 Mensaje claro si la base de datos es de una versión más nueva
 
+## GOD'S FAM SUNDAY (control sencillo y remoto por red local)
+- ✅ Paso 1: modo Sunday en el ordenador (e2e + capturas).
+- ⏳ Paso 2: servidor local con PIN (Ajustes: estado, IP, puerto, QR, dispositivos).
+- ⏳ Paso 3: página web responsive para móvil/tableta.
+- ⏳ Paso 4: sincronización en tiempo real y reconexión.
+- ⏳ Paso 5: sesiones, permisos, desconectar dispositivos, cerrar todas.
+- ⏳ Paso 6: pruebas (PIN incorrecto, varias conexiones, duplicados, caída del servidor).
+- 🔌 Probar en Android, iPhone, tableta, otro ordenador, Ethernet + Wi-Fi.
+
 ## Pendiente de decisión del usuario
 - Repositorio público (decisión actual) o privado: con privado, las actualizaciones automáticas necesitarían otro repositorio público para las Releases
 - Firma de código del instalador (tiene coste anual; sin ella Windows avisa al instalar)

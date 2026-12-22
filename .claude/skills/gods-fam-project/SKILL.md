@@ -59,7 +59,8 @@ y preguntar solo decisiones reales del usuario (alcance, aspecto visual nuevo, p
 - **Honestidad**: estados ✅ probada · 🟡 parcial · ⏳ pendiente · 🔌 requiere hardware · 📜 requiere licencia · ❔ no probada.
   Nunca decir que algo funciona si no se ha probado; decir qué no se pudo probar y por qué.
 - **Repositorio público**: jamás subir Biblias `.ewb`, datos personales, copias de seguridad ni ZIPs/instaladores.
-- **Aplazado expresamente** (Fase 3): JARVIS, GOD'S FAM Remote, subtítulos y traducción en directo. No preparar nada para ellos.
+- **Aplazado expresamente** (Fase 3): JARVIS, subtítulos y traducción en directo. No preparar nada para ellos.
+  (El control por red local se adelantó el 22-12-2026 por decisión del usuario como **GOD'S FAM SUNDAY**.)
 
 ## Identidad visual (decisión del usuario, por encima de cualquier skill de diseño)
 

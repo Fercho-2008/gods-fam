@@ -5,6 +5,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- **GOD'S FAM SUNDAY** (paso 1): modo sencillo para voluntarios, con botones grandes. Se cambia con «Producción / Sunday»
+  en la barra de título. Muestra el servicio, Preparado, En directo, el elemento siguiente, Enviar a directo, Anterior/Siguiente,
+  Negro/Blanco/Logo/Limpiar y, cuando hace falta, pausa y volumen del vídeo o del temporizador. Usa el mismo motor que Producción.
 - Diseño del programa en Ajustes → General: «Clásico» (el de siempre), «Moderno» (paneles separados, esquinas
   redondeadas, botones planos) y «Estilo Mac» (más suave, pestañas tipo interruptor, azul de sistema). Solo cambia el
   aspecto de la ventana principal, no lo proyectado; se vuelve al clásico cuando se quiera.

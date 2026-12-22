@@ -108,7 +108,7 @@ export const SettingsSchema = z.object({
     })
     .prefault({}),
   /** look = diseño del programa (solo aspecto): clásico (el de siempre), moderno o estilo Mac. */
-  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('clasico') }).prefault({}),
+  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('clasico'), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
   /** GOD'S FAM CHECK y vigilancia del equipo. */
   check: z
     .object({

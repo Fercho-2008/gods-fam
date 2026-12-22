@@ -33,7 +33,7 @@ El usuario escribe en español: responde y escribe toda la interfaz y la documen
 - **Máster vigente desde el 21-12-2026: `ROADMAP.md`** (fases 0 / 1 / 1.5 / 2 / 3, prioridades, funciones aplazadas) +
   `docs/VERSIONES-Y-ACTUALIZACIONES.md` (versiones, publicación, actualizaciones sin perder datos) + `ARCHITECTURE.md` §8
   (qué preparar ya y riesgos). Todas las decisiones lo respetan salvo cambio expreso del usuario.
-  **Aplazados expresamente: JARVIS, GOD'S FAM Remote, subtítulos/traducción en directo** (no preparar nada para ellos).
+  **Aplazados expresamente: JARVIS, subtítulos/traducción en directo** (no preparar nada para ellos).
 - El usuario quiere que Claude **trabaje solo** y use las skills del proyecto (`.claude/`, ver `.claude/README.md`):
   `gods-fam-project` (normas), `gods-fam-qa` (pruebas), `gods-fam-review` (revisión), `frontend-design` y `/feature-dev` (oficiales).
 
@@ -72,6 +72,19 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   	ypeperf (contadores GPU Engine, valen en Windows en español), temperatura GPU por nvidia-smi (0 °C = no disponible: la 940M
   da 0), placa por WMI MSAcpi_ThermalZoneTemperature. Ajustes check.* y ssistant.songsOnStartup. Canales check:run,
   monitor:get, perf:report (la proyección informa de fotogramas perdidos), evento monitor:update.
+- 🟡 **GOD'S FAM SUNDAY** (22-12-2026, el usuario adelantó «Remote» con este nombre; spec completa pegada en la conversación):
+  modo sencillo + control remoto desde el navegador del móvil por red local, sin app ni Internet. Plan en 6 pasos:
+  1 ✅ Modo Sunday en el ordenador · 2 ⏳ servidor local (Ajustes: IP, puerto, QR, dispositivos) · 3 ⏳ web responsive ·
+  4 ⏳ sincronización · 5 ⏳ PIN, sesiones y permisos · 6 ⏳ pruebas de reconexión. Diseño: UN solo motor (la ventana principal);
+  el remoto solo envía órdenes de la lista cerrada SundayActionSchema (src/shared/sunday.ts) y recibe la foto SundayState.
+  Hecho: ajuste ui.mode produccion/sunday (selector .mode-switch en la barra de título), state/sunday.ts
+  (uildSundayState, unSundayAction), modules/sunday/SundayView.tsx (presentación pura, sin Electron: la reutilizará la web),
+  SundayDesk.tsx (monitores reales), sunday.css (colores propios, responsive ≤900 px), state/useServicePreview.ts
+  (cargar en Preparado sacado del panel para que funcione en ambos modos), liveItemId en projection.ts.
+  Plan técnico acordado: servidor 
+ode:http en el proceso principal, apagado por defecto, eventos SSE + POST, PIN de 6 cifras,
+  ficha por dispositivo, solo IPs privadas, comprobar Host/Origin, límite de intentos, id por orden contra duplicados.
+  QR: librería pequeña (revisar procedencia antes de instalar). OJO: no usar la clase .sunday fuera de la pantalla Sunday.
 - ✅ Diseños del programa (22-12-2026, petición del usuario: probar algo más moderno sin perder el clásico): ajuste
   ui.look clasico/moderno/mac → <html data-look> (AppState) + src/renderer/styles/looks.css. El clásico es global.css sin tocar.
   OJO: las reglas generales de button/input en looks.css van con :where() (especificidad baja) para no pisar botones con clase.

@@ -688,6 +688,40 @@ try {
     await page.keyboard.press('Escape')
   })
 
+  await step('GOD\'S FAM SUNDAY: modo sencillo con el mismo motor que Producción', async () => {
+    const items = await page.evaluate(async () => (await window.gf.invoke('services:current')).data.items)
+    const idx = items.findIndex((i) => i.title === 'Cuán Grande Es Él')
+    assert.ok(idx >= 0, 'el servicio debería tener «Cuán Grande Es Él»')
+    await page.click('.mode-switch button:has-text("Sunday")')
+    await page.waitForSelector('.sunday')
+    assert.equal(await page.locator('.toolbar').count(), 0, 'en Sunday no se ve la barra de Producción')
+    await page.click(`.sd-item >> nth=${idx}`)
+    await page.waitForFunction((t) => document.querySelector('.sd-screen.preview .sd-screen-title')?.textContent === t, items[idx].title)
+    assert.ok(await page.locator(`.sd-item >> nth=${idx}`).evaluate((e) => e.classList.contains('prep')))
+    await page.click('.sd-golive')
+    await page.waitForFunction((t) => document.querySelector('.sd-screen.live .sd-screen-title')?.textContent === t, items[idx].title)
+    assert.ok(await page.locator(`.sd-item >> nth=${idx}`).evaluate((e) => e.classList.contains('live')))
+    const total = await page.locator('.sd-screen.live .sd-chip').count()
+    if (total > 1) {
+      await page.click('.sd-arrow:has-text("Siguiente")')
+      await page.waitForFunction(() => document.querySelector('.sd-screen.live .sd-chip.cur b')?.textContent === '2')
+      await page.click('.sd-arrow:has-text("Anterior")')
+      await page.waitForFunction(() => document.querySelector('.sd-screen.live .sd-chip.cur b')?.textContent === '1')
+    }
+    await page.click('.sd-mode:has-text("Negro")')
+    await page.waitForSelector('.sd-mode.on:has-text("Negro")')
+    await page.waitForSelector('.sd-screen.live .sd-state:has-text("Negro")')
+    await page.click('.sd-mode:has-text("Negro")')
+    await page.waitForSelector('.sd-mode.on', { state: 'detached' })
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'sunday.png') })
+    // se recuerda y al volver a Producción se ve lo mismo en directo
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.mode === 'sunday')
+    await page.click('.mode-switch button:has-text("Producción")')
+    await page.waitForSelector('.toolbar')
+    await page.waitForFunction((t) => document.querySelector('.panel-head.live .sub')?.textContent === t, items[idx].title)
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.mode === 'produccion')
+  })
+
   await step('menús desplegables', async () => {
     await page.click('.menu-btn:has-text("Archivo")')
     await page.waitForSelector('.dropdown .item:has-text("Nuevo servicio")')

@@ -17,6 +17,8 @@ import { SideAlerts } from './components/SideAlerts'
 import { SongsAssistant } from './modules/services/SongsAssistant'
 import { initMonitor, runCheck } from './state/check'
 import { AppProvider, useApp } from './state/AppState'
+import { useServicePreview } from './state/useServicePreview'
+import { SundayDesk } from './modules/sunday/SundayDesk'
 
 function Shell(): JSX.Element {
   const { ready, dialog } = useApp()
@@ -52,6 +54,7 @@ function Shell(): JSX.Element {
     'Ctrl+K': cmd.check
   })
   useEffect(() => initProjection(), [])
+  useServicePreview()
   useEffect(() => initMonitor(), [])
   // Al arrancar se recuperan los fondos guardados y la duración del fundido.
   const settings = useApp().settings
@@ -64,6 +67,7 @@ function Shell(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
 
+  const sunday = settings?.ui.mode === 'sunday'
   if (!ready)
     return (
       <div className="splash">
@@ -74,10 +78,16 @@ function Shell(): JSX.Element {
     )
 
   return (
-    <div className="app">
+    <div className={'app' + (sunday ? ' is-sunday' : '')}>
       <TitleBar cmd={cmd} />
-      <Toolbar cmd={cmd} />
-      <Workspace />
+      {sunday ? (
+        <SundayDesk toggleOutput={cmd.toggleOutput} />
+      ) : (
+        <>
+          <Toolbar cmd={cmd} />
+          <Workspace />
+        </>
+      )}
       <StatusBar />
       {dialog === 'settings' && <SettingsDialog />}
       {dialog === 'about' && <AboutDialog />}

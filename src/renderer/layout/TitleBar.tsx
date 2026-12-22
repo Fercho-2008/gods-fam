@@ -7,7 +7,9 @@ import { useApp } from '../state/AppState'
 import type { Commands } from './commands'
 
 export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
-  const { info, service } = useApp()
+  const { info, service, settings, updateSettings } = useApp()
+  const mode = settings?.ui.mode ?? 'produccion'
+  const setMode = (m: 'produccion' | 'sunday'): void => void updateSettings({ ui: { mode: m } })
   const online = useOnline()
   const [open, setOpen] = useState<{ name: string; rect: DOMRect } | null>(null)
 
@@ -109,6 +111,10 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
             Servicio: <b>{service.name}</b>
           </>
         ) : null}
+      </div>
+      <div className="mode-switch" role="group" aria-label="Modo de trabajo">
+        <button className={mode === 'produccion' ? 'on' : ''} aria-pressed={mode === 'produccion'} onClick={() => setMode('produccion')} title="Interfaz completa para técnicos">Producción</button>
+        <button className={mode === 'sunday' ? 'on sun' : ''} aria-pressed={mode === 'sunday'} onClick={() => setMode('sunday')} title="GOD'S FAM SUNDAY: sencillo, con botones grandes">Sunday</button>
       </div>
       <span className={'net ' + (online ? 'on' : 'off')} title="GOD'S FAM funciona sin Internet. Solo se usa para funciones opcionales.">
         <i />

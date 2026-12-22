@@ -119,7 +119,7 @@ Regla: ninguna integración se simula; cada una se prueba con dispositivos o ent
 Cuando llegue el momento se estudiarán como **módulos independientes**:
 
 * **JARVIS**: asistente por voz, palabra de activación, reconocimiento de órdenes, IA, automatización por voz.
-* **GOD'S FAM Remote**: app móvil, control desde teléfonos o tablets, control por red local.
+* ~~**GOD'S FAM Remote**~~ → adelantado el 22-12-2026 como **GOD'S FAM SUNDAY** (control desde el navegador por red local, sin app).
 * **Subtítulos en directo**: reconocimiento del habla, transcripción de predicaciones, traducción en tiempo real.
 * Automatizaciones avanzadas.
 

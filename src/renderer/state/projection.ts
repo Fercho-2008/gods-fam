@@ -14,6 +14,8 @@ export interface ProjectionState {
   previewItemId: string | null
   live: Presentation | null
   liveIndex: number
+  /** Elemento del servicio que está en directo (si vino del servicio). */
+  liveItemId: string | null
   mode: OutputMode
   status: OutputStatus
   /** Fondos por defecto de canciones y Biblia (null = degradado oscuro). */
@@ -38,6 +40,7 @@ let state: ProjectionState = {
   previewItemId: null,
   live: null,
   liveIndex: 0,
+  liveItemId: null,
   mode: 'show',
   status: { open: false, displayId: null, displayLabel: null, windowed: false },
   backgrounds: { song: null, bible: null, timer: null },
@@ -86,11 +89,11 @@ export const projection = {
       if (backgroundPending()) set({ liveBackgrounds: state.backgrounds }, true)
       return
     }
-    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]), timer: freshTimer() }, true)
+    set({ live: state.preview, liveItemId: state.previewItemId, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]), timer: freshTimer() }, true)
   },
   /** Pone en directo una presentación sin pasar por Preparado. */
   showNow(p: Presentation, index = 0): void {
-    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(p.slides[index]), timer: freshTimer() }, true)
+    set({ preview: p, previewIndex: index, previewItemId: null, live: p, liveItemId: null, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(p.slides[index]), timer: freshTimer() }, true)
   },
   /** Cambia lo que está en directo por una versión editada, sin reiniciar el temporizador ni el vídeo. */
   replaceLive(p: Presentation): void {
@@ -113,7 +116,7 @@ export const projection = {
   },
   /** Quita lo que hay en directo (pantalla con el fondo y sin texto). */
   clearAll(): void {
-    set({ live: null, liveIndex: 0, mode: 'show' }, true)
+    set({ live: null, liveItemId: null, liveIndex: 0, mode: 'show' }, true)
   },
   /** Controles del vídeo en directo. */
   videoPlayPause(): void {

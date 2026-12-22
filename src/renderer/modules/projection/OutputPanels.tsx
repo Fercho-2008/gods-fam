@@ -4,10 +4,8 @@ import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panel
 import type { Presentation } from '@shared/types'
 import { sectionKind } from '@shared/slides'
 import logo from '../../assets/logo-256.png'
-import { errMsg } from '../../api'
 import { SlideView } from '../../components/SlideView'
 import { useApp } from '../../state/AppState'
-import { itemToPresentation } from '../../state/loaders'
 import { backgroundPending, projection, useProjection } from '../../state/projection'
 
 /**
@@ -17,25 +15,12 @@ import { backgroundPending, projection, useProjection } from '../../state/projec
  * Preparado: clic elige diapositiva, doble clic (o Intro) la envía a directo. En directo: clic la proyecta.
  */
 export function PreviewPanel(): JSX.Element {
-  const { service, selectedItemId, settings, songsRevision, notify } = useApp()
+  const { service, selectedItemId } = useApp()
   const state = useProjection()
-  const { preview, previewIndex, previewItemId, backgrounds } = state
+  const { preview, previewIndex, backgrounds } = state
   const item = service?.items.find((i) => i.id === selectedItemId)
-  const itemKey = item ? `${item.id}|${item.refId}|${JSON.stringify(item.data)}` : ''
   const layout = useDefaultLayout({ id: 'gf-prep-split', storage: localStorage })
-
-  // Al elegir un elemento del servicio se carga en Preparado.
-  useEffect(() => {
-    if (!item) return
-    let alive = true
-    itemToPresentation(item, settings)
-      .then((p) => alive && projection.setPreview(p, item.id, previewItemId === item.id ? previewIndex : 0))
-      .catch((e) => alive && notify(`No se pudo preparar «${item.title}»: ${errMsg(e)}`, 'error'))
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemKey, songsRevision, settings?.projection])
+  // (el elemento elegido se carga en Preparado con useServicePreview, montado en App)
 
   const pending = backgroundPending(state)
   const empty = !preview && !pending
