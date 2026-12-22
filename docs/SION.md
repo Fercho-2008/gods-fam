@@ -5,7 +5,12 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
 
 ## Registro de avance (se actualiza en cada paso)
 - ✅ 22-12-2026 · Paso 1: inspección (resultados abajo).
-- ▶ Paso 2: arquitectura propuesta; pendientes las decisiones del usuario (palabra de activación, voz, modelo en el instalador).
+- ✅ 22-12-2026 · Paso 2: decisiones del usuario:
+  - activación por la frase **«Oye SION»** (más el botón);
+  - voz por defecto **Pablo** (si falta en el PC, Helena; se puede cambiar en Configuración);
+  - el modelo de voz va **dentro del instalador y de la actualización** (nadie instala nada aparte);
+  - SION llega a todos como actualización **0.4.0 solo cuando esté terminado y probado**, desactivado por defecto.
+- ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)
 - Voces locales en español de España: OneCore **Pablo**, **Laura**, **Helena**; SAPI Helena Desktop. Sin Internet.
