@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type {
+  Feed,
   BibleBook, BibleImportResult, BibleInfo, BibleMark, BiblePassage, BibleSearchResult, BibleVerse,
   OutputState, OutputStatus, MediaItem,
   AppInfo, BackupInfo, DbStatus, DisplayInfo, Service, ServiceWithItems, Settings, Song, SongSummary
@@ -112,6 +113,18 @@ export const BibleRefSchema = z.object({ book: num(90), chapter: num(200), from:
 const markKind = z.enum(['recent', 'favorite'])
 
 const FitSchema = z.enum(['contain', 'fill', 'cover'])
+const FeedConfigSchema = z.object({
+  videoDeviceId: z.string().max(400).nullable(),
+  videoLabel: z.string().max(300),
+  audioDeviceId: z.string().max(400).nullable(),
+  audioLabel: z.string().max(300),
+  width: z.number().int().min(16).max(8192).nullable(),
+  height: z.number().int().min(16).max(8192).nullable(),
+  fps: z.number().min(1).max(240).nullable(),
+  aspect: z.enum(['auto', '16:9', '4:3']),
+  volume: z.number().min(0).max(1),
+  muted: z.boolean()
+})
 const SlideSchema = z.object({
   id: text(80),
   label: text(80).optional(),
@@ -120,7 +133,8 @@ const SlideSchema = z.object({
   footer: text(400).optional(),
   abbrev: text(40).optional(),
   background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
-  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional()
+  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional(),
+  feed: FeedConfigSchema.extend({ feedId: id }).optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -193,6 +207,9 @@ export const ipcSchemas = {
   'media:add': z.tuple([z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']).optional()]),
   'media:remove': z.tuple([id, z.enum(['media', 'backgrounds']).optional()]),
   'media:setLibrary': z.tuple([id, z.enum(['media', 'backgrounds']), z.boolean()]),
+  'feeds:list': z.tuple([]),
+  'feeds:save': z.tuple([FeedConfigSchema.extend({ name: z.string().trim().min(1).max(200) }), id.optional()]),
+  'feeds:remove': z.tuple([id]),
   'media:update': z.tuple([id, z.object({ name: z.string().trim().min(1).max(200).optional(), thumbAt: z.number().min(0).max(86_400).nullable().optional(), fit: FitSchema.nullable().optional() })]),
   'media:setLoop': z.tuple([id, z.boolean()])
 } satisfies Record<InvokeChannel, z.ZodTuple>
@@ -250,5 +267,8 @@ export interface IpcResults {
   'media:remove': void
   'media:setLibrary': MediaItem | null
   'media:update': MediaItem
+  'feeds:list': Feed[]
+  'feeds:save': Feed
+  'feeds:remove': void
   'media:setLoop': MediaItem
 }

@@ -194,6 +194,19 @@ export const migrations: Migration[] = [
     up: (db) =>
       db.exec(`ALTER TABLE media ADD COLUMN thumb_at REAL;
                ALTER TABLE media ADD COLUMN fit TEXT;`)
+  },
+  {
+    version: 9,
+    name: 'Fuentes de vídeo en directo (cámaras y capturadoras)',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE feeds (
+          id         TEXT PRIMARY KEY,
+          name       TEXT NOT NULL,
+          config     TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL
+        );
+      `)
   }
 ]
 

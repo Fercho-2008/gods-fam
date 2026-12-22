@@ -6,7 +6,7 @@
  *  - Una línea en blanco = nueva diapositiva.
  *  - Una etiqueta en su propia línea empieza una sección: «[Coro]», «[Verso 2]» o simplemente «Coro», «Verso 2», «Puente»…
  */
-import type { BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
+import type { Feed, BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -165,6 +165,12 @@ export function mediaPresentation(m: { id: string; name: string; kind: 'image' |
     key: `media:${m.id}`, title: m.name, style: 'media', font: 'Tahoma',
     slides: [{ id: 'm0', label: m.kind === 'video' ? 'Vídeo' : 'Imagen', text: m.name, media: { mediaId: m.id, kind: m.kind, loop: m.kind === 'video' && !!m.loop, ...(m.thumbAt != null ? { thumbAt: m.thumbAt } : {}), ...(m.fit ? { fit: m.fit } : {}) } }]
   }
+}
+
+/** Fuente en directo (cámara o capturadora) como elemento propio: una diapositiva a pantalla completa. */
+export function feedPresentation(f: Feed): Presentation {
+  const { id, name, createdAt: _c, ...cfg } = f
+  return { key: `feed:${id}`, title: name, style: 'media', font: 'Tahoma', slides: [{ id: 'f0', label: 'Fuente', text: name, feed: { ...cfg, feedId: id } }] }
 }
 
 /** Estilo fijo de la Biblia: N versículos por diapositiva, número del versículo y referencia abajo. */

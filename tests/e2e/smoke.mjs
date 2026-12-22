@@ -27,7 +27,7 @@ const step = async (name, fn) => {
 
 async function launch() {
   const app = await electron.launch({
-    args: [join(root, 'out/main/index.js'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    args: [join(root, 'out/main/index.js'), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     cwd: root,
     env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '' }
   })
@@ -57,7 +57,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v8/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v9/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -427,8 +427,8 @@ try {
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, vid)
     // pestaña Medios con Vídeos e Imágenes en el lateral
     await page.click('.lib-tab:has-text("Medios")')
-    // Fuentes está en el lateral de Medios (llegará más adelante)
-    await page.click('.media-side button:has-text("Fuentes")')
+    // Temporizadores está en el lateral de Medios (llegará más adelante)
+    await page.click('.media-side button:has-text("Temporizadores")')
     await page.waitForSelector('.media-main .phase-pill')
     await page.click('.media-side button:has-text("Vídeos")')
     await page.click('.lib-tools button:has-text("Añadir vídeos")')
@@ -536,6 +536,36 @@ try {
     await page.click('.lib-tab:has-text("Canciones")')
   })
 
+  await step('Fuentes: crear una cámara con vista previa en vivo, proyectarla y añadirla al servicio', async () => {
+    // cámara simulada de Chromium (--use-fake-device-for-media-stream)
+    await page.click('.lib-tab:has-text("Medios")')
+    await page.click('.media-side button:has-text("Fuentes")')
+    await page.click('.lib-tools button:has-text("Nueva fuente")')
+    await page.waitForFunction(() => document.querySelectorAll('#feed-dev option').length > 1)
+    // la vista previa muestra la imagen de la cámara
+    await page.waitForFunction(() => (document.querySelector('.feed-screen video')?.videoWidth ?? 0) > 0, null, { timeout: 15000 })
+    await page.selectOption('#feed-ar', '4:3')
+    await page.fill('#feed-name', 'Cámara del púlpito')
+    await page.click('.dialog button:has-text("Aceptar")')
+    await page.waitForSelector('.feed-tile:has-text("Cámara del púlpito")')
+    // clic = Preparado (aviso, sin abrir la cámara), doble clic = en directo con imagen real
+    await page.click('.feed-tile')
+    await page.waitForSelector('.monitor.prep .sv-feed-ph')
+    await page.dblclick('.feed-tile')
+    await page.waitForFunction(() => (document.querySelector('.monitor.live .sv-feed-video')?.videoWidth ?? 0) > 0, null, { timeout: 15000 })
+    // editar: se guarda y sigue en la lista
+    await page.click('.feed-tile', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Editar")')
+    assert.equal(await page.inputValue('#feed-ar'), '4:3')
+    await page.click('.dialog button:has-text("Cancelar")')
+    const n = await page.locator('.svc-item').count()
+    await page.click('.lib-tools button:has-text("Añadir al servicio")')
+    await page.waitForSelector('.svc-item:has-text("Cámara del púlpito")')
+    assert.equal(await page.locator('.svc-item').count(), n + 1)
+    await page.keyboard.press('c')
+    await page.click('.lib-tab:has-text("Canciones")')
+  })
+
   await step('editor: fondo propio para una diapositiva de la canción', async () => {
     await page.click('table.grid td:has-text("Cuán Grande Es Él")')
     await page.click('.lib-tools button:has-text("Editar")')
@@ -616,7 +646,7 @@ try {
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible-caps.png') })
     await page.click('.lib-tab:has-text("Canciones")')
     // 2 canciones, el pasaje bíblico y el vídeo
-    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 4)
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 5)
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
     // el pasaje bíblico del servicio se vuelve a cargar en Preparado
     await page.click('.svc-item:has-text("Juan 3:16-17")')

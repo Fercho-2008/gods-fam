@@ -199,6 +199,9 @@ export function registerIpc(ctx: IpcContext): void {
     return added
   })
   handle('media:setLoop', (_e, id, loop) => data.media.setLoop(id, loop))
+  handle('feeds:list', () => data.feeds.list())
+  handle('feeds:save', (_e, input, id) => data.feeds.save(input, id))
+  handle('feeds:remove', (_e, id) => data.feeds.remove(id))
   handle('media:update', (_e, id, patch) => data.media.update(id, patch))
   handle('media:setLibrary', (_e, id, lib, on) => data.media.setLibrary(id, lib, on))
   // Quitar de una biblioteca (de las dos si no se indica). Al salir de Fondos deja de ser fondo por defecto.

@@ -151,6 +151,13 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   van siempre sin sonido; los vídeos como elemento propio (pestaña Vídeos / medios) SÍ con audio** (con volumen y pausa).
 - 🟡 Orden de estrofas (22-12-2026): migración v5 `songs.song_order`, `arrangeSlides`/`sectionNames`/`unknownOrderParts` en slides.ts,
   campo «Orden al proyectar» en SongEditor (`.se-order`), 5 unitarias en `tests/unit/order.test.ts`. Falta: e2e del campo y revisarlo en pantalla.
+- ✅ Fuentes en directo (22-12-2026, borrador del usuario = editor de fuentes de EW): migración v9 `feeds` (config JSON), `FeedsRepo`,
+  canales `feeds:list/save/remove`, `state/feeds.ts` (`listDevices`, `openFeed`: busca por id y luego por nombre), `modules/feeds/*`,
+  `feedPresentation` + `Slide.feed` (en `OutputStateSchema`), `FeedContent` en SlideView: la cámara solo se abre con `motion`
+  (proyección y monitor En directo); en Preparado/miniaturas se ve un aviso. Elemento del servicio kind `camera` (se muestra «Fuente»).
+  OBS Virtual Camera solo aparece con «Iniciar cámara virtual» pulsado; NVIDIA Broadcast con su programa abierto.
+  e2e con `--use-fake-device-for-media-stream`. Subpestaña Temporizadores = «llegará pronto» (el usuario la configurará más adelante).
+  OJO PowerShell: `Get-Content -Raw` + `Set-Content` estropea los acentos (lee en ANSI); usar `[IO.File]` con UTF-8.
 - ✅ Posición del texto (22-12-2026): `projection.textPos` top/center/bottom en Ajustes → General (`#set-tpos`); arriba = texto en el 58 % superior.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal. ✅ Resuelto: las vistas previas siguen la forma del proyector (`--out-ar`).
 ### Datos

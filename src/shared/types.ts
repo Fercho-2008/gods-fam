@@ -224,6 +224,8 @@ export interface Slide {
   background?: Background | null
   /** Imagen o vídeo a pantalla completa (elemento «Imagen»/«Vídeo» del servicio). Los vídeos así SÍ suenan. */
   media?: Background
+  /** Fuente en directo (cámara o capturadora) a pantalla completa. */
+  feed?: FeedSource
 }
 
 export interface Presentation {
@@ -303,6 +305,41 @@ export interface DefaultBackgrounds {
 export interface SongBackgrounds {
   song: string | null
   slides: Record<string, string>
+}
+
+// ---------------- Fuentes (cámaras, capturadoras HDMI/USB, cámara virtual de OBS) ----------------
+export type FeedAspect = 'auto' | '16:9' | '4:3'
+
+/** Ajustes de una fuente. El dispositivo se busca por su id y, si cambió, por su nombre. */
+export interface FeedConfig {
+  videoDeviceId: string | null
+  videoLabel: string
+  /** Sonido: un micrófono o la entrada de audio de la capturadora (null = sin sonido). */
+  audioDeviceId: string | null
+  audioLabel: string
+  /** Resolución pedida (null = la que dé el dispositivo). */
+  width: number | null
+  height: number | null
+  fps: number | null
+  aspect: FeedAspect
+  /** 0 a 1. */
+  volume: number
+  muted: boolean
+}
+
+export interface Feed extends FeedConfig {
+  id: string
+  name: string
+  createdAt: string
+}
+
+export interface FeedInput extends FeedConfig {
+  name: string
+}
+
+/** Lo que necesita la pantalla para abrir la fuente en directo. */
+export interface FeedSource extends FeedConfig {
+  feedId: string
 }
 
 export type OutputMode = 'show' | 'black' | 'white' | 'logo' | 'clear'

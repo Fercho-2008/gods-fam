@@ -9,6 +9,7 @@ import { ServicesRepo } from './repositories/services'
 import { SettingsRepo } from './repositories/settings'
 import { SongsRepo } from './repositories/songs'
 import { MediaRepo } from './repositories/media'
+import { FeedsRepo } from './repositories/feeds'
 
 export interface Database {
   db: Db
@@ -17,6 +18,7 @@ export interface Database {
   services: ServicesRepo
   bibles: BiblesRepo
   media: MediaRepo
+  feeds: FeedsRepo
   status(): DbStatus
   integrity: { ok: boolean; detail: string }
   applied: number[]
@@ -50,6 +52,7 @@ export function openDatabase(path: string, backupDir: string, log: (m: string) =
     services: new ServicesRepo(db),
     bibles: new BiblesRepo(db),
     media: new MediaRepo(db),
+    feeds: new FeedsRepo(db),
     status: () => ({
       path,
       schemaVersion: db.userVersion,

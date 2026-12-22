@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Cctv, Film, Image } from 'lucide-react'
+import { Cctv, Film, Image, Timer } from 'lucide-react'
+import { FeedsLibrary } from '../feeds/FeedsLibrary'
 import type { MediaKind } from '@shared/types'
 import { ComingSoon } from '../../components/ComingSoon'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
@@ -60,13 +61,13 @@ export function LibraryPanel(): JSX.Element {
   )
 }
 
-type MediaSide = MediaKind | 'sources'
+type MediaSide = MediaKind | 'sources' | 'timers'
 
-/** Pestaña Medios: a la izquierda se elige Vídeos, Imágenes o Fuentes (se recuerda la última). */
+/** Pestaña Medios: a la izquierda se elige Vídeos, Imágenes, Fuentes o Temporizadores (se recuerda la última). */
 function MediaTab(): JSX.Element {
   const [kind, setKind] = useState<MediaSide>(() => {
     const k = localStorage.getItem('gf.media.kind')
-    return k === 'image' || k === 'sources' ? k : 'video'
+    return k === 'image' || k === 'sources' || k === 'timers' ? k : 'video'
   })
   const pick = (k: MediaSide): void => {
     setKind(k)
@@ -77,12 +78,15 @@ function MediaTab(): JSX.Element {
       <nav className="media-side" aria-label="Tipo de medio">
         <button className={kind === 'video' ? 'on' : ''} onClick={() => pick('video')}><Film size={15} /> Vídeos</button>
         <button className={kind === 'image' ? 'on' : ''} onClick={() => pick('image')}><Image size={15} /> Imágenes</button>
-        <button className={kind === 'sources' ? 'on' : ''} onClick={() => pick('sources')} title="Llegará pronto"><Cctv size={15} /> Fuentes</button>
+        <button className={kind === 'sources' ? 'on' : ''} onClick={() => pick('sources')} title="Cámaras, capturadoras, OBS, NVIDIA Broadcast"><Cctv size={15} /> Fuentes</button>
+        <button className={kind === 'timers' ? 'on' : ''} onClick={() => pick('timers')} title="Llegará pronto"><Timer size={15} /> Temporizadores</button>
       </nav>
       <div className="media-main">
         {kind === 'sources' ? (
-          <ComingSoon title="Fuentes" phase="Fase 4">
-            Cámaras USB, capturadoras HDMI/UVC, OBS Virtual Camera y captura de pantalla. NDI, más adelante.
+          <FeedsLibrary />
+        ) : kind === 'timers' ? (
+          <ComingSoon title="Temporizadores" phase="Más adelante">
+            Cuentas atrás y relojes para proyectar (por ejemplo, «el culto empieza en 5:00»). Se configurarán más adelante.
           </ComingSoon>
         ) : (
           <MediaLibrary key={kind} kind={kind} />

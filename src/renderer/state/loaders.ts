@@ -1,5 +1,5 @@
 /** Convierte canciones, pasajes y elementos del servicio en presentaciones listas para proyectar. */
-import { biblePresentation, mediaPresentation, songPresentation, lookOf } from '@shared/slides'
+import { biblePresentation, feedPresentation, mediaPresentation, songPresentation, lookOf } from '@shared/slides'
 import type { BibleRef, Presentation, ServiceItem, Settings } from '@shared/types'
 import { api } from '../api'
 import { mediaIndex, resolverFor } from './media'
@@ -27,6 +27,11 @@ export function isBibleData(d: unknown): d is BibleItemData {
 export async function itemToPresentation(item: ServiceItem, s: Settings | null): Promise<Presentation | null> {
   if (item.kind === 'song' && item.refId) return songToPresentation(item.refId, s)
   if (item.kind === 'bible' && isBibleData(item.data)) return bibleToPresentation(item.data, s)
+  if (item.kind === 'camera' && item.refId) {
+    const f = (await api('feeds:list')).find((x) => x.id === item.refId)
+    if (!f) throw new Error('la fuente ya no existe')
+    return feedPresentation(f)
+  }
   if ((item.kind === 'image' || item.kind === 'video') && item.refId) {
     const m = (await mediaIndex()).get(item.refId)
     if (!m) throw new Error('el archivo ya no está en la biblioteca de medios')

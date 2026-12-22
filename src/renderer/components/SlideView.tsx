@@ -8,8 +8,9 @@
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
-import type { Background, DefaultBackgrounds, OutputMode, Presentation, Slide, TextLook, VideoControl } from '@shared/types'
+import type { Background, DefaultBackgrounds, FeedSource, OutputMode, Presentation, Slide, TextLook, VideoControl } from '@shared/types'
 import logo from '../assets/logo-256.png'
+import { openFeed } from '../state/feeds'
 import './slideview.css'
 
 interface Props {
@@ -53,14 +54,15 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   const stageH = box.w > 0 && box.h > 0 ? Math.round((STAGE.width * box.h) / box.w) : STAGE.height
   const slide = presentation?.slides[index]
   const media = presentation?.style === 'media' ? slide?.media : undefined
+  const feed = presentation?.style === 'media' ? slide?.feed : undefined
   const style = presentation?.style === 'bible' ? 'bible' : 'song'
   // Prioridad: fondo de la diapositiva → de la canción → por defecto de su tipo (canciones o Biblia).
-  // Una imagen o un vídeo del servicio va sobre negro (sin fondo).
-  const background = media ? null : slide?.background ?? presentation?.background ?? backgrounds?.[style] ?? null
+  // Una imagen, un vídeo o una fuente del servicio va sobre negro (sin fondo).
+  const background = media || feed ? null : slide?.background ?? presentation?.background ?? backgrounds?.[style] ?? null
 
   // Capa de fondo y capa de contenido: cada una hace su propio fundido al cambiar,
   // así un vídeo de fondo no se reinicia cuando solo cambia la letra.
-  const bgKey = mode === 'black' || mode === 'logo' || media ? 'black' : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
+  const bgKey = mode === 'black' || mode === 'logo' || media || feed ? 'black' : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
   const bgNode =
     bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
     : background ? <BackgroundLayer bg={background} motion={!!motion} />
@@ -68,7 +70,9 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   const contentKey = mode === 'logo' ? 'logo' : mode === 'show' && slide ? `${presentation!.key}#${index}#${slide.text.length}` : 'none'
   const contentNode =
     mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
-    : mode === 'show' && media ? (
+    : mode === 'show' && feed ? (
+      <FeedContent src={feed} motion={!!motion} audio={!!audio} />
+    ) : mode === 'show' && media ? (
       <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} />
     ) : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
@@ -174,6 +178,53 @@ function MediaContent({ m, motion, audio, video }: { m: Background; motion: bool
   if (m.kind === 'image') return <img className="sv-media" style={fit} src={src} alt="" draggable={false} />
   if (!motion) return <video className="sv-media" style={fit} src={src + '#t=' + (m.thumbAt ?? 0.5)} muted preload="metadata" />
   return <video ref={ref} className="sv-media" style={fit} data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
+}
+
+/**
+ * Fuente en directo. Solo se abre el dispositivo en la proyección y en el monitor de En directo;
+ * en Preparado y en las miniaturas se ve un aviso (así no se abre la cámara diez veces).
+ */
+function FeedContent({ src, motion, audio }: { src: FeedSource; motion: boolean; audio: boolean }): JSX.Element {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const key = `${src.videoDeviceId}|${src.videoLabel}|${src.audioDeviceId}|${src.width}|${src.height}|${src.fps}|${audio}`
+  useEffect(() => {
+    if (!motion) return
+    let stream: MediaStream | null = null
+    let alive = true
+    setErr(null)
+    openFeed(src, audio)
+      .then((s) => {
+        if (!alive) return s.getTracks().forEach((t) => t.stop())
+        stream = s
+        if (ref.current) {
+          ref.current.srcObject = s
+          void ref.current.play().catch(() => {})
+        }
+      })
+      .catch((e: Error) => alive && setErr(e.message))
+    return () => {
+      alive = false
+      stream?.getTracks().forEach((t) => t.stop())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [motion, key])
+  useEffect(() => {
+    if (ref.current) ref.current.volume = src.muted ? 0 : src.volume
+  }, [src.volume, src.muted])
+  if (!motion || err)
+    return (
+      <div className="sv-feed-ph">
+        <b>{src.videoLabel || 'Fuente'}</b>
+        <span>{err ?? 'Fuente en directo'}</span>
+      </div>
+    )
+  const box = src.aspect === 'auto' ? undefined : { aspectRatio: src.aspect.replace(':', ' / '), objectFit: 'fill' as const }
+  return (
+    <div className="sv-feed">
+      <video ref={ref} className="sv-feed-video" data-audio={audio ? '1' : '0'} style={box} muted={!audio || src.muted} playsInline />
+    </div>
+  )
 }
 
 function creditsOf(p: Presentation): string | undefined {

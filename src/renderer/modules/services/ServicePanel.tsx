@@ -10,7 +10,7 @@ export const KIND_ICON: Record<ServiceItemKind, JSX.Element> = {
   video: <Film size={15} />, presentation: <Presentation size={15} />, alert: <Bell size={15} />, camera: <Camera size={15} />
 }
 export const KIND_NAME: Record<ServiceItemKind, string> = {
-  song: 'Canción', bible: 'Biblia', text: 'Texto', image: 'Imagen', video: 'Vídeo', presentation: 'Presentación', alert: 'Alerta', camera: 'Cámara'
+  song: 'Canción', bible: 'Biblia', text: 'Texto', image: 'Imagen', video: 'Vídeo', presentation: 'Presentación', alert: 'Alerta', camera: 'Fuente'
 }
 
 /** Lista del servicio: arrastrar para reordenar, duplicar, quitar. Todo se guarda al instante en SQLite. */
