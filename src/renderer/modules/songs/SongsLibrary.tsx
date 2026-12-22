@@ -6,6 +6,7 @@ import { useApp } from '../../state/AppState'
 import { songToPresentation } from '../../state/loaders'
 import { projection } from '../../state/projection'
 import { listen } from '../../utils/events'
+import { serviceDrag } from '../../utils/serviceDrag'
 import { SongEditor } from './SongEditor'
 
 /**
@@ -133,6 +134,7 @@ export function SongsLibrary(): JSX.Element {
                   className={'r' + (s.id === selId ? ' sel' : '')}
                   onClick={() => pick(s.id)}
                   onDoubleClick={() => addToService(s)}
+                  {...serviceDrag(() => ({ kind: 'song', refId: s.id, title: s.title }))}
                   title="Clic: ver en Preparado · Doble clic: añadir al servicio"
                 >
                   <td>

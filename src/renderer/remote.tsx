@@ -9,6 +9,7 @@ import { LogOut, Wifi, WifiOff } from 'lucide-react'
 import type { RemotePerms } from '@shared/remote'
 import type { SundayAction, SundayState } from '@shared/sunday'
 import { SundayView } from './modules/sunday/SundayView'
+import { SundayIcon } from './components/SundayIcon'
 import logo from './assets/logo-256.png'
 import './remote.css'
 
@@ -154,7 +155,7 @@ function Remote(): JSX.Element {
   const online = conn === 'online' && !!state
   const top = (
     <div className="sd-top rm-top">
-      <span className="sd-brand">GOD'S FAM <b>SUNDAY</b></span>
+      <span className="sd-brand"><SundayIcon size={22} /> GOD'S FAM <b>SUNDAY</b></span>
       <span className="spacer" />
       <span className={'rm-conn' + (online ? ' on' : '')} role="status">
         {online ? <Wifi size={16} /> : <WifiOff size={16} />}

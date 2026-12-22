@@ -10,6 +10,7 @@ import { ContextMenu } from '../media/MediaTile'
 import { DEFAULT_FIT, FIT_ICON, FIT_LABEL } from '../media/MediaLibrary'
 import { FeedVideo } from '../../components/FeedVideo'
 import { FeedEditor } from './FeedEditor'
+import { serviceDrag } from '../../utils/serviceDrag'
 
 /**
  * Fuentes en directo (lateral de Medios): cámaras, capturadoras HDMI→USB, cámara virtual de OBS, NVIDIA Broadcast…
@@ -87,6 +88,7 @@ export function FeedsLibrary(): JSX.Element {
                 className={'bgtile big feed-tile' + (sel?.id === f.id ? ' sel' : '')}
                 onClick={() => prepare(f)}
                 onDoubleClick={() => showNow(f)}
+                {...serviceDrag(() => ({ kind: 'camera', refId: f.id, title: f.name }))}
                 onKeyDown={(e) => e.key === 'Enter' && showNow(f)}
                 onContextMenu={(e) => {
                   e.preventDefault()

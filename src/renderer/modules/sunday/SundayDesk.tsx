@@ -3,7 +3,9 @@
  * (la diapositiva tal como se proyecta) y el botón para encender la proyección.
  */
 import { useMemo } from 'react'
-import { MonitorPlay, MonitorX } from 'lucide-react'
+import { MonitorPlay, MonitorX, SlidersHorizontal, Smartphone } from 'lucide-react'
+import { SundayIcon } from '../../components/SundayIcon'
+import { useRemote } from '../../state/remote'
 import type { SundayAction } from '@shared/sunday'
 import logo from '../../assets/logo-256.png'
 import { SlideView } from '../../components/SlideView'
@@ -13,7 +15,8 @@ import { buildSundayState, runSundayAction } from '../../state/sunday'
 import { SundayView } from './SundayView'
 
 export function SundayDesk({ toggleOutput }: { toggleOutput(): void }): JSX.Element {
-  const { service, selectItem } = useApp()
+  const { service, selectItem, updateSettings } = useApp()
+  const remote = useRemote()
   const p = useProjection()
   const state = useMemo(() => buildSundayState(service, p), [service, p])
   const act = (a: SundayAction): void => void runSundayAction(a, { service, selectItem })
@@ -32,7 +35,15 @@ export function SundayDesk({ toggleOutput }: { toggleOutput(): void }): JSX.Elem
 
   const top = (
     <div className="sd-top">
-      <span className="sd-brand">GOD'S FAM <b>SUNDAY</b></span>
+      <button className="sd-back" onClick={() => void updateSettings({ ui: { mode: 'produccion' } })} title="Volver a la interfaz completa (Producción)">
+        <SlidersHorizontal size={16} /> Producción
+      </button>
+      <span className="sd-brand"><SundayIcon size={22} /> GOD'S FAM <b>SUNDAY</b></span>
+      {remote?.running && (
+        <span className="sd-remote" title="Control remoto encendido (Ajustes → Sunday)">
+          <Smartphone size={15} /> {remote.devices.filter((d) => d.connected).length} conectado{remote.devices.filter((d) => d.connected).length === 1 ? '' : 's'}
+        </span>
+      )}
       <span className="spacer" />
       <span className={'sd-proj' + (on ? ' on' : '')}>{on ? `Proyectando en ${p.status.displayLabel ?? 'la pantalla'}` : 'La proyección está apagada'}</span>
       <button className={'sd-proj-btn' + (on ? ' on' : '')} onClick={toggleOutput}>

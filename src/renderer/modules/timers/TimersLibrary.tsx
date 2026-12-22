@@ -10,6 +10,7 @@ import { projection } from '../../state/projection'
 import { timersChanged, useTimers } from '../../state/timers'
 import { ContextMenu } from '../media/MediaTile'
 import { TimerEditor } from './TimerEditor'
+import { serviceDrag } from '../../utils/serviceDrag'
 
 /**
  * Temporizadores (lateral de Medios): cuentas atrás, cronómetros y relojes.
@@ -79,6 +80,7 @@ export function TimersLibrary(): JSX.Element {
               className={'bgtile big tm-tile' + (sel?.id === t.id ? ' sel' : '')}
               onClick={() => prepare(t)}
               onDoubleClick={() => showNow(t)}
+              {...serviceDrag(() => ({ kind: 'timer', refId: t.id, title: t.name }))}
               onKeyDown={(e) => e.key === 'Enter' && showNow(t)}
               onContextMenu={(e) => {
                 e.preventDefault()

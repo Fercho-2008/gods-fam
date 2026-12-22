@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Camera, Timer, Copy, Film, Image, Music, Pencil, Presentation, Bell, Trash2, Type, FolderOpen, Plus } from 'lucide-react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { BookOpen, Camera, Timer, Copy, Film, Image, Music, Pencil, Presentation, Bell, Trash2, Type, FolderOpen } from 'lucide-react'
 import type { ServiceItemKind } from '@shared/types'
 import { api } from '../../api'
 import { useApp } from '../../state/AppState'
 import { listen } from '../../utils/events'
+import { isServiceDrag, readServiceDrag } from '../../utils/serviceDrag'
 
 export const KIND_ICON: Record<ServiceItemKind, JSX.Element> = {
   song: <Music size={15} />, bible: <BookOpen size={15} />, text: <Type size={15} />, image: <Image size={15} />,
@@ -18,6 +19,8 @@ export function ServicePanel(): JSX.Element {
   const { service, setService, run, selectedItemId, selectItem, setDialog } = useApp()
   const [dragId, setDragId] = useState<string | null>(null)
   const [overIdx, setOverIdx] = useState<number | null>(null)
+  /** Algo de una biblioteca se está arrastrando encima del servicio. */
+  const [libOver, setLibOver] = useState(false)
   const [editing, setEditing] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
 
@@ -34,7 +37,20 @@ export function ServicePanel(): JSX.Element {
     const n = name.trim()
     if (n && n !== service.name) void run(async () => setService(await api('services:rename', service.id, n)), 'Servicio renombrado')
   }
-  const drop = (to: number): void => {
+  const drop = (to: number, e?: DragEvent): void => {
+    // desde una biblioteca: se inserta en esa posición
+    if (e && !dragId && isServiceDrag(e)) {
+      const input = readServiceDrag(e)
+      setOverIdx(null)
+      setLibOver(false)
+      if (!input) return
+      void run(async () => {
+        const s = await api('services:addItem', service.id, input, to)
+        setService(s)
+        selectItem(s.items[to]?.id ?? null)
+      }, `Añadido al servicio: ${input.title}`)
+      return
+    }
     const id = dragId
     setDragId(null)
     setOverIdx(null)
@@ -75,27 +91,41 @@ export function ServicePanel(): JSX.Element {
         </button>
       </div>
       <div
-        className="panel-body"
+        className={'panel-body' + (libOver ? ' lib-over' : '')}
         style={{ paddingTop: 4 }}
         onDragOver={(e) => {
-          if (dragId) {
+          if (dragId || isServiceDrag(e)) {
             e.preventDefault()
+            if (!dragId) {
+              e.dataTransfer.dropEffect = 'copy'
+              setLibOver(true)
+            }
             setOverIdx(items.length)
           }
         }}
-        onDrop={() => drop(items.length)}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setLibOver(false)
+            if (!dragId) setOverIdx(null)
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          drop(items.length, e)
+        }}
       >
         {items.length === 0 && (
           <div className="empty">
             <h4>Servicio vacío</h4>
-            Haz doble clic en una canción de la biblioteca (o usa el botón <Plus size={12} />) para añadirla aquí.
+            Arrastra aquí canciones, pasajes de la Biblia, imágenes, vídeos, fuentes o temporizadores, o haz doble clic en una canción.
           </div>
         )}
         {items.map((it, i) => (
           <div
             key={it.id}
             className={
-              'svc-item' + (it.id === selectedItemId ? ' sel' : '') + (it.id === dragId ? ' dragging' : '') + (overIdx === i && dragId ? ' drop-before' : '')
+              'svc-item' + (it.id === selectedItemId ? ' sel' : '') + (it.id === dragId ? ' dragging' : '') + (overIdx === i && (dragId || libOver) ? ' drop-before' : '') +
+              (i === items.length - 1 && overIdx === items.length && (dragId || libOver) ? ' drop-after' : '')
             }
             draggable
             tabIndex={0}
@@ -110,14 +140,19 @@ export function ServicePanel(): JSX.Element {
               setOverIdx(null)
             }}
             onDragOver={(e) => {
-              if (!dragId) return
+              if (!dragId && !isServiceDrag(e)) return
               e.preventDefault()
               e.stopPropagation()
+              if (!dragId) {
+                e.dataTransfer.dropEffect = 'copy'
+                setLibOver(true)
+              }
               setOverIdx(i)
             }}
             onDrop={(e) => {
+              e.preventDefault()
               e.stopPropagation()
-              drop(i)
+              drop(i, e)
             }}
           >
             <span className="num">{i + 1}</span>

@@ -5,6 +5,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- **Arrastrar al servicio**: canciones, versículos (la selección entera), resultados de INSIGHT, imágenes, vídeos, fuentes y
+  temporizadores se arrastran desde su biblioteca al panel Servicio y quedan justo donde se sueltan. Reordenar dentro del
+  servicio sigue igual.
+- **Botón Sunday** en la barra de herramientas, al lado de Check, con un icono propio (sol dorado saliendo). En Sunday,
+  el botón «Producción» arriba a la izquierda vuelve a la interfaz completa y se ve cuántos móviles están conectados.
+- **Estilo Mac renovado**: barra de título y herramientas unidas, paneles tipo tarjeta, filas con selección en píldora azul,
+  interruptores en lugar de casillas, campos con anillo azul al escribir, menús translúcidos y «Enviar a directo» con brillo.
 - **GOD'S FAM SUNDAY desde el móvil**: en Ajustes → Sunday (móvil) se enciende el control remoto. El móvil o la tableta,
   en la misma Wi-Fi y sin Internet, abre la dirección (o escanea el QR), escribe el PIN de 6 cifras y maneja la proyección
   con botones grandes: enviar a directo, anterior/siguiente, negro/blanco/logo/limpiar, elegir elementos del servicio,

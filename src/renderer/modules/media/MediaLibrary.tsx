@@ -9,6 +9,7 @@ import { applyBackground, mediaChanged, toBackground, useMedia, type BgTarget } 
 import { projection, useProjection } from '../../state/projection'
 import { Badges, ContextMenu, MediaThumb } from './MediaTile'
 import { backgroundMenu } from './BackgroundPicker'
+import { serviceDrag } from '../../utils/serviceDrag'
 
 const plural = (n: number): string => (n === 1 ? '1 archivo' : `${n} archivos`)
 
@@ -188,6 +189,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                 }}
                 onClick={() => (asItem ? prepare(m) : setSel(m))}
                 onDoubleClick={() => (asItem ? showNow(m) : use(m, 'both'))}
+                {...(asItem && renaming !== m.id ? serviceDrag(() => ({ kind: m.kind, refId: m.id, title: m.name })) : {})}
                 onContextMenu={(e) => {
                   e.preventDefault()
                   setSel(m)

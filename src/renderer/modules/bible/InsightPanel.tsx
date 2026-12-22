@@ -10,6 +10,7 @@ import { refLabel, type InsightRef } from '@shared/insight/books'
 import { allTopics, buildIndex, NATURE_LABEL, RELATION_LABEL, RELEVANCE_LABEL, search, searchTopic, type InsightAnswer, type InsightResult } from '@shared/insight/engine'
 import { api, errMsg } from '../../api'
 import { useApp } from '../../state/AppState'
+import { serviceDrag } from '../../utils/serviceDrag'
 import './insight.css'
 
 const index = buildIndex()
@@ -211,7 +212,9 @@ export function InsightPanel({ bibles, bibleId: startBible, onOpen, onClose }: P
                 const pickN = picked.findIndex((x) => x.key === r.key)
                 const long = (p?.verses.length ?? 0) > 3
                 return (
-                  <li key={r.key} className={`in-res rel-${r.relevance}` + (pickN >= 0 ? ' picked' : '')}>
+                  <li key={r.key} className={`in-res rel-${r.relevance}` + (pickN >= 0 ? ' picked' : '')}
+                    {...serviceDrag(() => (p ? { kind: 'bible', title: `${p.reference} (${p.bibleAbbrev})`, data: { bibleId: p.bibleId, book: p.book, chapter: p.chapter, from: p.from, to: p.to } } : null))}
+                    title={p ? 'Arrástralo al servicio para añadirlo en ese sitio' : undefined}>
                     <div className="in-res-top">
                       <button className={'in-pick' + (pickN >= 0 ? ' on' : '')} onClick={() => toggle(r)} title={pickN >= 0 ? 'Quitar de la selección' : 'Seleccionar para añadir varios en orden'} aria-pressed={pickN >= 0}>
                         {pickN >= 0 ? pickN + 1 : <Check size={12} />}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settings, Sparkles, Star, X } from 'lucide-react'
 import { InsightPanel } from './InsightPanel'
+import { serviceDrag } from '../../utils/serviceDrag'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
@@ -487,6 +488,15 @@ export function BibleLibrary(): JSX.Element {
                 <div
                   key={v.verse}
                   className={'vr' + (on ? ' sel' : '')}
+                  {...serviceDrag(() => {
+                    // se arrastra la selección entera si el versículo está dentro; si no, solo ese versículo
+                    if (!bibleId) return null
+                    const from = on && sel ? sel.from : v.verse
+                    const to = on && sel ? sel.to : v.verseTo
+                    const name = books.find((b) => b.number === book)?.name ?? passage?.bookName ?? ''
+                    const abbrev = tabs.find((t) => t.id === bibleId)?.abbrev ?? ''
+                    return { kind: 'bible', title: `${name} ${chapter}:${from}${to !== from ? `-${to}` : ''} (${abbrev})`, data: { bibleId, book, chapter, from, to } }
+                  })}
                   onClick={(e) => clickVerse(v, e.shiftKey)}
                   onDoubleClick={() =>
                     bibleId && void run(() => api('bibles:passage', bibleId, { book, chapter, from: v.verse, to: v.verseTo })).then((p) => p && showNow(p))

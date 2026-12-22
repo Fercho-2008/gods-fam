@@ -64,7 +64,7 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 
 ## Estado (actualizar siempre)
 **Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 114 pruebas unitarias · ✅ 25 pasos e2e sobre Electron real (22-12-2026, esquema v10).
+- ✅ 114 pruebas unitarias · ✅ 26 pasos e2e sobre Electron real (22-12-2026, esquema v10).
 - ✅ GOD'S FAM CHECK (22-12-2026): reglas puras en src/shared/check.ts (lyricsIssues, spellingIssues+uildVocab,
   AlertTracker), proceso principal src/main/check/runCheck.ts (solo lee) + ocab.ts (vocabulario de las Biblias en un
   worker con su propia conexión de solo lectura), interfaz state/check.ts (prueba real de vídeos y cámaras), modules/check/CheckDialog.tsx,
@@ -101,6 +101,11 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 ode:http en el proceso principal, apagado por defecto, eventos SSE + POST, PIN de 6 cifras,
   ficha por dispositivo, solo IPs privadas, comprobar Host/Origin, límite de intentos, id por orden contra duplicados.
   QR: librería pequeña (revisar procedencia antes de instalar). OJO: no usar la clase .sunday fuera de la pantalla Sunday.
+- ✅ Arrastrar al servicio (22-12-2026): src/renderer/utils/serviceDrag.ts (tipo propio application/x-godsfam-service-item con el
+  ServiceItemInput en JSON); ServicePanel lo inserta en la posición con services:addItem(id, input, índice). Fuentes: SongsLibrary,
+  BibleLibrary (.vr, arrastra la selección si el versículo está dentro), InsightPanel (.in-res), MediaLibrary (solo Medios, no Fondos),
+  FeedsLibrary, TimersLibrary. Botón Sunday = .tb-sunday en Toolbar (components/SundayIcon.tsx); en Sunday, .sd-back vuelve a
+  Producción (ya no hay selector en la barra de título). Estilo Mac 2 al final de looks.css (casillas = interruptores con :where).
 - ✅ Diseños del programa (22-12-2026, petición del usuario: probar algo más moderno sin perder el clásico): ajuste
   ui.look clasico/moderno/mac → <html data-look> (AppState) + src/renderer/styles/looks.css. El clásico es global.css sin tocar.
   OJO: las reglas generales de button/input en looks.css van con :where() (especificidad baja) para no pisar botones con clase.

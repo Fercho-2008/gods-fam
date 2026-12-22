@@ -422,6 +422,30 @@ try {
     assert.ok(await page.locator('.search input.bible-ref').count())
   })
 
+  await step('arrastrar de las bibliotecas al panel Servicio, en el sitio donde se suelta', async () => {
+    const titles = () => page.evaluate(async () => (await window.gf.invoke('services:current')).data.items.map((i) => i.title))
+    const n = (await titles()).length
+    // un versículo de la Biblia, soltado encima del primer elemento → queda el primero
+    await page.dragAndDrop('.bcol .vr >> nth=0', '.svc-item >> nth=0')
+    await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n + 1, n)
+    assert.equal((await titles())[0], 'Génesis 1:1 (BPR)')
+    // una canción, soltada encima del segundo → queda la segunda
+    await page.click('.lib-tab:has-text("Canciones")')
+    await page.dragAndDrop('table.grid tr.r:has-text("Otra canción")', '.svc-item >> nth=1')
+    await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n + 2, n)
+    const t = await titles()
+    assert.equal(t[1], 'Otra canción')
+    assert.equal(t[0], 'Génesis 1:1 (BPR)')
+    // se quitan para no cambiar los pasos siguientes
+    for (let k = 0; k < 2; k++) {
+      await page.hover('.svc-item >> nth=0')
+      await page.click('.svc-item >> nth=0 >> .acts .danger')
+    }
+    await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n, n)
+    await page.click('.svc-item:has-text("Juan 3:16-17")')
+    await page.waitForSelector('.thumbs.prep .thumb')
+  })
+
   await step('Fondo: añadir una imagen desde el botón Fondo, verla en directo y en la biblioteca', async () => {
     const img = join(root, 'resources', 'icon.png')
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, img)
@@ -778,7 +802,7 @@ try {
     const items = await page.evaluate(async () => (await window.gf.invoke('services:current')).data.items)
     const idx = items.findIndex((i) => i.title === 'Cuán Grande Es Él')
     assert.ok(idx >= 0, 'el servicio debería tener «Cuán Grande Es Él»')
-    await page.click('.mode-switch button:has-text("Sunday")')
+    await page.click('.toolbar .tb-sunday')
     await page.waitForSelector('.sunday')
     assert.equal(await page.locator('.toolbar').count(), 0, 'en Sunday no se ve la barra de Producción')
     await page.click(`.sd-item >> nth=${idx}`)
@@ -802,7 +826,7 @@ try {
     if (shotDir) await page.screenshot({ path: join(shotDir, 'sunday.png') })
     // se recuerda y al volver a Producción se ve lo mismo en directo
     await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.mode === 'sunday')
-    await page.click('.mode-switch button:has-text("Producción")')
+    await page.click('.sd-back')
     await page.waitForSelector('.toolbar')
     await page.waitForFunction((t) => document.querySelector('.panel-head.live .sub')?.textContent === t, items[idx].title)
     await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.mode === 'produccion')

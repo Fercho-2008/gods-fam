@@ -3,12 +3,15 @@ import logoMark from '../assets/logo-mark-64.png'
 import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
 import type { Commands } from './commands'
+import { SundayIcon } from '../components/SundayIcon'
+import { useApp } from '../state/AppState'
 
 /**
  * Barra de herramientas: archivo a la izquierda; «Enviar a directo» en el centro, bien visible; directo (alertas, logo, negro, blanco, limpiar, proyectar) a la derecha.
  */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
   const ps = useProjection()
+  const { updateSettings } = useApp()
   const { mode, status, preview } = ps
   const pending = backgroundPending(ps)
   const canGoLive = (!!preview && preview.slides.length > 0) || pending
@@ -38,6 +41,10 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
       <button className="tb-btn tb-check" onClick={cmd.check} title="GOD'S FAM CHECK: comprueba que todo está preparado antes del culto (Ctrl+K)">
         <ShieldCheck {...ic} />
         Check
+      </button>
+      <button className="tb-btn tb-sunday" onClick={() => void updateSettings({ ui: { mode: 'sunday' } })} title="GOD'S FAM SUNDAY: pantalla sencilla con botones grandes, y control desde el móvil">
+        <SundayIcon />
+        Sunday
       </button>
       </div>
       <button className={'tb-golive' + (pending ? ' pending' : '')} disabled={!canGoLive} onClick={() => projection.goLive()} title="Envía la diapositiva elegida en Preparado a la pantalla (Intro)">

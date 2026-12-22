@@ -200,6 +200,9 @@ kbd {
 .svc-item.sel { background: var(--sel); border-left-color: var(--prep); }
 .svc-item.dragging { opacity: 0.4; }
 .svc-item.drop-before { box-shadow: 0 -2px 0 var(--prep); }
+.svc-item.drop-after { box-shadow: 0 2px 0 var(--prep); }
+/* algo de una biblioteca encima del servicio: se marca la zona donde soltar */
+.panel-body.lib-over { outline: 2px dashed var(--prep); outline-offset: -3px; background: rgba(61, 139, 253, 0.06); }
 .svc-item .num { width: 16px; text-align: right; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .svc-item .ic { width: 18px; display: grid; place-items: center; flex: none; color: var(--text-2); }
 .svc-item.sel .ic { color: #fff; }
@@ -758,8 +761,6 @@ label.row.chk { text-transform: none; letter-spacing: 0; font-weight: 400; font-
 .sas button.primary:disabled { background: #4a2424; border-color: #5a2a2a; color: #b9a3a3; }
 
 /* selector Producción / Sunday (barra de título) */
-.mode-switch { display: flex; flex: none; height: 22px; margin: 0 10px; padding: 2px; gap: 2px; background: var(--bg-deep); border: 1px solid var(--line); border-radius: 4px; }
-.mode-switch button { flex: none; width: auto; min-width: 0; height: 100%; padding: 0 10px; font-size: 12px; font-weight: 700; color: var(--text-2); background: transparent; border: none; border-radius: 2px; box-shadow: none; }
-.mode-switch button:hover:not(.on) { background: var(--panel-2); color: var(--text); }
-.mode-switch button.on { background: var(--panel-3, #3a4049); color: #fff; }
-.mode-switch button.on.sun { background: var(--brand); }
+/* botón Sunday de la barra (al lado de Check): el sol dorado se ilumina al pasar por encima */
+.tb-sunday .sunday-icon { transition: filter 0.15s; }
+.tb-sunday:hover .sunday-icon { filter: drop-shadow(0 0 5px rgba(255, 196, 80, 0.75)); }
