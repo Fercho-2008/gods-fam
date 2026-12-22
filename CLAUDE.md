@@ -33,7 +33,10 @@ El usuario escribe en español: responde y escribe toda la interfaz y la documen
 - **Máster vigente desde el 21-12-2026: `ROADMAP.md`** (fases 0 / 1 / 1.5 / 2 / 3, prioridades, funciones aplazadas) +
   `docs/VERSIONES-Y-ACTUALIZACIONES.md` (versiones, publicación, actualizaciones sin perder datos) + `ARCHITECTURE.md` §8
   (qué preparar ya y riesgos). Todas las decisiones lo respetan salvo cambio expreso del usuario.
-  **Aplazados expresamente: JARVIS, subtítulos/traducción en directo** (no preparar nada para ellos).
+  **Aplazados expresamente: subtítulos/traducción en directo** (no preparar nada para ellos).
+  **JARVIS (control por voz): el usuario lo pidió el 22-12-2026** como versión aparte: se trabaja en la rama `jarvis` (`main` queda
+  intacta y publicable); si sale bien, se une a `main` con un apartado en Configuración para activarlo/desactivarlo, editarlo y personalizarlo
+  (desactivado por defecto). Spec: la pegará el usuario en la conversación.
 - El usuario quiere que Claude **trabaje solo** y use las skills del proyecto (`.claude/`, ver `.claude/README.md`):
   `gods-fam-project` (normas), `gods-fam-qa` (pruebas), `gods-fam-review` (revisión), `frontend-design` y `/feature-dev` (oficiales).
 
