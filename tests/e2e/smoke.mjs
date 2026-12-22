@@ -90,6 +90,8 @@ const step = async (name, fn) => {
     results.push(['✔', name])
   } catch (e) {
     results.push(['✘', name, e.message])
+    // en GitHub Actions el fallo se ve en la página del resumen sin tener que entrar en los registros
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=e2e: ${name.replace(/[\r\n:,]/g, ' ')}::${String(e.message).split('\n').slice(0, 6).join(' | ').replace(/[\r\n]/g, ' ')}`)
     throw e
   }
 }
@@ -1270,8 +1272,10 @@ try {
 } catch (e) {
   console.error(e)
   process.exitCode = 1
+  if (process.env.GITHUB_ACTIONS && !results.some((x) => x[0] === '✘')) console.log(`::error title=e2e (arranque)::${String(e?.message ?? e).split('\n').slice(0, 6).join(' | ')}`)
 } finally {
   if (app) await app.close().catch(() => {})
+  if (process.env.GITHUB_ACTIONS) console.log(`::notice title=e2e::${results.filter((x) => x[0] === '✔').length} pasos bien, ${results.filter((x) => x[0] === '✘').length} mal`)
   for (const [s, n, m] of results) console.log(`${s} ${n}${m ? ' — ' + m : ''}`)
   rmSync(dataDir, { recursive: true, force: true })
 }
