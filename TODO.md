@@ -56,11 +56,12 @@ Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de pro
 
 ## GOD'S FAM SUNDAY (control sencillo y remoto por red local)
 - ✅ Paso 1: modo Sunday en el ordenador (e2e + capturas).
-- ⏳ Paso 2: servidor local con PIN (Ajustes: estado, IP, puerto, QR, dispositivos).
-- ⏳ Paso 3: página web responsive para móvil/tableta.
-- ⏳ Paso 4: sincronización en tiempo real y reconexión.
-- ⏳ Paso 5: sesiones, permisos, desconectar dispositivos, cerrar todas.
-- ⏳ Paso 6: pruebas (PIN incorrecto, varias conexiones, duplicados, caída del servidor).
+- ✅ Paso 2: servidor local con PIN (Ajustes → Sunday (móvil): encender, IP, puerto, QR, PIN, dispositivos).
+- ✅ Paso 3: página web responsive para móvil/tableta (probada a 375 px en el navegador, por la IP de la Wi-Fi).
+- ✅ Paso 4: sincronización en tiempo real (SSE) y reconexión automática del navegador; órdenes reintentadas con el mismo id.
+- ✅ Paso 5: sesiones por dispositivo, permisos (Proyección / Servicio / Multimedia), desconectar uno o todos, cambiar PIN.
+- 🟡 Paso 6: pruebas automáticas (PIN incorrecto, bloqueo, Host/Origin, duplicados, varios dispositivos, apagar/encender);
+  falta probar un corte real de Wi-Fi con un móvil de verdad.
 - 🔌 Probar en Android, iPhone, tableta, otro ordenador, Ethernet + Wi-Fi.
 
 ## Pendiente de decisión del usuario

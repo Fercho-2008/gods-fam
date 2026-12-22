@@ -11,6 +11,8 @@ import { loadBibleFile } from '@database/bible/loadBible'
 import { IMAGE_EXT, VIDEO_EXT } from '@database/repositories/media'
 import type { OutputManager } from '../windows/outputWindow'
 import type { Monitor } from '../monitor'
+import type { RemoteControl } from '../remote/control'
+import type { SundayState } from '@shared/sunday'
 import { runMainChecks } from '../check/runCheck'
 import { listDisplays } from '../displays'
 import { APP_VERSION } from '../version'
@@ -30,6 +32,7 @@ export interface IpcContext {
   log: Logger
   output: OutputManager
   monitor: Monitor
+  remote: RemoteControl
   isTrustedSender: (e: IpcMainInvokeEvent) => boolean
 }
 
@@ -216,6 +219,15 @@ export function registerIpc(ctx: IpcContext): void {
   handle('check:run', () => runMainChecks({ data, dbFile: paths.db, displays: listDisplays(), output: output.status(), gpu: app.getGPUFeatureStatus() as unknown as Record<string, string> }))
   handle('monitor:get', () => monitor.last)
   handle('perf:report', (_e, dropped, total) => monitor.reportVideo(dropped, total))
+  // GOD'S FAM SUNDAY: control remoto por la red local
+  const { remote } = ctx
+  handle('remote:status', () => remote.status())
+  handle('remote:setEnabled', (_e, on) => remote.setEnabled(on))
+  handle('remote:newPin', () => remote.newPin())
+  handle('remote:setPort', (_e, port) => remote.setPort(port))
+  handle('remote:kick', (_e, id) => remote.kick(id))
+  handle('remote:perms', (_e, id, perms) => remote.setPerms(id, perms))
+  handle('remote:state', (_e, s) => remote.setState(s as unknown as SundayState))
   handle('media:setLibrary', (_e, id, lib, on) => data.media.setLibrary(id, lib, on))
   // Quitar de una biblioteca (de las dos si no se indica). Al salir de Fondos deja de ser fondo por defecto.
   handle('media:remove', (_e, id, lib) => {

@@ -5,6 +5,7 @@
 import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type { CheckReport, MonitorSnapshot } from './check'
+import type { RemoteStatus } from './remote'
 import type {
   Feed,
   Timer,
@@ -125,7 +126,15 @@ export const SettingsSchema = z.object({
     })
     .prefault({}),
   /** Asistente «¿Qué canciones tenemos para hoy?» al abrir. */
-  assistant: z.object({ songsOnStartup: z.boolean().default(true) }).prefault({})
+  assistant: z.object({ songsOnStartup: z.boolean().default(true) }).prefault({}),
+  /** GOD'S FAM SUNDAY: control remoto por la red local. Apagado por defecto; el PIN se crea al encenderlo. */
+  remote: z
+    .object({
+      enabled: z.boolean().default(false),
+      port: z.number().int().min(1024).max(65535).default(8765),
+      pin: z.string().regex(/^(\d{6})?$/).default('')
+    })
+    .prefault({})
 })
 
 const patch = z.record(z.string(), z.unknown())
@@ -258,7 +267,14 @@ export const ipcSchemas = {
   'media:setLoop': z.tuple([id, z.boolean()]),
   'check:run': z.tuple([]),
   'monitor:get': z.tuple([]),
-  'perf:report': z.tuple([z.number().int().min(0).max(1e9), z.number().int().min(0).max(1e9)])
+  'perf:report': z.tuple([z.number().int().min(0).max(1e9), z.number().int().min(0).max(1e9)]),
+  'remote:status': z.tuple([]),
+  'remote:setEnabled': z.tuple([z.boolean()]),
+  'remote:newPin': z.tuple([]),
+  'remote:setPort': z.tuple([z.number().int().min(1024).max(65535)]),
+  'remote:kick': z.tuple([z.string().min(1).max(64)]),
+  'remote:perms': z.tuple([z.string().min(1).max(64), z.object({ project: z.boolean(), navigate: z.boolean(), media: z.boolean() })]),
+  'remote:state': z.tuple([z.record(z.string(), z.unknown())])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
 export type IpcArgs<C extends InvokeChannel> = z.input<(typeof ipcSchemas)[C]>
@@ -324,4 +340,11 @@ export interface IpcResults {
   'check:run': Omit<CheckReport, 'ranAt'>
   'monitor:get': MonitorSnapshot
   'perf:report': void
+  'remote:status': RemoteStatus
+  'remote:setEnabled': RemoteStatus
+  'remote:newPin': RemoteStatus
+  'remote:setPort': RemoteStatus
+  'remote:kick': void
+  'remote:perms': void
+  'remote:state': void
 }

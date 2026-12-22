@@ -145,6 +145,7 @@ export interface Settings {
   ui: { thumbSize: number; look: UiLook; mode: 'produccion' | 'sunday' }
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
+  remote: { enabled: boolean; port: number; pin: string }
 }
 
 /** Respuesta uniforme de IPC: el renderer nunca recibe excepciones crudas. */

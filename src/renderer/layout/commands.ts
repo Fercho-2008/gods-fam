@@ -6,7 +6,7 @@ import { emit } from '../utils/events'
 import { projection } from '../state/projection'
 import { LAYOUT_KEYS } from './Workspace'
 
-export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check'
+export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check' | 'sunday'
 
 export interface Commands {
   newService(): void

@@ -8,6 +8,7 @@ import { settingsTabRequest, type SettingsTab } from '../../layout/commands'
 import { useApp } from '../../state/AppState'
 import { projection } from '../../state/projection'
 import { bytes, dateTime } from '../../utils/format'
+import { RemoteSettings } from './RemoteSettings'
 
 export function SettingsDialog(): JSX.Element {
   const { settings, setDialog } = useApp()
@@ -20,12 +21,14 @@ export function SettingsDialog(): JSX.Element {
         <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')}>Pantallas y salidas</button>
         <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')}>Copias de seguridad</button>
         <button className={tab === 'check' ? 'on' : ''} onClick={() => setTab('check')}>Comprobación</button>
+        <button className={tab === 'sunday' ? 'on' : ''} onClick={() => setTab('sunday')}>Sunday (móvil)</button>
       </div>
       {settings && tab === 'general' && <General />}
       {settings && tab === 'songs' && <SongsSettings />}
       {settings && tab === 'displays' && <Displays />}
       {settings && tab === 'backups' && <Backups />}
       {settings && tab === 'check' && <CheckSettings />}
+      {settings && tab === 'sunday' && <RemoteSettings />}
     </Dialog>
   )
 }

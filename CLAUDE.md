@@ -64,7 +64,7 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 
 ## Estado (actualizar siempre)
 **Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 104 pruebas unitarias · ✅ 24 pasos e2e sobre Electron real (22-12-2026, esquema v10).
+- ✅ 114 pruebas unitarias · ✅ 25 pasos e2e sobre Electron real (22-12-2026, esquema v10).
 - ✅ GOD'S FAM CHECK (22-12-2026): reglas puras en src/shared/check.ts (lyricsIssues, spellingIssues+uildVocab,
   AlertTracker), proceso principal src/main/check/runCheck.ts (solo lee) + ocab.ts (vocabulario de las Biblias en un
   worker con su propia conexión de solo lectura), interfaz state/check.ts (prueba real de vídeos y cámaras), modules/check/CheckDialog.tsx,
@@ -84,8 +84,14 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   Ampliar = añadir otro paquete a INSIGHT_PACKS.
 - 🟡 **GOD'S FAM SUNDAY** (22-12-2026, el usuario adelantó «Remote» con este nombre; spec completa pegada en la conversación):
   modo sencillo + control remoto desde el navegador del móvil por red local, sin app ni Internet. Plan en 6 pasos:
-  1 ✅ Modo Sunday en el ordenador · 2 ⏳ servidor local (Ajustes: IP, puerto, QR, dispositivos) · 3 ⏳ web responsive ·
-  4 ⏳ sincronización · 5 ⏳ PIN, sesiones y permisos · 6 ⏳ pruebas de reconexión. Diseño: UN solo motor (la ventana principal);
+  1 ✅ Modo Sunday en el ordenador · 2 ✅ servidor local · 3 ✅ web responsive · 4 ✅ sincronización · 5 ✅ PIN, sesiones
+  y permisos · 6 🟡 pruebas (automáticas hechas; falta corte real de Wi-Fi con móvil de verdad).
+  Servidor: src/main/remote/server.ts (node:http, 0.0.0.0, solo IPs privadas, Host = IP propia, Origin en POST, PIN en tiempo
+  constante, bloqueo 5 fallos → 1 min creciente, cookie HttpOnly SameSite=Strict 12 h, id por orden, SSE con ping 15 s,
+  solo sirve remote.html + assets/) y control.ts (ajustes remote.enabled/port 8765/pin). Página: src/renderer/remote.html +
+  remote.tsx + remote.css (entrada propia de Vite, reutiliza SundayView). Puente: state/remote.ts (useRemoteBridge en App:
+  envía la foto ≤10/s solo con el servidor encendido; ejecuta remote:action con runSundayAction). Ajustes: modules/settings/
+  RemoteSettings.tsx (QR con qrcode-generator 2.0.4, MIT, sin dependencias, revisado). Pruebas: tests/unit/remote.test.ts + e2e. Diseño: UN solo motor (la ventana principal);
   el remoto solo envía órdenes de la lista cerrada SundayActionSchema (src/shared/sunday.ts) y recibe la foto SundayState.
   Hecho: ajuste ui.mode produccion/sunday (selector .mode-switch en la barra de título), state/sunday.ts
   (uildSundayState, unSundayAction), modules/sunday/SundayView.tsx (presentación pura, sin Electron: la reutilizará la web),

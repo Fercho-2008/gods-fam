@@ -62,10 +62,17 @@ export const INVOKE_CHANNELS = [
   'timers:remove',
   'check:run',
   'monitor:get',
-  'perf:report'
+  'perf:report',
+  'remote:status',
+  'remote:setEnabled',
+  'remote:newPin',
+  'remote:setPort',
+  'remote:kick',
+  'remote:perms',
+  'remote:state'
 ] as const
 
-export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update'] as const
+export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update', 'remote:status', 'remote:action'] as const
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number]
 export type EventChannel = (typeof EVENT_CHANNELS)[number]

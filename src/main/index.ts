@@ -14,6 +14,7 @@ import { installBibles } from './bibles'
 import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
 import { Monitor } from './monitor'
+import { RemoteControl } from './remote/control'
 
 // Sin tráfico de red en segundo plano de Chromium (actualizaciones de componentes, diccionarios…).
 app.commandLine.appendSwitch('disable-background-networking')
@@ -112,12 +113,25 @@ if (!app.requestSingleInstanceLock()) {
       onUpdate: (s) => control?.webContents.send('monitor:update', s)
     })
 
+    const remote = new RemoteControl({
+      data,
+      log,
+      rendererDir: join(__dirname, '../renderer'),
+      onAction: (a) => {
+        if (!control || control.isDestroyed()) return false
+        control.webContents.send('remote:action', a)
+        return true
+      },
+      onStatus: (s) => control?.webContents.send('remote:status', s)
+    })
+
     registerIpc({
       data,
       paths,
       log,
       output,
       monitor,
+      remote,
       isTrustedSender: (e) => {
         const url = e.senderFrame?.url ?? ''
         return url.startsWith('file:') || (!!process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL))
@@ -132,8 +146,10 @@ if (!app.requestSingleInstanceLock()) {
     })
     // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
     control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
+    control.webContents.once('did-finish-load', () => void remote.init())
     control.on('closed', () => {
       monitor.stop()
+      void remote.stop()
       control = null
       output.close()
     })

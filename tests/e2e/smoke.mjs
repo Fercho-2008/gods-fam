@@ -10,6 +10,52 @@ import { writeFakeEwb } from '../helpers/fakeEwb.ts'
 import { parseEwb } from '../../src/database/bible/ewb.ts'
 import { encodeGfb } from '../../src/database/bible/gfb.ts'
 import { writeFileSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
+
+/** Petición al servidor de GOD'S FAM SUNDAY como si fuera el navegador del móvil. */
+function http(port, method, path, { body, cookie } = {}) {
+  return new Promise((resolve, reject) => {
+    const data = body === undefined ? undefined : JSON.stringify(body)
+    const headers = { Host: `127.0.0.1:${port}`, Origin: `http://127.0.0.1:${port}` }
+    if (data) headers['Content-Type'] = 'application/json'
+    if (cookie) headers.Cookie = cookie
+    const req = httpRequest({ host: '127.0.0.1', port, method, path, headers }, (res) => {
+      let text = ''
+      res.on('data', (c) => (text += c))
+      res.on('end', () => resolve({ status: res.statusCode, text, cookie: res.headers['set-cookie']?.[0]?.split(';')[0] }))
+    })
+    req.on('error', reject)
+    if (data) req.write(data)
+    req.end()
+  })
+}
+function sse(port, cookie) {
+  const got = []
+  const req = httpRequest({ host: '127.0.0.1', port, path: '/api/events', headers: { Host: `127.0.0.1:${port}`, Cookie: cookie } }, (res) => {
+    let buf = ''
+    res.on('data', (c) => {
+      buf += c
+      let i
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, i)
+        buf = buf.slice(i + 2)
+        const ev = /^event: (.+)$/m.exec(block)?.[1]
+        const d = /^data: (.+)$/m.exec(block)?.[1]
+        if (ev && d) got.push({ event: ev, data: JSON.parse(d) })
+      }
+    })
+  })
+  req.on('error', () => {})
+  req.end()
+  return { got, close: () => req.destroy() }
+}
+async function waitFor(f, what) {
+  for (let i = 0; i < 150; i++) {
+    if (f()) return
+    await new Promise((r) => setTimeout(r, 50))
+  }
+  throw new Error('No llegó: ' + what)
+}
 
 const root = new URL('../../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')
 const dataDir = mkdtempSync(join(tmpdir(), 'godsfam-e2e-'))
@@ -760,6 +806,59 @@ try {
     await page.waitForSelector('.toolbar')
     await page.waitForFunction((t) => document.querySelector('.panel-head.live .sub')?.textContent === t, items[idx].title)
     await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.mode === 'produccion')
+  })
+
+  await step('GOD\'S FAM SUNDAY remoto: encender en Ajustes, PIN, entrar desde «el móvil», órdenes reales, estado en tiempo real, desconectar y apagar', async () => {
+    const port = 19000 + Math.floor(Math.random() * 3000)
+    await page.evaluate((p) => window.gf.invoke('remote:setPort', p), port)
+    await page.keyboard.press('Control+,')
+    await page.click('.tabs-h button:has-text("Sunday")')
+    await page.click('#set-remote')
+    const hasNet = await page.waitForSelector('#remote-pin', { timeout: 8000 }).then(() => true, () => false)
+    const pin = hasNet ? (await page.textContent('#remote-pin')).replace(/\D/g, '') : await page.evaluate(async () => (await window.gf.invoke('settings:get')).data.remote.pin)
+    assert.match(pin, /^\d{6}$/)
+    // la página del móvil
+    const home = await http(port, 'GET', '/')
+    assert.equal(home.status, 200)
+    assert.match(home.text, /GOD'S FAM SUNDAY/)
+    // PIN incorrecto
+    assert.equal((await http(port, 'POST', '/api/login', { body: { pin: pin === '000000' ? '111111' : '000000', name: 'Intruso' } })).status, 401)
+    // PIN correcto
+    const login = await http(port, 'POST', '/api/login', { body: { pin, name: 'Prueba e2e' } })
+    assert.equal(login.status, 200)
+    const ev = sse(port, login.cookie)
+    await waitFor(() => ev.got.some((e) => e.event === 'state' && e.data.live?.title === 'Cuán Grande Es Él'), 'estado con la canción en directo')
+    // el ordenador ve el dispositivo
+    await page.waitForSelector('.rs-dev.on:has-text("Prueba e2e")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'sunday-remoto-ajustes.png') })
+    await page.keyboard.press('Escape')
+    // orden desde el móvil → la ejecuta la ventana principal → el estado vuelve al móvil
+    let n = 0
+    const act = (action) => http(port, 'POST', '/api/action', { body: { id: 'e2e-orden-' + ++n, action }, cookie: login.cookie })
+    assert.equal((await act({ type: 'mode', mode: 'black' })).status, 200)
+    await waitFor(() => ev.got.some((e) => e.event === 'state' && e.data.mode === 'black'), 'modo negro')
+    await page.waitForSelector('.toolbar .tb-btn.active:has-text("Negro")')
+    assert.equal((await act({ type: 'mode', mode: 'black' })).status, 200)
+    await waitFor(() => ev.got.at(-1)?.data.mode === 'show', 'volver a mostrar')
+    const slides = ev.got.at(-1).data.live.slides.length
+    if (slides > 1) {
+      assert.equal((await act({ type: 'next' })).status, 200)
+      await waitFor(() => ev.got.at(-1)?.data.live?.index === 1, 'diapositiva siguiente')
+      await act({ type: 'prev' })
+      await waitFor(() => ev.got.at(-1)?.data.live?.index === 0, 'diapositiva anterior')
+    }
+    // desconectar desde el ordenador
+    await page.keyboard.press('Control+,')
+    await page.click('.tabs-h button:has-text("Sunday")')
+    await page.click('.rs-dev button:has-text("Desconectar")')
+    await waitFor(() => ev.got.some((e) => e.event === 'bye'), 'aviso de desconexión')
+    assert.equal((await http(port, 'GET', '/api/me', { cookie: login.cookie })).status, 401)
+    ev.close()
+    // apagar: deja de escuchar
+    await page.click('#set-remote')
+    await page.waitForFunction(async () => !(await window.gf.invoke('remote:status')).data.running)
+    await assert.rejects(http(port, 'GET', '/'))
+    await page.keyboard.press('Escape')
   })
 
   await step('menús desplegables', async () => {

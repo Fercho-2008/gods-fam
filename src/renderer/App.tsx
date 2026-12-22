@@ -18,6 +18,7 @@ import { SongsAssistant } from './modules/services/SongsAssistant'
 import { initMonitor, runCheck } from './state/check'
 import { AppProvider, useApp } from './state/AppState'
 import { useServicePreview } from './state/useServicePreview'
+import { useRemoteBridge } from './state/remote'
 import { SundayDesk } from './modules/sunday/SundayDesk'
 
 function Shell(): JSX.Element {
@@ -55,6 +56,7 @@ function Shell(): JSX.Element {
   })
   useEffect(() => initProjection(), [])
   useServicePreview()
+  useRemoteBridge()
   useEffect(() => initMonitor(), [])
   // Al arrancar se recuperan los fondos guardados y la duración del fundido.
   const settings = useApp().settings

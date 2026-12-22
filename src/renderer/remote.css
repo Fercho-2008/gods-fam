@@ -1,0 +1,38 @@
+/* GOD'S FAM SUNDAY — página del control remoto (móvil/tableta). Mismos colores que el programa. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: #1f2228; color: #e6e8ec; font-family: Arial, Helvetica, sans-serif; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+#root { display: flex; flex-direction: column; }
+#root > .sunday { flex: 1; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* barra superior del móvil */
+.rm-top { padding-top: max(8px, env(safe-area-inset-top)); }
+.rm-conn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #ffb4ae; white-space: nowrap; }
+.rm-conn.on { color: #8fd6a2; }
+.rm-out { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; background: #2e333a; color: #e6e8ec; border: 1px solid #3a4049; border-radius: 3px; font-size: 13px; }
+@media (max-width: 900px) {
+  .rm-conn { order: 3; width: 100%; }
+  .rm-out { margin-left: auto; }
+}
+
+/* inicio de sesión */
+.rm-login, .rm-splash { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 20px; }
+.rm-login img, .rm-splash img { width: 88px; height: 88px; border-radius: 18px; border: 3px solid #fff; background: #b30d0c; }
+.rm-splash span { color: #b4bac4; font-size: 15px; }
+.rm-login { max-width: 420px; width: 100%; margin: 0 auto; align-items: stretch; }
+.rm-login img { align-self: center; }
+.rm-login h1 { margin: 6px 0 0; text-align: center; font-size: 22px; }
+.rm-login h1 b { color: #fff; background: #b30d0c; padding: 2px 8px; margin-left: 2px; }
+.rm-login p { margin: 0 0 8px; text-align: center; color: #858c97; font-size: 14px; }
+.rm-login label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #b4bac4; }
+.rm-login input { height: 46px; padding: 0 12px; background: #1b1e23; color: #fff; border: 1px solid #3a4049; border-radius: 3px; font: 16px Arial, sans-serif; }
+.rm-login input:focus { outline: 2px solid #3d8bfd; outline-offset: 0; border-color: transparent; }
+.rm-login .rm-pin { height: 60px; font-size: 30px; letter-spacing: 0.4em; text-align: center; font-weight: 700; }
+.rm-enter { height: 54px; margin-top: 6px; background: #b30d0c; color: #fff; border: 0; border-radius: 3px; font: 700 18px Arial, sans-serif; cursor: pointer; }
+.rm-enter:disabled { opacity: 0.45; cursor: default; }
+.rm-err { padding: 10px 12px; background: #3a1d1d; border-left: 3px solid #ff453a; color: #ffd6d2; font-size: 14px; line-height: 1.35; }
+
+/* avisos */
+.rm-banner { position: fixed; left: 0; right: 0; top: 0; z-index: 20; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: #b30d0c; color: #fff; font-size: 14px; font-weight: 700; text-align: center; }
+.rm-toast { position: fixed; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 20; max-width: 480px; margin: 0 auto; padding: 12px 14px; background: #2e333a; border-left: 3px solid #ffb02e; color: #fff; font-size: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }

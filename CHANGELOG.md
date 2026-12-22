@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- **GOD'S FAM SUNDAY desde el móvil**: en Ajustes → Sunday (móvil) se enciende el control remoto. El móvil o la tableta,
+  en la misma Wi-Fi y sin Internet, abre la dirección (o escanea el QR), escribe el PIN de 6 cifras y maneja la proyección
+  con botones grandes: enviar a directo, anterior/siguiente, negro/blanco/logo/limpiar, elegir elementos del servicio,
+  vídeo y temporizador. Se ve en tiempo real lo que hay en pantalla. Permisos por dispositivo, desconectar uno o todos,
+  cambiar el PIN. Apagado por defecto.
 - **GOD'S FAM INSIGHT**: botón «INSIGHT» en la Biblia que abre un panel para buscar pasajes por tema o idea
   («arrepentimiento», «Dios no abandona a sus hijos»…) aunque el texto no use esas palabras. Muestra la cita, el texto de
   la traducción elegida, por qué está relacionado y su nivel (muy relacionado / relacionado / complementario); permite
