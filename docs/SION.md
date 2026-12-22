@@ -120,3 +120,11 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
 - Pruebas: 17 unitarias; en la app con voz sintética: «pon santo por siempre» → preparada sin tocar el directo;
   frase sin sentido → «¿Perdone?» y, a la segunda, «Sigo sin entenderle.»; «Oye Sión» + pausa + orden → la oye entera.
 - ⏳ Sin probar con una cámara/fuente real por nombre (misma lógica que canciones). Siguiente: rediseño de la esfera estilo JARVIS.
+## Órdenes nuevas y orden de un tirón (22-12-2026)
+- ✅ «Oye Sión pasa a blanco» dicho rápido y de un tirón: se activa en cuanto «oye + nombre» aparece en lo parcial (sensibilidad ≤3) y la confianza se mide solo sobre «oye + nombre». Probado con voz sintética rápida: «Pantalla en blanco».
+- ✅ Diapositiva concreta: «proyecta la segunda diapositiva», «ve a la diapositiva cinco», «la última estrofa en pantalla» (kind `slide`).
+- ✅ Cambiar de asistente: «quiero cambiar a SHALOM», «pásame con EDÉN»: el nuevo saluda con su voz y queda escuchando.
+- ✅ Cambiar de traducción: «cambia a la NVI», «pon la Reina Valera»; si hay un pasaje preparado se vuelve a preparar en la nueva.
+- ✅ Canción nueva: «crea una canción nueva llamada …» abre el editor con el título puesto (probado por voz). La letra se escribe a mano.
+- Si al principio queda un trozo del nombre («ción crea…»), se prueba la orden sin esa palabra.
+- 23 pruebas unitarias de SION, 180 en total ✅.

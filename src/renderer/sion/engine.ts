@@ -184,7 +184,34 @@ export class SionEngine {
     const rec = new this.model.KaldiRecognizer(RATE, JSON.stringify(wakeGrammar()))
     rec.setWords(true)
     rec.on('result', (m) => this.onWakeResult(m as unknown as ResultMsg))
+    // activación rápida: en cuanto «Oye …» aparece en lo parcial, ya escucha la orden
+    // (no espera a que termine la frase; lo dicho a continuación es la orden). Con exigencia alta, solo al final.
+    let last = ''
+    let hits = 0
+    rec.on('partialresult', (m) => {
+      if (this.mode !== 'wake' || this.wakeRec !== rec || this.sensitivity >= 4) return
+      // solo el principio («oye sión»): lo que va detrás cambia en cada trozo y no debe reiniciar la cuenta
+      const p = ((m as unknown as ResultMsg).result.partial ?? '').split(' ').filter((w) => w && w !== '[unk]').join(' ')
+      if (!p || !isWakeCall(p)) {
+        last = ''
+        hits = 0
+        return
+      }
+      const rest = stripWake(p)
+      const key = rest ? p.slice(0, p.length - rest.length).trim() : p
+      hits = key === last ? hits + 1 : 1
+      last = key
+      if (hits >= (this.sensitivity <= 3 ? 1 : 2)) this.fireWake()
+    })
     this.wakeRec = rec
+  }
+
+  private fireWake(): void {
+    const buffered = this.utter
+    this.utter = []
+    this.utterLen = 0
+    this.emit({ type: 'wake' })
+    this.listenCommand(buffered)
   }
 
   private onWakeResult(m: ResultMsg): void {
@@ -194,7 +221,12 @@ export class SionEngine {
     this.utter = []
     this.utterLen = 0
     if (this.mode !== 'wake' || !text || !isWakeCall(text)) return
-    const head = words.slice(0, 3)
+    // confianza solo de «oye» + el nombre (lo que se dijo después no cuenta: «oye sion pasa a blanco»)
+    const head: { word: string; conf: number }[] = []
+    for (const w of words) {
+      if (w.word === '[unk]' || head.length >= 3) break
+      head.push(w)
+    }
     const conf = head.length ? head.reduce((s, w) => s + w.conf, 0) / head.length : 0
     if (conf < wakeMinConf(this.sensitivity)) return
     this.emit({ type: 'wake' })

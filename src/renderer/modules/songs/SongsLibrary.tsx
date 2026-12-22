@@ -8,6 +8,7 @@ import { projection } from '../../state/projection'
 import { listen } from '../../utils/events'
 import { serviceDrag } from '../../utils/serviceDrag'
 import { SongEditor } from './SongEditor'
+import { takeNewSongTitle } from '../../utils/newSong'
 
 /**
  * Biblioteca de canciones: lista a todo el ancho. Al elegir una canción, sus diapositivas aparecen en «Preparado»
@@ -33,7 +34,15 @@ export function SongsLibrary(): JSX.Element {
     return () => clearTimeout(t)
   }, [load, songsRevision])
 
-  useEffect(() => listen('new-song', () => setEditor('new')), [])
+  const [newTitle, setNewTitle] = useState('')
+  useEffect(
+    () =>
+      listen('new-song', () => {
+        setNewTitle(takeNewSongTitle())
+        setEditor('new')
+      }),
+    []
+  )
   useEffect(() => listen('focus-search', () => searchRef.current?.focus()), [])
 
   const pick = (id: string): void => {
@@ -155,6 +164,7 @@ export function SongsLibrary(): JSX.Element {
       {editor && (
         <SongEditor
           song={editor === 'new' ? null : editor}
+          initialTitle={editor === 'new' ? newTitle : undefined}
           onClose={() => setEditor(null)}
           onSaved={(s) => {
             setEditor(null)

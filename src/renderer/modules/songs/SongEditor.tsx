@@ -28,11 +28,11 @@ function slideAtCaret(lyrics: string, pos: number, total: number): number {
  * a la izquierda la letra con botones para marcar secciones y cortar diapositivas,
  * a la derecha la vista previa grande y la lista de diapositivas resultante. Ctrl+S guarda.
  */
-export function SongEditor(props: { song: Song | null; onClose: () => void; onSaved: (s: Song) => void }): JSX.Element {
+export function SongEditor(props: { song: Song | null; initialTitle?: string; onClose: () => void; onSaved: (s: Song) => void }): JSX.Element {
   const { run, settings, setDialog } = useApp()
   const s = props.song
   const [tab, setTab] = useState<'lyrics' | 'data'>('lyrics')
-  const [title, setTitle] = useState(s?.title ?? '')
+  const [title, setTitle] = useState(s?.title ?? props.initialTitle ?? '')
   const [author, setAuthor] = useState(s?.author ?? '')
   const [copyright, setCopyright] = useState(s?.copyright ?? '')
   const [ccli, setCcli] = useState(s?.ccli ?? '')

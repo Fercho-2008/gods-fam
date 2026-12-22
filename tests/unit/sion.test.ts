@@ -145,3 +145,45 @@ describe('SION · vocabulario ampliado y contenido por nombre', () => {
     expect(new Set(v).size).toBe(v.length)
   })
 })
+describe('SION · diapositiva concreta y orden dicha de un tirón', () => {
+  it('ir a una diapositiva (preparar) o proyectarla', () => {
+    expect(interpret('proyecta la segunda diapositiva')).toEqual({ kind: 'slide', index: 2, project: true })
+    expect(interpret('ve a la diapositiva cinco')).toEqual({ kind: 'slide', index: 5, project: false })
+    expect(interpret('la última estrofa en pantalla')).toEqual({ kind: 'slide', index: -1, project: true })
+    expect(interpret('diapositiva número tres')).toEqual({ kind: 'slide', index: 3, project: false })
+    expect(interpret('pon la tercera diapositiva en directo')).toEqual({ kind: 'slide', index: 3, project: true })
+  })
+  it('«oye sion pasa a blanco» de un tirón', () => {
+    expect(isWakeCall('oye sión pasa a blanco')).toBe(true)
+    expect(interpret(stripWake('oye sión pasa a blanco'))).toEqual({ kind: 'screen', mode: 'white' })
+  })
+})
+
+describe('SION · cambiar de asistente', () => {
+  it('«quiero cambiar a shalom», «pásame con edén», «cambia a sion»', () => {
+    expect(interpret('quiero cambiar a shalom')).toEqual({ kind: 'assistant', id: 'shalom' })
+    expect(interpret('pásame con edén')).toEqual({ kind: 'assistant', id: 'eden' })
+    expect(interpret('cambia a sion')).toEqual({ kind: 'assistant', id: 'sion' })
+    expect(interpret('quiero hablar con el asistente sión')).toEqual({ kind: 'assistant', id: 'sion' })
+  })
+  it('no confunde «pasa a blanco» ni el contenido con un asistente', () => {
+    expect(interpret('pasa a blanco')).toEqual({ kind: 'screen', mode: 'white' })
+    expect(interpret('pon santo por siempre')).toMatchObject({ kind: 'named' })
+  })
+})
+
+describe('SION · traducción y canción nueva', () => {
+  it('cambiar de traducción', () => {
+    expect(interpret('cambia a la nvi')).toEqual({ kind: 'translation', name: 'NVI' })
+    expect(interpret('pon la reina valera')).toEqual({ kind: 'translation', name: 'RVR' })
+    expect(interpret('cambia de traducción a la nueva traducción viviente')).toEqual({ kind: 'translation', name: 'NTV' })
+    expect(interpret('usa la dios habla hoy')).toEqual({ kind: 'translation', name: 'DHH' })
+    expect(interpret('génesis uno uno en la nvi')).toMatchObject({ kind: 'bible', translation: 'NVI' })
+  })
+  it('crear canción nueva', () => {
+    expect(interpret('crea una canción nueva llamada dios es fiel')).toEqual({ kind: 'newSong', title: 'dios es fiel' })
+    expect(interpret('nueva canción gracia sublime')).toEqual({ kind: 'newSong', title: 'gracia sublime' })
+    expect(interpret('crear canción')).toEqual({ kind: 'newSong', title: '' })
+    expect(interpret('pon la canción santo')).toMatchObject({ kind: 'named', hint: 'song' })
+  })
+})

@@ -8,6 +8,7 @@
  */
 import type { Presentation, Settings } from '@shared/types'
 import { BOOKS } from '@shared/insight/books'
+import { ASSISTANTS } from '@shared/sion/assistants'
 import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint } from '@shared/sion/interpret'
 import { feedPresentation, mediaPresentation } from '@shared/slides'
 import { api } from '../api'
@@ -18,6 +19,14 @@ export type Pending =
   | { type: 'confirm-project'; label: string }
   | { type: 'choose-item'; options: Candidate[]; project: boolean }
   | { type: 'confirm-intent'; intent: Intent }
+
+/** Acciones de la interfaz que el asistente puede pedir (las da la ventana principal). */
+export interface Actions {
+  /** Cambia ajustes del programa (como el panel de ajustes). */
+  update(patch: Record<string, unknown>): void
+  /** Abre el editor de canciones con ese título. */
+  newSong(title: string): void
+}
 
 export interface Reply {
   say: string
@@ -212,18 +221,18 @@ function doProject(): Reply {
 }
 
 /** Ejecuta una intención. `settings` = ajustes actuales del programa. */
-export async function execute(intent: Intent, settings: Settings | null): Promise<Reply> {
+export async function execute(intent: Intent, settings: Settings | null, actions?: Actions): Promise<Reply> {
   const now = Date.now()
   const pending = mem.pending && now - mem.at < PENDING_MS ? mem.pending : null
   mem.pending = null
   if (mem.bible && now - mem.at > CONTEXT_MS) mem.bible = null
   mem.at = now
-  const reply = await run(intent, settings, pending)
+  const reply = await run(intent, settings, pending, actions)
   if (reply.ask) mem.pending = reply.ask
   return reply
 }
 
-async function run(intent: Intent, settings: Settings | null, pending: Pending | null): Promise<Reply> {
+async function run(intent: Intent, settings: Settings | null, pending: Pending | null, actions?: Actions): Promise<Reply> {
   const s = projection.get()
   switch (intent.kind) {
     case 'bible':
@@ -235,7 +244,7 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'maybe':
       return { say: intent.question, ask: { type: 'confirm-intent', intent: intent.intent } }
     case 'yes':
-      if (pending?.type === 'confirm-intent') return run(pending.intent, settings, null)
+      if (pending?.type === 'confirm-intent') return run(pending.intent, settings, null, actions)
       if (pending?.type === 'confirm-project') return doProject()
       if (pending?.type === 'choose-item') return { say: '¿Cuál? ¿La primera, la segunda o la tercera?', ask: pending }
       return { say: 'No tengo ninguna pregunta pendiente.' }
@@ -255,6 +264,24 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       if (i < 0) return { say: 'Ya es la primera diapositiva.' }
       projection.selectPreview(i)
       return { say: intent.kind === 'next' ? 'Siguiente.' : 'Anterior.' }
+    }
+    case 'slide': {
+      // al proyectar: lo preparado si es distinto de lo que está en directo; si es lo mismo (o no hay nada preparado), se salta en directo
+      const usePreview = !!s.preview?.slides.length && (!intent.project || !s.live || s.preview.key !== s.live.key)
+      const pres = usePreview ? s.preview : intent.project ? s.live : null
+      if (!pres || !pres.slides.length) return { say: 'No hay ningún contenido preparado.' }
+      const n = pres.slides.length
+      const i = intent.index === -1 ? n - 1 : intent.index - 1
+      if (i < 0 || i >= n) return { say: `Solo hay ${n} diapositiva${n === 1 ? '' : 's'}.` }
+      if (!intent.project) {
+        projection.selectPreview(i)
+        return { say: `Diapositiva ${i + 1}.` }
+      }
+      if (usePreview) {
+        projection.selectPreview(i)
+        projection.goLive(i)
+      } else projection.goTo(i)
+      return { say: `Proyectando la diapositiva ${i + 1}.` }
     }
     case 'screen': {
       const m = intent.mode
@@ -298,6 +325,29 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     }
     case 'disable':
       return { say: 'Asistente desactivado.' }
+    case 'translation': {
+      const list = (await api('bibles:list').catch(() => [])).filter((b) => !settings?.bible.hidden?.includes(b.id))
+      const w = norm(intent.name)
+      const hit = list.find((b) => norm(b.abbrev).startsWith(w))
+      if (!hit) return { say: `No tengo instalada la ${intent.name}.` }
+      if (settings?.bible.currentId !== hit.id) actions?.update({ bible: { currentId: hit.id } })
+      // si hay un pasaje preparado, se vuelve a preparar en la traducción nueva (sin tocar el directo)
+      if (mem.bible && mem.bible.bibleId !== hit.id) {
+        const r = await doBible(mem.bible.ref, false, settings, hit.abbrev)
+        return { say: `Cambiado a la ${hit.abbrev}. ` + r.say, ask: r.ask }
+      }
+      return { say: `Cambiado a la ${hit.abbrev}.` }
+    }
+    case 'newSong': {
+      if (!actions) return { say: 'No puedo abrir el editor ahora.' }
+      actions.newSong(intent.title)
+      return { say: intent.title ? `Abro una canción nueva: ${intent.title}. Escriba la letra en el editor.` : 'Abro una canción nueva. Escriba el título y la letra en el editor.' }
+    }
+    case 'assistant': {
+      const to = ASSISTANTS[intent.id]
+      if (settings?.sion.assistant === intent.id) return { say: `Ya está hablando con ${to.name}.` }
+      return { say: `Le paso con ${to.name}.` }
+    }
     default:
       return { say: 'No he entendido la orden.' }
   }

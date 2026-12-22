@@ -5,6 +5,7 @@
  * Para añadir una orden nueva basta con una regla más en `RULES` o en `contentIntent`.
  */
 import { BOOKS } from '../insight/books'
+import { ASSISTANTS, type AssistantId } from './assistants'
 
 export type NamedHint = 'song' | 'video' | 'image' | 'camera'
 
@@ -23,6 +24,8 @@ export type Intent =
   | { kind: 'project' }
   | { kind: 'next' }
   | { kind: 'prev' }
+  /** Diapositiva concreta (1 = la primera, -1 = la última) de lo preparado o, al proyectar, de lo que está en directo. */
+  | { kind: 'slide'; index: number; project: boolean }
   | { kind: 'screen'; mode: 'black' | 'white' | 'logo' | 'clear' }
   | { kind: 'video'; action: 'play' | 'pause' | 'stop' | 'restart' }
   | { kind: 'status'; what: 'prepared' | 'live' | 'assistant' }
@@ -32,6 +35,12 @@ export type Intent =
   | { kind: 'yes' }
   | { kind: 'no' }
   | { kind: 'disable' }
+  /** Cambiar la traducción de la Biblia en uso («cambia a la NVI»). */
+  | { kind: 'translation'; name: string }
+  /** Crear una canción nueva: abre el editor con ese título (la letra se escribe allí). */
+  | { kind: 'newSong'; title: string }
+  /** Cambiar al otro asistente («quiero cambiar a shalom»). */
+  | { kind: 'assistant'; id: AssistantId }
   /** Orden probable pero no segura: el asistente pregunta («¿Quiere la pantalla en negro?») y solo actúa con un «sí». */
   | { kind: 'maybe'; intent: Intent; question: string }
   | { kind: 'unknown'; text: string }
@@ -217,6 +226,14 @@ export function interpret(text: string): Intent {
   if (!t) return { kind: 'unknown', text }
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
+  const as = assistantIntent(t)
+  if (as) return as
+  const tr = translationIntent(t)
+  if (tr) return tr
+  const ns = newSongIntent(t)
+  if (ns) return ns
+  const sl = slideIntent(t)
+  if (sl) return sl
   // respuestas cortas a una pregunta: «la segunda», «el 29», «versículo treinta», «capítulo cinco»
   const choose = /^(la |el |numero |opcion )?(primera|primero|segunda|segundo|tercera|tercero|cuarta|cuarto|quinta|quinto)$/.exec(t)
   if (choose) return { kind: 'choose', index: ORDINALS[choose[2]] }
@@ -244,11 +261,73 @@ export function interpret(text: string): Intent {
   const pr = PREPARE_VERBS.exec(t)
   if (pr) return contentIntent(t.slice(pr[0].length).trim(), false)
   // sin verbo: «génesis uno uno», «la canción santo por siempre» → preparar
+  if (TRANSLATIONS.some(([re]) => re.test(t))) {
+    const c = contentIntent(t, false)
+    if (c.kind === 'bible') return c
+  }
   const ref = readBibleRef(t)
   if (ref) return { kind: 'bible', ref, project: false }
   if (/^(la cancion|cancion|el himno|himno|el canto|canto|el video|video|la imagen|imagen|la camara|camara|la fuente|fuente) /.test(t)) return contentIntent(t, false)
   if (PROJECT_TAIL.test(t)) return contentIntent(t, false)
   return looseIntent(t) ?? { kind: 'unknown', text }
+}
+
+// ---------------------------------------------------------------- cambiar de asistente
+
+const ASSIST_RE =
+  /^(?:quiero |vamos a |puedes |me puedes )?(?:cambiar|cambia|cambiame|cambiate|pasar|pasa|pasame|ponme|pon|hablar|habla|llama|llamame|dame|activa|despierta)\s+(?:con |a |al |por |de asistente a |de voz a )?(?:el asistente |la asistente |asistente |la voz de |la voz )?(.+)$/
+
+/** «quiero cambiar a shalom», «pásame con edén», «cambia a sion» */
+function assistantIntent(t: string): Intent | null {
+  const m = ASSIST_RE.exec(t)
+  if (!m) return null
+  const who = m[1].trim()
+  for (const a of Object.values(ASSISTANTS)) if (norm(a.name) === who || a.variants.some((v) => norm(v) === who)) return { kind: 'assistant', id: a.id }
+  return null
+}
+
+// ---------------------------------------------------------------- traducción de la Biblia y canción nueva
+
+const TR_RE =
+  /^(?:(?:cambia|cambiar|cambiame|pasa|pasame|pon|ponme|usa|usar|abre|abreme|quiero)\s+)?(?:(?:a|de|la|el)\s+)*(?:(?:traduccion|version|biblia)\s+)?(?:(?:a|de|la|en)\s+)*(.+?)(?:\s+(?:por favor|traduccion|version))?$/
+
+/** «cambia a la NVI», «pon la Reina Valera», «usa la NTV», «cambia de traducción a la DHH», «en la LBLA» */
+function translationIntent(t: string): Intent | null {
+  const m = TR_RE.exec(t)
+  if (!m) return null
+  const rest = m[1].trim()
+  const hit = TRANSLATIONS.find(([re]) => re.test(rest) && rest.replace(re, '').replace(/\b(la|el|de|en|biblia|version|sesenta)\b/g, '').trim() === '')
+  return hit ? { kind: 'translation', name: hit[1] } : null
+}
+
+const NEW_SONG_RE = /^(?:(?:crea|crear|creame|haz|hazme|añade|anade|agrega|nueva|quiero crear|vamos a crear)\s+)(?:una\s+)?(?:nueva\s+)?(?:cancion|canto|alabanza|letra)(?:\s+nueva)?(?:\s+(?:que se llama|llamada|con el titulo|titulada|de nombre|con nombre))?(?:\s+(.+))?$/
+
+/** «crea una canción nueva llamada Dios es fiel», «nueva canción Gracia sublime», «crear canción» */
+function newSongIntent(t: string): Intent | null {
+  const m = NEW_SONG_RE.exec(t)
+  return m ? { kind: 'newSong', title: (m[1] ?? '').trim() } : null
+}
+
+// ---------------------------------------------------------------- diapositiva concreta
+
+const SLIDE_ORD: Record<string, number> = { primera: 1, segunda: 2, tercera: 3, cuarta: 4, quinta: 5, sexta: 6, septima: 7, octava: 8, novena: 9, decima: 10, ultima: -1 }
+const SLIDE_RE =
+  /^(?:(proyecta\w*|manda\w*|lanza\w*|pon|ponme|ve a|vete a|pasa a|ir a|salta a|vamos a|muestra|muestrame|ensename|enseñame|selecciona|prepara)\s+)?(?:a\s+)?(?:la\s+)?(?:(primera|segunda|tercera|cuarta|quinta|sexta|septima|octava|novena|decima|ultima)\s+(?:diapositiva|estrofa|parte|pantalla)|(?:diapositiva|estrofa|parte)\s+(?:numero\s+)?(.+?))(\s+(?:en pantalla|a pantalla|en directo|al directo|a directo|al aire))?$/
+
+/** «proyecta la segunda diapositiva», «ve a la diapositiva cinco», «la última estrofa en pantalla» */
+function slideIntent(t: string): Intent | null {
+  const m = SLIDE_RE.exec(t)
+  if (!m) return null
+  let index: number
+  if (m[2]) index = SLIDE_ORD[m[2]]
+  else {
+    const toks = m[3].split(' ')
+    const n = readNumber(toks, 0)
+    if (!n || n.next !== toks.length || n.value < 1) return null
+    index = n.value
+  }
+  const project = !!m[4] || /^(proyecta|manda|lanza)/.test(m[1] ?? '')
+  return { kind: 'slide', index, project }
 }
 
 // ---------------------------------------------------------------- frases libres («pasa a blanco», «cambia a negro»…)

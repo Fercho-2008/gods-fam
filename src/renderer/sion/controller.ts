@@ -8,7 +8,7 @@ import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
-import { execute, resetMemory, vocabularyNow } from './executor'
+import { execute, resetMemory, vocabularyNow, type Actions } from './executor'
 import { speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
 
@@ -25,7 +25,8 @@ class Controller {
   private engine = new RemoteEngine()
   private cfg: SionSettings | null = null
   private settings: Settings | null = null
-  private onDisable: (() => void) | null = null
+  /** Acciones de la interfaz (cambiar ajustes, abrir el editor de canciones). */
+  private actions: Actions | null = null
   private busy = false
   private starting: Promise<void> | null = null
   /** Veces seguidas sin oír o sin entender la orden: la primera pide repetir; la segunda lo deja. */
@@ -60,9 +61,9 @@ class Controller {
   }
 
   /** Aplica los ajustes (al arrancar y cada vez que cambian). */
-  apply(settings: Settings | null, onDisable: () => void): void {
+  apply(settings: Settings | null, actions: Actions): void {
     this.settings = settings
-    this.onDisable = onDisable
+    this.actions = actions
     const next = settings?.sion ?? null
     const prev = this.cfg
     this.cfg = next
@@ -155,7 +156,12 @@ class Controller {
     this.engine.mute()
     setSion({ status: 'processing', heard: text, text: 'Procesando…', level: 0 })
     try {
-      const intent = interpret(text)
+      let intent = interpret(text)
+      // al decirlo de un tirón, a veces queda un trozo del nombre delante («ción crea una canción…»): se prueba sin él
+      if (intent.kind === 'unknown' && text.includes(' ')) {
+        const alt = interpret(text.slice(text.indexOf(' ') + 1))
+        if (alt.kind !== 'unknown') intent = alt
+      }
       if (intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
         // tras «Oye SION» y una pausa llega solo el nombre o un ruido: no es la orden, se sigue escuchando en silencio
         this.scraps++
@@ -172,10 +178,19 @@ class Controller {
       }
       this.misses = 0
       setSion({ status: 'executing' })
-      const reply = await execute(intent, this.settings)
+      const reply = await execute(intent, this.settings, this.actions ?? undefined)
       await this.say(reply.say)
       if (intent.kind === 'disable') {
-        this.onDisable?.()
+        this.actions?.update({ sion: { enabled: false } })
+        return
+      }
+      if (intent.kind === 'assistant' && this.cfg?.assistant !== intent.id) {
+        // el actual se despide y el nuevo saluda con su propia voz (cambian también los colores de la esfera)
+        this.actions?.update({ sion: { assistant: intent.id } })
+        await this.say(`Hola, soy ${ASSISTANTS[intent.id].name}. Dígame.`, intent.id)
+        // y queda escuchando, sin tener que decir «Oye …» otra vez
+        this.engine.resume()
+        this.engine.listenCommand()
         return
       }
       if (reply.ask && this.cfg?.enabled) {
@@ -219,12 +234,13 @@ class Controller {
   }
 
   /** Habla por los cascos. Si no están, lo dice por escrito bajo la esfera (nunca por otra salida). */
-  async say(text: string): Promise<void> {
+  async say(text: string, as?: SionSettings['assistant']): Promise<void> {
     const cfg = this.cfg
     if (!cfg) return
+    const who = as ?? cfg.assistant
     setSion({ status: 'speaking', text })
     try {
-      await speak(text, { voice: ASSISTANTS[cfg.assistant].voice, rate: cfg.rate, volume: cfg.volume, outId: cfg.outId, outLabel: cfg.outLabel })
+      await speak(text, { voice: ASSISTANTS[who].voice, rate: cfg.rate, volume: cfg.volume, outId: cfg.outId, outLabel: cfg.outLabel })
       setSion({ outProblem: '' })
     } catch (e) {
       if (e instanceof SpeakerMissing) setSion({ outProblem: e.message })

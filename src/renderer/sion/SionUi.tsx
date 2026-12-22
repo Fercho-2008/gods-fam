@@ -9,6 +9,7 @@ import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
 import { Dialog } from '../components/Dialog'
 import { useApp } from '../state/AppState'
+import { requestNewSong } from '../utils/newSong'
 import { sion } from './controller'
 import { speak, SpeakerMissing } from './speaker'
 import { SionOrb } from './SionOrb'
@@ -37,7 +38,7 @@ const usePlacing = (): boolean =>
 
 /** Aplica los ajustes al controlador, dibuja la esfera y atiende Esc para cancelar. Montado una vez en App. */
 export function SionHost(): JSX.Element | null {
-  const { settings, updateSettings, setDialog } = useApp()
+  const { settings, updateSettings, setDialog, setLibraryTab } = useApp()
   const cfg = settings?.sion
   const placingOn = usePlacing()
   const placing = useMemo(
@@ -58,8 +59,14 @@ export function SionHost(): JSX.Element | null {
     [placingOn, updateSettings, setDialog]
   )
   useEffect(() => {
-    sion.apply(settings, () => void updateSettings({ sion: { enabled: false } }))
-  }, [settings, updateSettings])
+    sion.apply(settings, {
+      update: (patch) => void updateSettings(patch),
+      newSong: (title) => {
+        setLibraryTab('songs')
+        requestNewSong(title)
+      }
+    })
+  }, [settings, updateSettings, setLibraryTab])
   const v = useSion()
   useEffect(() => {
     if (v.status !== 'listening' && v.status !== 'waking' && v.status !== 'speaking') return
