@@ -29,7 +29,8 @@ export function applySecurity(log: Logger): void {
   ses.webRequest.onHeadersReceived((details, cb) => {
     const csp = DEV_URL
       ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file: gfmedia:"
-      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file: gfmedia:; media-src 'self' blob: file: gfmedia: mediastream:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      : // 'wasm-unsafe-eval' + worker blob: = motor de voz de SION (WebAssembly en un Worker); solo compila WASM, no permite eval
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file: gfmedia:; media-src 'self' blob: file: gfmedia: mediastream:; font-src 'self' data:; connect-src 'self' gfmedia:; object-src 'none'; base-uri 'none'; form-action 'none'"
     cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } })
   })
 

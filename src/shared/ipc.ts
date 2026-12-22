@@ -179,6 +179,27 @@ export const SettingsSchema = z.object({
       /** Qué aparece en el móvil. */
       layout: z.object(Object.fromEntries(['live', 'preview', 'service', 'next', 'golive', 'arrows', 'black', 'white', 'logo', 'clear', 'media'].map((k) => [k, z.boolean().default(true)])) as Record<'live' | 'preview' | 'service' | 'next' | 'golive' | 'arrows' | 'black' | 'white' | 'logo' | 'clear' | 'media', z.ZodDefault<z.ZodBoolean>>).prefault({})
     })
+    .prefault({}),
+  /** Asistente de voz (SION, SHALOM o EDÉN). Desactivado por defecto; todo local. */
+  sion: z
+    .object({
+      enabled: z.boolean().default(false),
+      /** Escuchar «Oye …» (si no, solo con el botón). */
+      wake: z.boolean().default(true),
+      button: z.boolean().default(true),
+      assistant: z.enum(['sion', 'shalom', 'eden']).default('sion'),
+      /** Dispositivos elegidos (id del navegador + nombre para reencontrarlo si cambia el id). Vacío = sin elegir. */
+      micId: z.string().max(300).default(''),
+      micLabel: z.string().max(300).default(''),
+      outId: z.string().max(300).default(''),
+      outLabel: z.string().max(300).default(''),
+      volume: z.number().min(0).max(1).default(0.9),
+      rate: z.number().min(0.6).max(1.6).default(1),
+      /** 1 = muy tolerante … 5 = muy exigente al reconocer «Oye …». */
+      sensitivity: z.number().int().min(1).max(5).default(3),
+      size: z.number().int().min(160).max(400).default(280),
+      position: z.enum(['bc', 'br', 'bl', 'c', 'tr']).default('bc')
+    })
     .prefault({})
 })
 
@@ -370,6 +391,9 @@ export const ipcSchemas = {
   'remote:perms': z.tuple([z.string().min(1).max(64), z.object({ project: z.boolean(), navigate: z.boolean(), media: z.boolean() })]),
   'remote:state': z.tuple([z.record(z.string(), z.unknown())]),
   'remote:layout': z.tuple([z.record(z.string(), z.boolean())]),
+  'sion:voices': z.tuple([]),
+  'sion:speak': z.tuple([z.string().trim().min(1).max(400), z.string().max(40), z.number().min(0.6).max(1.6)]),
+  'sion:stop': z.tuple([]),
   'update:status': z.tuple([]),
   'update:check': z.tuple([]),
   'update:download': z.tuple([]),
@@ -473,6 +497,9 @@ export interface IpcResults {
   'remote:perms': void
   'remote:state': void
   'remote:layout': RemoteStatus
+  'sion:voices': string[]
+  'sion:speak': { wav: string; voice: string }
+  'sion:stop': void
   'update:status': UpdateStatus
   'update:check': UpdateStatus
   'update:download': UpdateStatus

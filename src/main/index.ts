@@ -10,6 +10,7 @@ import { createControlWindow } from './windows/controlWindow'
 import { createSplashWindow, splashShown } from './windows/splashWindow'
 import { OutputManager } from './windows/outputWindow'
 import { registerIpc } from './ipc/register'
+import { SionVoice } from './sion/tts'
 import { installBibles } from './bibles'
 import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
@@ -61,6 +62,7 @@ if (!app.requestSingleInstanceLock()) {
   const feed = /^http:\/\/127\.0\.0\.1:\d+\/[a-z]+$/.test(process.env.GODSFAM_UPDATE_FEED ?? '') ? process.env.GODSFAM_UPDATE_FEED! : null
   if (feed) log.warn(`GOD'S FAM UPDATE: servidor de pruebas ${feed}`)
   // GOD'S FAM UPDATE: existe desde el principio para poder ofrecer volver atrás aunque la versión nueva no arranque
+  const sionVoice = new SionVoice(log)
   const updater = new Updater({
     dir: join(paths.root, 'updates'),
     version: APP_VERSION,
@@ -148,7 +150,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null)
     applySecurity(log)
-    handleMediaProtocol(() => data, log, paths.presentations)
+    const sionModel = app.isPackaged ? join(process.resourcesPath, 'resources', 'sion', 'modelo-es.tar.gz') : join(__dirname, '../../resources/sion/modelo-es.tar.gz')
+    handleMediaProtocol(() => data, log, paths.presentations, sionModel)
     const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
     // pantalla de inicio (las pruebas automáticas la desactivan con GF_NO_SPLASH)
     let splash: BrowserWindow | null = null
@@ -232,6 +235,7 @@ if (!app.requestSingleInstanceLock()) {
       monitor,
       remote,
       updater,
+      sionVoice,
       restoreDb: (p) => {
         closeDb()
         restoreDatabase(paths.db, paths.backups, p)
@@ -286,6 +290,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit())
 
   app.on('will-quit', () => {
+    sionVoice.stop()
     updater.cancel('Descarga pausada al cerrar el programa.')
     closeDb()
     log.info('Cierre ordenado')

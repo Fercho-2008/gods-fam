@@ -43,10 +43,16 @@ export function parseRange(header: string | null, size: number): { start: number
 /** Archivo de la diapositiva n (1, 2…) de una presentación importada. */
 export const presentationSlideFile = (dir: string, id: string, n: number): string => join(dir, id, String(n).padStart(3, '0') + '.png')
 
-export function handleMediaProtocol(getData: () => Database | null, log: Logger, presDir: string): void {
+export function handleMediaProtocol(getData: () => Database | null, log: Logger, presDir: string, sionModel?: string): void {
   protocol.handle(MEDIA_SCHEME, (req) => {
     const url = new URL(req.url)
     const id = url.hostname
+    // Modelo de voz de SION: gfmedia://sion/modelo-es.tar.gz (un único archivo fijo, nunca otra ruta)
+    if (id === 'sion') {
+      if (url.pathname !== '/modelo-es.tar.gz' || !sionModel || !existsSync(sionModel)) return new Response('No encontrado', { status: 404 })
+      const size = statSync(sionModel).size
+      return new Response(Readable.toWeb(createReadStream(sionModel)) as ReadableStream, { headers: { 'content-type': 'application/gzip', 'content-length': String(size) } })
+    }
     // Diapositiva de una presentación: gfmedia://<id>/p/<n>. Solo de presentaciones registradas y con número válido.
     const pm = /^\/p\/(\d{1,4})$/.exec(url.pathname)
     if (pm) {

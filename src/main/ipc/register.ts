@@ -1,3 +1,5 @@
+import { SionVoice } from '../sion/tts'
+import { FALLBACK_VOICE } from '@shared/sion/assistants'
 import { basename } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { z } from 'zod'
@@ -38,6 +40,7 @@ export interface IpcContext {
   monitor: Monitor
   remote: RemoteControl
   updater: Updater
+  sionVoice: SionVoice
   /** Cierra la base de datos y pone en su lugar la copia indicada (guardando antes la actual). */
   restoreDb(backupPath: string): void
   changedSince(iso: string): { songs: number; services: number }
@@ -306,6 +309,11 @@ export function registerIpc(ctx: IpcContext): void {
   handle('perf:report', (_e, dropped, total) => monitor.reportVideo(dropped, total))
   // GOD'S FAM SUNDAY: control remoto por la red local
   const { remote } = ctx
+  // --- Asistente de voz (SION / SHALOM / EDÉN): solo la voz vive aquí; el resto, en la ventana principal
+  const { sionVoice } = ctx
+  handle('sion:voices', () => sionVoice.voices())
+  handle('sion:speak', (_e, text, voice, rate) => sionVoice.speak(text, voice, FALLBACK_VOICE, rate))
+  handle('sion:stop', () => sionVoice.stop())
   handle('remote:status', () => remote.status())
   handle('remote:setEnabled', (_e, on) => remote.setEnabled(on))
   handle('remote:newPin', () => remote.newPin())
