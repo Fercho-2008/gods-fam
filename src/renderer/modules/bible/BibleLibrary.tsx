@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settings, Star, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settings, Sparkles, Star, X } from 'lucide-react'
+import { InsightPanel } from './InsightPanel'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
@@ -51,6 +52,8 @@ export function BibleLibrary(): JSX.Element {
   const [marks, setMarks] = useState<BibleMark[]>([])
   const [passage, setPassage] = useState<BiblePassage | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const [insight, setInsight] = useState(false)
+  const closeInsight = useCallback(() => setInsight(false), [])
 
   // Pestañas de traducciones en el orden elegido por el usuario (las nuevas, al final).
   const order = settings?.bible.order ?? []
@@ -418,6 +421,10 @@ export function BibleLibrary(): JSX.Element {
             {words ? <BookOpen size={15} /> : <Search size={15} />}
           </button>
         </div>
+        <button className={'bible-insight' + (insight ? ' on' : '')} onClick={() => setInsight((v) => !v)} aria-pressed={insight}
+          title="INSIGHT: encuentra pasajes por tema o idea (arrepentimiento, Dios no me abandona…), aunque no usen esas palabras">
+          <Sparkles size={14} /> INSIGHT
+        </button>
         <span className="spacer" />
         <button className="icon" disabled={!passage} onClick={() => passage && remember('favorite', passage)} title="Guardar en favoritos">
           <Star size={15} className={'star' + (isFav ? ' on' : '')} fill={isFav ? 'currentColor' : 'none'} />
@@ -427,6 +434,7 @@ export function BibleLibrary(): JSX.Element {
       </div>
 
       {menu && <ContextMenu at={menu} items={menu.items} onClose={() => setMenu(null)} />}
+      <div className="bible-area">
       <Group orientation="horizontal" className="bible" id={`gf-bible-${showBooks ? 1 : 0}${showChapters ? 1 : 0}`} defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
         {showBooks && (
           <>
@@ -506,6 +514,18 @@ export function BibleLibrary(): JSX.Element {
           ))}
         </Panel>
       </Group>
+      {insight && bibleId && (
+        <InsightPanel
+          bibles={visibleTabs}
+          bibleId={bibleId}
+          onClose={closeInsight}
+          onOpen={(r, bid) => {
+            if (bid !== bibleId) void updateSettings({ bible: { currentId: bid } })
+            goTo(r.book, r.chapter, r.from, r.to)
+          }}
+        />
+      )}
+      </div>
       <div className="bible-foot">{bible?.copyright || `${bible?.name ?? ''}`}</div>
     </>
   )

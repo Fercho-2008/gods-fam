@@ -336,6 +336,46 @@ try {
     await page.click('.lib-tab:has-text("Canciones")')
   })
 
+  await step('INSIGHT: búsqueda por temas, texto de la Biblia local, añadir varios en orden sin duplicados, cerrar', async () => {
+    await page.click('.lib-tab:has-text("Biblia")')
+    await page.click('.bible-insight')
+    await page.waitForSelector('.insight .in-chip')
+    // por significado: «nacer de nuevo» → Juan 3:3-7 (el texto sale de la Biblia instalada)
+    await page.fill('.in-search input', 'nacer de nuevo')
+    await page.press('.in-search input', 'Enter')
+    const res = (ref) => page.locator('.in-res', { has: page.locator('.in-ref', { hasText: new RegExp('^' + ref + '$') }) })
+    await res('Juan 3:3-7').locator('.in-text:has-text("Texto de prueba del versiculo 3")').waitFor()
+    // lo que no está en esta Biblia se indica, nunca se inventa
+    await page.waitForSelector('.in-res .in-miss')
+    await res('Juan 3:3-7').locator('.in-pick').click()
+    await page.fill('.in-search input', 'el amor de Dios')
+    await page.press('.in-search input', 'Enter')
+    await res('Juan 3:16').locator('.in-text').waitFor()
+    await res('Juan 3:16').locator('.in-pick').click()
+    assert.equal(await res('Juan 3:16').locator('.in-pick').textContent(), '2')
+    // volver a la búsqueda anterior y conceptos relacionados
+    assert.ok(await page.locator('.in-back').count())
+    assert.ok(await page.locator('.in-related .in-chip').count())
+    const before = await page.evaluate(async () => (await window.gf.invoke('services:current')).data.items.length)
+    await page.click('.in-foot button:has-text("Añadir al servicio")')
+    await page.click('.in-foot button:has-text("Sí, añadir")')
+    await page.waitForFunction((n) => window.gf.invoke('services:current').then((r) => r.data.items.length === n + 2), before)
+    const items = await page.evaluate(async () => (await window.gf.invoke('services:current')).data.items.map((i) => i.title))
+    assert.deepEqual(items.slice(-2), ['Juan 3:3-7 (BPR)', 'Juan 3:16 (BPR)'])
+    // ya está en el servicio: no se puede añadir otra vez por accidente
+    await page.waitForSelector('.in-res button:has-text("En el servicio")')
+    assert.ok(await res('Juan 3:16').locator('button:has-text("En el servicio")').isDisabled())
+    // un concepto relacionado hace una búsqueda nueva
+    const topicBefore = await page.textContent('.in-found')
+    await page.click('.in-related .in-chip >> nth=0')
+    await page.waitForFunction((t) => document.querySelector('.in-found')?.textContent !== t, topicBefore)
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'insight.png') })
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.insight', { state: 'detached' })
+    // el buscador de siempre sigue funcionando
+    assert.ok(await page.locator('.search input.bible-ref').count())
+  })
+
   await step('Fondo: añadir una imagen desde el botón Fondo, verla en directo y en la biblioteca', async () => {
     const img = join(root, 'resources', 'icon.png')
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, img)
@@ -767,8 +807,8 @@ try {
     await page.waitForSelector('.bcol.chapters .ch')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible-caps.png') })
     await page.click('.lib-tab:has-text("Canciones")')
-    // 2 canciones, el pasaje bíblico y el vídeo
-    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 6)
+    // 2 canciones, el pasaje bíblico, los 2 de INSIGHT, el vídeo, la cámara y el temporizador
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 8)
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
     // el pasaje bíblico del servicio se vuelve a cargar en Preparado
     await page.click('.svc-item:has-text("Juan 3:16-17")')

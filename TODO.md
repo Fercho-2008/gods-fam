@@ -49,6 +49,11 @@ Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de pro
 - [ ] R4 Restaurar copia desde la app
 - [ ] R5 Mensaje claro si la base de datos es de una versión más nueva
 
+## GOD'S FAM INSIGHT
+- ✅ Panel, motor temático local, base revisada (39 temas), comparar traducciones, añadir en orden sin duplicados.
+- ⏳ Ampliar la base con más temas revisados (paquetes nuevos en src/shared/insight/topics.ts).
+- ⏳ Que el usuario revise las explicaciones y la selección de pasajes (decisión pastoral).
+
 ## GOD'S FAM SUNDAY (control sencillo y remoto por red local)
 - ✅ Paso 1: modo Sunday en el ordenador (e2e + capturas).
 - ⏳ Paso 2: servidor local con PIN (Ajustes: estado, IP, puerto, QR, dispositivos).
