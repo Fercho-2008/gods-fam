@@ -71,11 +71,17 @@ const step = async (name, fn) => {
   }
 }
 
+// Servidor local de versiones para GOD'S FAM UPDATE: las pruebas nunca salen a Internet («no hay versiones» = 404).
+const feedServer = (await import('node:http')).createServer((req, res) => res.writeHead(404).end())
+await new Promise((ok) => feedServer.listen(0, '127.0.0.1', ok))
+feedServer.unref()
+const FEED = `http://127.0.0.1:${feedServer.address().port}/releases`
+
 async function launch() {
   const app = await electron.launch({
     args: [join(root, 'out/main/index.js'), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     cwd: root,
-    env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '', GF_NO_SPLASH: '1' }
+    env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '', GF_NO_SPLASH: '1', GODSFAM_UPDATE_FEED: FEED }
   })
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1600, height: 900 }).catch(() => {})
@@ -107,7 +113,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v10/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v11/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -871,6 +877,23 @@ try {
     await page.click('#set-remote')
     await page.waitForFunction(async () => !(await window.gf.invoke('remote:status')).data.running)
     await assert.rejects(http(port, 'GET', '/'))
+    await page.keyboard.press('Escape')
+  })
+
+  await step('GOD\'S FAM UPDATE: Ajustes → Actualizaciones muestra la versión, busca (servidor local sin versiones → al día) y guarda las opciones', async () => {
+    await page.keyboard.press('Control+,')
+    await page.click('.tabs-h button:has-text("Actualizaciones")')
+    await page.waitForSelector('.up-head:has-text("GOD\'S FAM UPDATE")')
+    const v = await page.evaluate(async () => (await window.gf.invoke('app:info')).data.version)
+    assert.equal(await page.textContent('.up-ver'), v)
+    await page.click('#up-check')
+    await page.waitForSelector('.up-state:has-text("está al día")')
+    // canal estable por defecto; la búsqueda automática se puede quitar
+    assert.equal(await page.isChecked('#up-beta'), false)
+    await page.click('#up-auto')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.updates.checkOnStartup === false)
+    await page.click('#up-auto')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'update-ajustes.png') })
     await page.keyboard.press('Escape')
   })
 

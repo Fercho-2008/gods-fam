@@ -1,119 +1,138 @@
-# GOD'S FAM — Versiones, publicación y actualizaciones
+# GOD'S FAM — Versiones, publicación y actualizaciones (GOD'S FAM UPDATE)
 
 Parte del máster (`ROADMAP.md`). **Requisito fundamental:** GOD'S FAM debe poder evolucionar durante años sin que el
-usuario desinstale y reinstale cada versión, y **sin perder nunca sus datos**. La estabilidad y la protección de los
-datos tienen prioridad sobre la comodidad de actualizar.
+usuario reinstale cada versión, y **sin perder nunca sus datos**. La estabilidad y los datos van antes que la comodidad.
 
-Estado a 21-12-2026: análisis y planificación. **No hay código de actualizaciones todavía** (llega en la Fase 1.5).
+Estado a 22-12-2026: **GOD'S FAM UPDATE implementado y probado con pruebas automáticas** (ver §9). La prueba real con
+instaladores en Windows está preparada pero pendiente de que el usuario la autorice. **Falta activarlo de verdad:** guardar la clave privada en GitHub y publicar la
+primera Release (§6). Hasta entonces el programa busca y no encuentra nada (sin molestar).
 
 ---
 
-## 1. Qué hay hoy (comprobado en el código)
+## 1. Cómo está construido (comprobado en el código)
 
-| Pieza | Estado | Dónde |
-|---|---|---|
-| Datos del usuario fuera de la instalación (`%APPDATA%\GodsFam`) | ✅ | `src/main/paths.ts` |
-| El desinstalador no borra los datos (`deleteAppDataOnUninstall: false`) | ✅ configurado · ❔ sin probar en Windows | `electron-builder.yml` |
-| Migraciones SQLite numeradas, en transacción, prueba de migración fallida | ✅ | `src/database/migrations.ts` |
-| Copia antes de migrar (`VACUUM INTO`) | ✅ | `src/database/index.ts` |
-| Si la BD es de una versión más nueva, se avisa y no se toca | ✅ | `migrate()` |
-| Versión incrustada al compilar | ✅ | `src/main/version.ts` |
-| Ajuste «comprobar actualizaciones al iniciar» | 🟡 existe el ajuste, no hace nada aún | `SettingsDialog.tsx` |
-| Instalador NSIS en GitHub Actions | 🟡 se genera; ❔ sin instalar en un PC real | `.github/workflows/windows.yml` |
-| CHANGELOG | ✅ | `CHANGELOG.md` |
-| electron-updater, GitHub Releases, `publish` | ⏳ (`publish: null`) | — |
-| Restaurar una copia desde la app | ⏳ | — |
-
-## 2. Huecos que pueden poner en riesgo los datos (arreglar en Fase 1, antes de publicar versiones)
-
-* **R1 — La copia previa a una migración puede borrarse sola.** `prune()` conserva las 10 copias automáticas más
-  recientes y solo protege las «manual». La copia `pre-migracion-vN` cuenta como automática: tras 10 arranques
-  desaparece. Arreglo: protegerla igual que las manuales (o guardarla en `backups/migraciones/`).
-* **R2 — La copia no se verifica.** Antes de migrar hay que abrir el archivo copiado, pasar `PRAGMA integrity_check`
-  y comprobar su `user_version`; si falla, **no migrar** y avisar.
-* **R3 — No queda registro de migraciones.** Añadir una tabla `schema_history(version, app_version, applied_at,
-  backup_file)` (en una migración nueva) para saber desde qué versión venía cada BD y qué copia la protege.
-* **R4 — No se puede restaurar desde la app.** Hace falta «Restaurar copia…» (cerrando la BD, guardando antes una
-  copia de la actual, sustituyendo y reabriendo).
-* **R5 — El aviso de «BD más nueva» bloquea el arranque.** Es correcto no tocarla, pero el mensaje debe explicar cómo
-  volver: instalar la versión nueva o restaurar la copia previa a la migración.
-
-## 3. Versionado semántico
-
-`MAJOR.MINOR.PATCH` — MAJOR: cambios que pueden afectar a la compatibilidad · MINOR: funciones nuevas compatibles ·
-PATCH: correcciones.
-
-| Versión | Contenido previsto |
+| Pieza | Dónde |
 |---|---|
-| 0.1.x | Fundamentos (Fase 0) — actual |
-| 0.2.x | Biblia, editor de canciones y proyección (Fase 1) |
-| 0.3.x–0.5.x | Autoajuste, multimedia básica, fondos, restaurar copias, instalador probado (Fase 1) |
-| 0.6.x–0.9.x | Fase 1.5 ★: detector de errores, modo emergencia, actualizaciones, historial |
-| **1.0.0** | Primera estable: tras cultos reales sin fallos bloqueantes |
-| 1.x | Resto de Fase 1.5 y Fase 2 compatibles |
-| 2.0.0 | Evolución importante (p. ej. si cambia el formato de datos de forma incompatible) |
+| Electron 45 + electron-builder 26, instalador **NSIS** por usuario (sin permisos de administrador) | `electron-builder.yml` |
+| Datos del usuario **fuera** del programa: `%APPDATA%\GodsFam` (BD, copias, medios, Biblias, registro, `updates`) | `src/main/paths.ts` |
+| Programa instalado en `%LOCALAPPDATA%\Programs\GOD'S FAM` (o la carpeta elegida) | NSIS |
+| Versión incrustada al compilar desde `package.json` | `src/main/version.ts` |
+| Migraciones SQLite numeradas, en transacción, copia verificada antes de migrar, registro en `schema_history` | `src/database/migrations.ts`, `index.ts` |
+| Actualizador (busca, descarga, verifica, instala, historial, vuelta atrás) | `src/main/update/updater.ts` |
+| Reglas puras (versiones, canales, manifiesto) | `src/shared/update.ts` |
+| Claves públicas de firma | `src/main/update/keys.ts` |
+| Pantalla «Actualizaciones» en Ajustes, aviso discreto e indicador en la barra de estado | `modules/settings/UpdateSettings.tsx`, `components/UpdateNotice.tsx` |
+| Pregunta al desinstalar si borrar los datos (nunca en una actualización) | `build/installer.nsh` |
+| Preparar y firmar una versión | `scripts/publicar-version.mjs`, `.github/workflows/release.yml` |
 
-Cada versión pública lleva en `CHANGELOG.md` y en la Release: número, fecha, novedades, correcciones, problemas
-conocidos y requisitos.
+**Por qué no electron-updater:** sin un certificado de firma de código (de pago) solo comprueba que el archivo coincide
+con un `latest.yml` servido desde el mismo sitio, es decir, **no comprueba quién lo publicó**. GOD'S FAM UPDATE usa una
+firma **Ed25519** propia (incluida en Node, sin dependencias nuevas): cada versión lleva un manifiesto firmado con la clave
+privada del responsable y el programa solo acepta lo que valida su clave pública. La instalación la sigue haciendo el
+mismo instalador NSIS de electron-builder (que ya sabe actualizar encima conservando la carpeta y los datos).
 
-**Regla de compatibilidad de datos:** dentro de una misma versión MAJOR las migraciones solo **añaden** (tablas,
-columnas con valor por defecto, índices); no se borran ni renombran columnas. Así los datos de cualquier `1.x` se
-abren en cualquier `1.y` posterior.
+## 2. Seguridad
 
-## 4. Sistema de actualizaciones (Fase 1.5)
+* **Autenticidad:** `gods-fam-update.json` + `gods-fam-update.json.sig` (Ed25519). Sin firma válida → se descarta.
+* **Integridad:** el manifiesto firmado trae el tamaño y el **SHA-256** del instalador. Se comprueba al terminar la descarga
+  y **otra vez justo antes de ejecutarlo**. Archivo distinto → se borra y no se instala.
+* **Origen:** la dirección de descarga la construye el programa (`github.com/Fercho-2008/gods-fam/releases/download/vX.Y.Z/…`);
+  nunca se usa una URL que venga en el manifiesto. Solo se aceptan respuestas de `github.com` y sus servidores de archivos.
+* **Canales:** una versión de prueba (`channel: beta` o con guion, `1.2.0-beta.1`) **nunca** llega a una instalación estable;
+  la regla va dentro de lo firmado.
+* **Nada de credenciales en el programa:** solo claves públicas. La clave privada vive fuera del repositorio y en el
+  secreto `GF_UPDATE_KEY` de GitHub. El repositorio es público y las Releases se descargan sin token.
+* Todo en el **proceso principal**; las ventanas siguen sin acceso a Internet (`security.ts`).
+* Variable `GODSFAM_UPDATE_FEED` (solo `http://127.0.0.1:…`): servidor local para pruebas. La firma sigue siendo obligatoria.
+* **Limitación conocida:** sin certificado de firma de código, Windows SmartScreen puede avisar al instalar la primera vez
+  («Más información → Ejecutar de todos modos»). Las actualizaciones desde el programa no pasan por ese aviso. Un certificado
+  tiene coste anual: decisión del usuario.
 
-* **electron-updater + GitHub Releases**, en el **proceso principal** (la interfaz sigue sin acceso a Internet).
-* Solo funciona con la versión **instalada (NSIS)**; el ZIP portable no se actualiza solo (se avisa y se enlaza).
-* Comprobación al iniciar (si está activada) y manual, con tiempo límite; sin conexión, **no pasa nada**: la app
-  funciona igual y no muestra errores molestos.
-* Notificación discreta en la barra de estado. Nunca una ventana que interrumpa.
-* `autoDownload = false` y `autoInstallOnAppQuit = false`: el usuario decide descargar y decide instalar.
-* **Nunca durante un culto**: si la proyección está activa o hay contenido en directo, el botón «Instalar» se
-  desactiva con el motivo; se puede posponer indefinidamente.
-* Integridad: electron-updater comprueba el SHA-512 del instalador frente a `latest.yml`; una descarga incompleta o
-  alterada se descarta. Con firma de código, además verifica el editor.
-* Antes de instalar: copia de seguridad manual automática (`pre-actualizacion-<versión>`, protegida como las manuales).
-* Tras actualizar: la app arranca, migra con copia verificada (R1–R3) y muestra «Novedades de la versión».
-* Registro de actualizaciones instaladas en `schema_history`/registro de la app.
+## 3. Cómo se actualiza GOD'S FAM (lo que ve el usuario)
 
-### Apartado «Actualizaciones» en Configuración
+1. Si «Buscar versiones nuevas automáticamente» está activado (por defecto en instalaciones nuevas): 45 s después de abrir y
+   cada 12 h, **nunca mientras se proyecta**. Sin Internet no pasa nada.
+2. Si hay versión nueva: tarjeta pequeña abajo a la derecha (una sola vez por versión) con número, fecha, novedades y
+   tamaño → «Descargar» o «Más tarde», e indicador en la barra de estado.
+3. Ajustes → Actualizaciones: progreso de la descarga (se puede pausar; si se corta, sigue donde se quedó), «Descargada y
+   comprobada», **«Instalar y reiniciar»** (pide confirmación). No se puede descargar ni instalar con la proyección abierta.
+4. Al instalar: **copia de seguridad verificada** `pre-actualizacion-X.Y.Z` (protegida, nunca se borra sola) → registro →
+   instalador en silencio → GOD'S FAM se cierra y vuelve a abrirse solo con la versión nueva → migraciones con su propia copia →
+   a los 15 s de arrancar bien, la actualización queda «correcta» en el historial.
+5. La versión **portable (ZIP)** no se actualiza sola: el botón abre el instalador normal (los datos se conservan).
+6. En el modo desarrollo (`npm run dev`, o el acceso directo que hace `git pull`) no se instala nada: ahí se actualiza con git.
 
-Versión instalada · Buscar actualizaciones · Comprobar automáticamente (sí/no) · Novedades · Descargar · Instalar
-ahora / al cerrar / más tarde · Historial de versiones · (opcional) Recibir versiones beta.
+## 4. Recuperación y vuelta atrás
 
-## 5. Rollback (volver a una versión anterior)
+* **Arranques fallidos:** si la versión nueva no llega a arrancar bien dos veces seguidas, o no puede abrir la base de datos,
+  aparece una ventana que ofrece **volver a la versión anterior** (nunca se hace sin preguntar).
+* **Volver a la versión anterior** (Ajustes → Actualizaciones): usa el instalador guardado de esa versión (se guardan los dos
+  últimos en `updates\installers`) o lo descarga firmado de su Release.
+  * Si la versión anterior puede abrir la base de datos actual (mismo esquema), **no se toca ningún dato**.
+  * Si no (la nueva migró la base de datos), se restaura la copia `pre-actualizacion-…`. Antes se informa de cuántas canciones
+    y servicios se cambiaron después de actualizar y se pide confirmar; la base de datos actual se guarda en una copia
+    protegida `antes-de-restaurar`, así nada se pierde del todo.
+* **Restaurar cualquier copia:** Ajustes → Copias de seguridad → «Restaurar…» (mismo aviso y misma copia previa).
+* Si algo falla: el mensaje dice qué ha pasado y qué hacer; los datos están en `%APPDATA%\GodsFam`.
 
-**No se promete reversión automática.** electron-updater no baja de versión por sí mismo y una BD ya migrada no se
-abre en una versión antigua. Procedimiento manual documentado:
-1. Instalar el instalador de la versión anterior (desde Releases).
-2. Restaurar la copia `pre-migracion-…` o `pre-actualizacion-…` desde «Restaurar copia…».
-Lo que se haya creado después de actualizar se perdería en la BD restaurada; por eso se guarda también la BD actual
-antes de restaurar.
+## 5. Base de datos
 
-## 6. Flujo de desarrollo y publicación
+* Antes de migrar: copia `pre-migracion-vN` verificada (`quick_check`); si la copia falla, **no se migra**.
+* Cada migración en su transacción; se registra en `schema_history` (versión, nombre, versión del programa, fecha y copia).
+* Al terminar se comprueba la integridad y que el esquema es el esperado; si no, error claro con la copia a restaurar.
+* Una base de datos de una versión más nueva no se toca: mensaje con las dos salidas (instalar la versión nueva o restaurar).
+* **Regla:** dentro de una misma versión MAJOR las migraciones solo añaden (tablas, columnas con valor por defecto, índices).
 
-| Nivel | Qué es | Dónde |
-|---|---|---|
-| 1. Desarrollo | Commits en `main` | GitHub |
-| 2. Build interna | Instalador de cada push (CI) | Artefacto de GitHub Actions (30 días) — solo pruebas |
-| 3. Beta | Release marcada como *pre-release* (`v0.6.0-beta.1`) | GitHub Releases; solo la reciben quienes activen «beta» |
-| 4. Estable | Release normal (`v1.0.0`) | GitHub Releases; la reciben todos |
+## 6. Activarlo y publicar una versión
 
-**Una compilación correcta no es una versión lista.** Procedimiento para publicar:
-1. Batería completa en verde (typecheck, unitarias, build, e2e) en Linux y en el CI de Windows.
-2. Instalar la build interna en un PC con Windows, **encima de la versión anterior con datos reales copiados**,
-   y comprobar que canciones, servicios, Biblias y ajustes siguen ahí (skill `gods-fam-qa`).
-3. Probar en el PC de la iglesia con el proyector (🔌) antes de una estable.
-4. Subir la versión en `package.json`, completar `CHANGELOG.md`, commit, etiqueta `vX.Y.Z`.
-5. El CI construye el instalador y crea la Release **como borrador**; se revisa y se publica a mano.
+**Una sola vez (lo hace el responsable, no Claude: son credenciales):**
+1. La clave privada está en `C:\Users\82sev\Desktop\APP\claves-gods-fam\gods-fam-update-privada.pem`.
+   **Haz una copia de seguridad de ese archivo** (USB, gestor de contraseñas). Si se pierde, las instalaciones existentes no
+   aceptarán versiones firmadas con otra clave hasta que se publique una versión puente.
+2. GitHub → repositorio → Settings → Secrets and variables → Actions → *New repository secret*:
+   nombre `GF_UPDATE_KEY`, valor = el contenido completo del `.pem`.
 
-## 7. Conflictos y decisiones pendientes del usuario
+**Cada versión:**
+1. Todo en verde (typecheck, unitarias, build, e2e) y, para una estable, probada en el PC de la iglesia.
+2. Subir la versión en `package.json` (`0.2.1`, o `0.3.0-beta.1` para el canal de pruebas) y escribir sus novedades en
+   `CHANGELOG.md` (secciones «Añadido», «Cambiado», «Corregido», «Problemas conocidos»).
+3. `git commit`, `git tag v0.2.1`, `git push --tags`.
+4. GitHub Actions (`release.yml`) compila y prueba en Windows, genera el instalador, firma el manifiesto y crea la Release
+   **como borrador**. Revisarla y pulsar **Publish release**. Desde ese momento las instalaciones la ven.
+   (A mano: `npx electron-builder --win --x64` y `GF_UPDATE_KEY_FILE=… node scripts/publicar-version.mjs`, y subir los tres
+   archivos a una Release `vX.Y.Z`.)
 
-* **Repositorio público o privado.** El máster de actualizaciones pide repositorio privado durante el desarrollo, pero
-  `CLAUDE.md` recoge la decisión expresa del usuario de hacerlo **público**. Se mantiene público hasta que el usuario
-  diga lo contrario. Importante: con un repositorio **privado**, electron-updater solo puede descargar
-  Releases incrustando un token en la app (inseguro: cualquiera lo extrae). Alternativas si se vuelve privado:
-  un segundo repositorio público solo para Releases, o mantener público el actual.
-* **Firma de código.** Sin certificado, Windows SmartScreen avisa al instalar y electron-updater solo puede verificar el
-  SHA-512 (no el editor). Un certificado tiene coste anual: decisión del usuario. Sin él el sistema funciona igual.
-* El cambio de CI (etiquetas → Release en borrador) y `publish: github` se harán al empezar la Fase 1.5.
+**Infraestructura:** GitHub Releases del repositorio público, sin coste hoy. No está garantizado para siempre; si cambiara,
+basta con publicar en otro sitio y añadir su dominio a `ALLOWED_HOSTS` en una versión (la firma no depende del alojamiento).
+
+## 7. Versiones
+
+`MAJOR.MINOR.PATCH`: 1.0.0 primera estable · 1.1.0 funciones nuevas · 1.1.1 correcciones · 2.0.0 cambio importante.
+Versión actual: **0.2.0** (primera con GOD'S FAM UPDATE). La versión se ve en Ajustes → Actualizaciones y en «Acerca de».
+Historial de versiones instaladas: Ajustes → Actualizaciones → Historial (y «Exportar informe técnico», sin datos personales).
+
+## 8. Módulos (CHECK, SUNDAY, INSIGHT, MOTION…)
+
+Hoy **todos los módulos van dentro del programa** y se actualizan con él: es lo más seguro (un único paquete firmado,
+compatibilidad garantizada). **No hay plugins descargables** ni se ejecuta código que no venga en una versión firmada.
+Preparado para más adelante: **paquetes de datos firmados** (p. ej. temas nuevos de INSIGHT, `INSIGHT_PACKS`) con el mismo
+esquema manifiesto + firma, porque son datos y no código. Cualquier cambio que toque el núcleo se publica como versión.
+
+## 9. Pruebas
+
+| # | Prueba | Cómo | Estado |
+|---|---|---|---|
+| 1, 9, 16 | Primera instalación, instalación correcta, encima de una versión anterior | Windows real, instaladores de prueba 0.2.0 → 0.2.1 (preparada) | ⏳ |
+| 2, 3 | Buscar · sin versiones nuevas | unitarias + e2e | ✅ |
+| 4 | Descarga correcta | unitarias | ✅ |
+| 5 | Descarga interrumpida (continúa con Range) | unitarias | ✅ |
+| 6, 18 | Sin Internet | unitarias (servidor inaccesible) | ✅ |
+| 7 | Paquete corrupto / cambiado tras descargar | unitarias | ✅ |
+| 8 | Firma incorrecta / manifiesto modificado / sin firma | unitarias | ✅ |
+| 10 | Error durante la instalación (no terminada → «fallido», datos intactos; copia previa fallida → no se instala) | unitarias | ✅ |
+| 11–13 | Conservación de canciones, servicios y ajustes | Windows real (preparada) | ⏳ |
+| 14 | Migración SQLite registrada y sin repetirse | unitarias | ✅ |
+| 15 | Volver a la versión anterior (sin y con restauración) | unitarias (con y sin restaurar) · Windows real ⏳ | 🟡 |
+| 17 | Desinstalar conservando los datos | Windows real ⏳ | ⏳ |
+| 19 | Windows 10 y 11 | ❔ | ⏳ |
+| 20 | Ordenador limpio | ❔ pendiente (otro PC o máquina virtual) | ⏳ |

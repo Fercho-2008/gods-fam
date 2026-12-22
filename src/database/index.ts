@@ -30,7 +30,7 @@ export interface Database {
  * Abre la base de datos, comprueba integridad, hace copia antes de migrar
  * y aplica migraciones pendientes.
  */
-export function openDatabase(path: string, backupDir: string, log: (m: string) => void = () => {}): Database {
+export function openDatabase(path: string, backupDir: string, log: (m: string) => void = () => {}, appVersion?: string): Database {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const isNew = path === ':memory:' || !existsSync(path)
   const db = new Db(path)
@@ -38,12 +38,19 @@ export function openDatabase(path: string, backupDir: string, log: (m: string) =
   if (!integrity.ok) log(`ATENCIÓN: comprobación de integridad fallida: ${integrity.detail}`)
 
   const before = db.userVersion
+  let backupFile: string | undefined
   if (!isNew && before < LATEST_VERSION) {
+    // si la copia no sale bien, createBackup lanza y NO se migra
     const b = createBackup(db, backupDir, `pre-migracion-v${before}`)
+    backupFile = b.file
     log(`Copia previa a migración: ${b.file}`)
   }
-  const applied = migrate(db)
-  if (applied.length) log(`Migraciones aplicadas: ${applied.join(', ')} (esquema ${db.userVersion})`)
+  const applied = migrate(db, undefined, { appVersion, backupFile })
+  if (applied.length) {
+    log(`Migraciones aplicadas: ${applied.join(', ')} (esquema ${db.userVersion})`)
+    const after = db.quickCheck()
+    if (!after.ok || db.userVersion !== LATEST_VERSION) throw new Error(`La actualización de la base de datos no terminó bien (${after.detail}). Restaura la copia ${backupFile ?? ''}.`)
+  }
 
   return {
     db,

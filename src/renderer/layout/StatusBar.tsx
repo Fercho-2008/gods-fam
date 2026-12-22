@@ -1,3 +1,4 @@
+import { UpdateChip } from '../components/UpdateNotice'
 import { Activity, Database, HardDrive, Monitor } from 'lucide-react'
 import { useCheck } from '../state/check'
 import { useClock } from '../hooks/useClock'
@@ -27,6 +28,7 @@ export function StatusBar(): JSX.Element {
         {proj ? `${proj.label} (${proj.bounds.width}×${proj.bounds.height})` : 'sin asignar'}
       </span>
       <span className="spacer" />
+      <UpdateChip />
       {r && (
         <button className={'st st-eq' + (hot ? ' hot' : '')} onClick={() => setDialog('check')} title="Estado del equipo (abre GOD'S FAM CHECK)">
           <Activity size={13} />

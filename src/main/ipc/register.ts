@@ -12,6 +12,8 @@ import { IMAGE_EXT, VIDEO_EXT } from '@database/repositories/media'
 import type { OutputManager } from '../windows/outputWindow'
 import type { Monitor } from '../monitor'
 import type { RemoteControl } from '../remote/control'
+import type { Updater } from '../update/updater'
+import { writeFileSync } from 'node:fs'
 import type { SundayState } from '@shared/sunday'
 import { runMainChecks } from '../check/runCheck'
 import { listDisplays } from '../displays'
@@ -33,6 +35,10 @@ export interface IpcContext {
   output: OutputManager
   monitor: Monitor
   remote: RemoteControl
+  updater: Updater
+  /** Cierra la base de datos y pone en su lugar la copia indicada (guardando antes la actual). */
+  restoreDb(backupPath: string): void
+  changedSince(iso: string): { songs: number; services: number }
   isTrustedSender: (e: IpcMainInvokeEvent) => boolean
 }
 
@@ -229,6 +235,44 @@ export function registerIpc(ctx: IpcContext): void {
   handle('remote:perms', (_e, id, perms) => remote.setPerms(id, perms))
   handle('remote:state', (_e, s) => remote.setState(s as unknown as SundayState))
   handle('remote:layout', (_e, l) => remote.setLayout(l))
+
+  // --- GOD'S FAM UPDATE
+  const { updater } = ctx
+  handle('update:status', () => updater.status())
+  handle('update:check', () => updater.check(true))
+  handle('update:download', () => updater.download())
+  handle('update:cancel', () => updater.cancel())
+  handle('update:install', () => updater.install())
+  handle('update:history', () => updater.history())
+  handle('update:rollbackInfo', () => updater.rollbackInfo())
+  handle('update:rollback', (_e, accept) => updater.rollback(accept))
+  handle('update:report', async (e) => {
+    const w = win(e)
+    const opts = { title: 'Guardar informe técnico', defaultPath: `informe-gods-fam-${APP_VERSION}.txt`, filters: [{ name: 'Texto', extensions: ['txt'] }] }
+    const r = w ? await dialog.showSaveDialog(w, opts) : await dialog.showSaveDialog(opts)
+    if (r.canceled || !r.filePath) return null
+    const st = data.status()
+    writeFileSync(r.filePath, updater.report({ 'Base de datos': `esquema ${st.schemaVersion}, integridad ${st.integrity}`, Windows: `${process.getSystemVersion()} ${process.arch}`, Electron: process.versions.electron }), 'utf8')
+    return r.filePath
+  })
+  const backupByName = (file: string) => {
+    const b = listBackups(paths.backups).find((x) => x.file === file)
+    if (!b) throw new Error('No se encuentra esa copia de seguridad')
+    return b
+  }
+  handle('backup:restoreInfo', (_e, file) => {
+    const b = backupByName(file)
+    return { ...ctx.changedSince(b.createdAt), createdAt: b.createdAt }
+  })
+  handle('backup:restore', (_e, file) => {
+    const b = backupByName(file)
+    if (output.status().open) throw new Error('Cierra la proyección antes de restaurar una copia')
+    log.info(`Restaurando la copia ${b.file}`)
+    updater.record({ at: new Date().toISOString(), kind: 'restauracion', from: APP_VERSION, to: APP_VERSION, result: 'correcto', backup: b.path })
+    ctx.restoreDb(b.path)
+    app.relaunch()
+    app.quit()
+  })
   handle('media:setLibrary', (_e, id, lib, on) => data.media.setLibrary(id, lib, on))
   // Quitar de una biblioteca (de las dos si no se indica). Al salir de Fondos deja de ser fondo por defecto.
   handle('media:remove', (_e, id, lib) => {

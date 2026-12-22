@@ -70,10 +70,21 @@ export const INVOKE_CHANNELS = [
   'remote:kick',
   'remote:perms',
   'remote:state',
-  'remote:layout'
+  'remote:layout',
+  'update:status',
+  'update:check',
+  'update:download',
+  'update:cancel',
+  'update:install',
+  'update:history',
+  'update:rollbackInfo',
+  'update:rollback',
+  'update:report',
+  'backup:restoreInfo',
+  'backup:restore'
 ] as const
 
-export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update', 'remote:status', 'remote:action'] as const
+export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update', 'remote:status', 'remote:action', 'update:status'] as const
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number]
 export type EventChannel = (typeof EVENT_CHANNELS)[number]

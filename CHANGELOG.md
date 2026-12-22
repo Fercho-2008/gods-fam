@@ -5,6 +5,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- **GOD'S FAM UPDATE**: Ajustes → Actualizaciones. GOD'S FAM busca versiones nuevas (al abrir y cada 12 horas, nunca
+  mientras se proyecta; sin Internet no pasa nada), avisa con una tarjeta discreta, descarga con progreso (se puede pausar
+  y continúa donde se quedó) y comprueba que la versión es auténtica (firma) y está completa antes de instalarla.
+  Antes de instalar hace una copia de seguridad; luego GOD'S FAM se cierra y se vuelve a abrir solo con todo igual.
+  Historial de actualizaciones, informe técnico y volver a la versión anterior si algo va mal.
+- **Restaurar una copia de seguridad** desde Ajustes → Copias de seguridad (avisa de lo que se cambió después y guarda
+  antes la base de datos actual).
+- Al **desinstalar**, el programa pregunta si quieres borrar también tus datos (por defecto, no).
+- Registro de las actualizaciones de la base de datos (qué versión hizo cada cambio y con qué copia).
 - **Sunday más sencillo**: el botón «Sunday» abre una ventana con el **código QR** y el PIN (se enciende solo). Ya no hay
   una pantalla Sunday aparte en el ordenador. En la misma ventana se elige **qué aparece en el móvil** (configuraciones
   rápidas «Solo pasar diapositivas», «Culto», «Completo», o cada botón por separado) con una vista previa del móvil en

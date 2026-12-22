@@ -15,6 +15,10 @@ import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
 import { Monitor } from './monitor'
 import { RemoteControl } from './remote/control'
+import { Updater } from './update/updater'
+import { UPDATE_PUBLIC_KEYS } from './update/keys'
+import { changedSince, installKind, launchInstaller, restoreDatabase } from './update/system'
+import { DatabaseSync } from 'node:sqlite'
 
 // Sin tráfico de red en segundo plano de Chromium (actualizaciones de componentes, diccionarios…).
 app.commandLine.appendSwitch('disable-background-networking')
@@ -30,6 +34,98 @@ if (!app.requestSingleInstanceLock()) {
   let data: Database | null = null
 
   log.info(`Inicio GOD'S FAM ${APP_VERSION} (Electron ${process.versions.electron}, ${process.platform}-${process.arch})`)
+
+  let output = null as OutputManager | null
+  const closeDb = (): void => {
+    if (!data) return
+    try {
+      data.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+      data.db.close()
+    } catch (e) {
+      log.error('Error al cerrar la base de datos', e)
+    }
+    data = null
+  }
+  const readSchema = (): number => {
+    if (data) return data.db.userVersion
+    let db: DatabaseSync | null = null
+    try {
+      db = new DatabaseSync(paths.db, { readOnly: true })
+      return Number((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version)
+    } catch {
+      return 0
+    } finally {
+      db?.close()
+    }
+  }
+  const feed = /^http:\/\/127\.0\.0\.1:\d+\/[a-z]+$/.test(process.env.GODSFAM_UPDATE_FEED ?? '') ? process.env.GODSFAM_UPDATE_FEED! : null
+  if (feed) log.warn(`GOD'S FAM UPDATE: servidor de pruebas ${feed}`)
+  // GOD'S FAM UPDATE: existe desde el principio para poder ofrecer volver atrás aunque la versión nueva no arranque
+  const updater = new Updater({
+    dir: join(paths.root, 'updates'),
+    version: APP_VERSION,
+    kind: installKind(),
+    log,
+    publicKeys: UPDATE_PUBLIC_KEYS,
+    settings: () => {
+      const u = data?.settings.get().updates
+      return { auto: u?.checkOnStartup ?? true, channel: u?.channel ?? 'stable' }
+    },
+    busy: () => (output?.status().open ? 'Se está proyectando. Hazlo cuando termine el culto (cierra la proyección).' : null),
+    backup: (reason) => {
+      if (!data) throw new Error('La base de datos no está abierta')
+      return createBackup(data.db, paths.backups, reason, data.settings.get().backups.keep).path
+    },
+    schemaVersion: readSchema,
+    changedSince: (iso) => changedSince(paths.db, iso),
+    restoreDb: (p) => {
+      closeDb()
+      const saved = restoreDatabase(paths.db, paths.backups, p)
+      log.info(`Base de datos restaurada desde ${p} (la anterior se guardó en ${saved})`)
+    },
+    launchInstaller,
+    quit: () => setTimeout(() => app.quit(), 200),
+    onStatus: (s) => control?.webContents.send('update:status', s),
+    // Solo pruebas: servidor local con las versiones (http://127.0.0.1:PUERTO/releases). La firma sigue siendo obligatoria.
+    ...(feed ? { releasesBase: feed, listUrl: feed + '/list', hosts: [new URL(feed).host] } : {})
+  })
+  const boot = updater.startBoot()
+
+  /** Si la versión nueva no consigue arrancar, se ofrece volver a la anterior (nunca se hace sin preguntar). */
+  async function offerRollback(why: string): Promise<boolean> {
+    if (!boot.previous || installKind() === 'dev') return false
+    const r = await dialog.showMessageBox({
+      type: 'warning',
+      title: "GOD'S FAM UPDATE",
+      message: `${why}\n\n¿Quieres volver a la versión anterior (${boot.previous})?`,
+      detail: 'Tus canciones, servicios y ajustes se conservan. Si hiciera falta devolver la base de datos a como estaba antes de actualizar, la actual se guarda antes en una copia.',
+      buttons: ['Volver a la versión anterior', 'No, seguir'],
+      defaultId: 0,
+      cancelId: 1
+    })
+    if (r.response !== 0) return false
+    try {
+      const info = await updater.rollbackInfo()
+      if (info.reason) throw new Error(info.reason)
+      if (info.needsRestore && (info.newerSongs || info.newerServices)) {
+        const c = await dialog.showMessageBox({
+          type: 'question',
+          title: "GOD'S FAM UPDATE",
+          message: `Desde que actualizaste se han cambiado ${info.newerSongs} canciones y ${info.newerServices} servicios.`,
+          detail: `La versión ${info.target} necesita la base de datos de antes de actualizar. Esos cambios no se borran: quedan guardados en una copia de seguridad («antes-de-restaurar») por si los necesitas.`,
+          buttons: ['Volver de todos modos', 'Cancelar'],
+          defaultId: 1,
+          cancelId: 1
+        })
+        if (c.response !== 0) return false
+      }
+      await updater.rollback(true)
+      return true
+    } catch (e) {
+      dialog.showErrorBox("GOD'S FAM UPDATE", `No se ha podido volver a la versión anterior: ${e instanceof Error ? e.message : e}\n\nPuedes instalar a mano la versión ${boot.previous} desde la página de versiones del proyecto; tus datos están en ${paths.root}.`)
+      return false
+    }
+  }
 
   process.on('uncaughtException', (e) => log.error('Excepción no capturada', e))
   process.on('unhandledRejection', (e) => log.error('Promesa rechazada sin capturar', e))
@@ -65,10 +161,11 @@ if (!app.requestSingleInstanceLock()) {
     const since = splash ? await splashShown(splash) : Date.now()
 
     try {
-      data = openDatabase(paths.db, paths.backups, log.info)
+      data = openDatabase(paths.db, paths.backups, log.info, APP_VERSION)
     } catch (e) {
       splash?.destroy()
       log.error('No se pudo abrir la base de datos', e)
+      if (await offerRollback(`GOD'S FAM ${APP_VERSION} no ha podido abrir la base de datos:\n${e instanceof Error ? e.message : e}`)) return
       dialog.showErrorBox(
         "GOD'S FAM — Error en la base de datos",
         `No se pudo abrir la base de datos:\n${e instanceof Error ? e.message : e}\n\nCarpeta de datos: ${paths.root}\nLas copias de seguridad están en la carpeta "backups".`
@@ -96,7 +193,9 @@ if (!app.requestSingleInstanceLock()) {
       }
     }
 
-    const output = new OutputManager({
+    if (boot.problem && (await offerRollback(`GOD'S FAM ${APP_VERSION} no se ha podido abrir bien las últimas veces.`))) return
+
+    const out = new OutputManager({
       iconPath: icon,
       log,
       chosenDisplayId: () => data!.settings.get().outputs.projectionDisplayId,
@@ -129,9 +228,15 @@ if (!app.requestSingleInstanceLock()) {
       data,
       paths,
       log,
-      output,
+      output: out,
       monitor,
       remote,
+      updater,
+      restoreDb: (p) => {
+        closeDb()
+        restoreDatabase(paths.db, paths.backups, p)
+      },
+      changedSince: (iso) => changedSince(paths.db, iso),
       isTrustedSender: (e) => {
         const url = e.senderFrame?.url ?? ''
         return url.startsWith('file:') || (!!process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL))
@@ -142,34 +247,41 @@ if (!app.requestSingleInstanceLock()) {
     control = createControlWindow(icon, splash ? { win: splash, since } : undefined)
     // Proyectar al abrir el programa (ajuste «Proyectar al abrir», activado por defecto; solo con segunda pantalla).
     control.webContents.once('did-finish-load', () => {
-      if (data!.settings.get().outputs.openOnStartup) output.openIfSecondScreen()
+      if (data!.settings.get().outputs.openOnStartup) out.openIfSecondScreen()
     })
     // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
     control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
     control.webContents.once('did-finish-load', () => void remote.init())
+    // arrancó bien → se cierra la actualización pendiente; luego, si está activado, se buscan versiones nuevas
+    // (con calma, sin retrasar el arranque, nunca durante la proyección y otra vez cada 12 h)
+    control.webContents.once('did-finish-load', () => {
+      const applied = data?.applied ?? []
+      setTimeout(() => control && updater.confirmBoot(applied), 15_000)
+      const auto = (): void => {
+        if (control && data?.settings.get().updates.checkOnStartup) void updater.check(false)
+      }
+      setTimeout(auto, 45_000)
+      setInterval(auto, 12 * 60 * 60 * 1000).unref()
+    })
     control.on('closed', () => {
       monitor.stop()
       void remote.stop()
       control = null
-      output.close()
+      out.close()
     })
 
     watchDisplays((list) => {
       log.info(`Pantallas: ${list.map((d) => `${d.label} ${d.bounds.width}x${d.bounds.height}`).join(', ')}`)
       control?.webContents.send('displays:changed', list)
-      output.displaysChanged()
+      out.displaysChanged()
     })
   })
 
   app.on('window-all-closed', () => app.quit())
 
   app.on('will-quit', () => {
-    try {
-      data?.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
-      data?.db.close()
-      log.info('Cierre ordenado')
-    } catch (e) {
-      log.error('Error al cerrar la base de datos', e)
-    }
+    updater.cancel('Descarga pausada al cerrar el programa.')
+    closeDb()
+    log.info('Cierre ordenado')
   })
 }

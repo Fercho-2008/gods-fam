@@ -13,3 +13,7 @@ test-results/
 # Biblias en formato propio (tienen copyright: nunca al repositorio)
 *.gfb
 _biblias-*/
+
+# claves de firma de GOD'S FAM UPDATE: NUNCA en el repositorio (es público)
+*.pem
+*.key

@@ -220,17 +220,35 @@ export const migrations: Migration[] = [
           created_at TEXT NOT NULL
         );
       `)
+  },
+  {
+    version: 11,
+    name: 'Registro de migraciones (qué versión del programa aplicó cada cambio y con qué copia previa)',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE schema_history (
+          version     INTEGER PRIMARY KEY,
+          name        TEXT NOT NULL,
+          app_version TEXT,
+          applied_at  TEXT,
+          backup_file TEXT
+        );
+      `)
+      // las anteriores se aplicaron antes de existir este registro
+      for (const m of migrations) if (m.version < 11) db.run('INSERT INTO schema_history (version, name) VALUES (?, ?)', [m.version, m.name])
+    }
   }
 ]
 
 export const LATEST_VERSION = migrations[migrations.length - 1].version
 
 /** Aplica las migraciones pendientes. Devuelve las versiones aplicadas. */
-export function migrate(db: Db, list: Migration[] = migrations): number[] {
+export function migrate(db: Db, list: Migration[] = migrations, info: { appVersion?: string; backupFile?: string } = {}): number[] {
   const current = db.userVersion
   if (current > list[list.length - 1].version) {
     throw new Error(
-      `La base de datos es de una versión más nueva de GOD'S FAM (esquema ${current}). Actualiza el programa.`
+      `Esta base de datos es de una versión más nueva de GOD'S FAM (esquema ${current}) y esta versión no la puede abrir. ` +
+        `Instala la versión más reciente de GOD'S FAM o vuelve a una copia anterior desde la carpeta «backups». No se ha modificado nada.`
     )
   }
   const applied: number[] = []
@@ -238,6 +256,14 @@ export function migrate(db: Db, list: Migration[] = migrations): number[] {
     if (m.version <= current) continue
     db.tx(() => {
       m.up(db)
+      if (db.get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_history'"))
+        db.run('INSERT OR REPLACE INTO schema_history (version, name, app_version, applied_at, backup_file) VALUES (?, ?, ?, ?, ?)', [
+          m.version,
+          m.name,
+          info.appVersion ?? null,
+          new Date().toISOString(),
+          info.backupFile ?? null
+        ])
       db.userVersion = m.version
     })
     applied.push(m.version)

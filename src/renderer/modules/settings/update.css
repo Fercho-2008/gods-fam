@@ -1,0 +1,45 @@
+/* Ajustes → Actualizaciones (GOD'S FAM UPDATE) y aviso discreto */
+.up { display: flex; flex-direction: column; gap: 12px; }
+.up-head { display: flex; align-items: center; gap: 10px; }
+.up-head > svg { color: var(--prep); flex: none; }
+.up-head h4 { margin: 0; font-size: 15px; }
+.up-ver { color: var(--text); }
+.up-state p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.up-state .ok { color: var(--ok); }
+.up-err { color: #ffb4ae; }
+.up-ok { color: #8fd6a2; }
+.up-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--prep); background: var(--bg-deep, #23262c); }
+.up-card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.up-card-head b { font-size: 14px; }
+.up-beta { padding: 1px 6px; font-size: 11px; font-weight: 700; color: #1f2228; background: var(--warn); border-radius: 3px; }
+.up-notes { display: grid; gap: 2px; max-height: 180px; overflow: auto; font-size: 12px; }
+.up-notes ul { margin: 0 0 6px; padding-left: 18px; }
+.up-progress { position: relative; height: 20px; background: #1b1e23; border: 1px solid var(--line); overflow: hidden; }
+.up-progress span { position: absolute; inset: 0 auto 0 0; background: var(--prep); transition: width 0.25s linear; }
+.up-progress em { position: relative; display: block; text-align: center; font-style: normal; font-size: 11px; line-height: 18px; color: #fff; }
+.up-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.up-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.up-small { margin: 0; font-size: 12px; line-height: 1.4; }
+.up-opts { display: flex; flex-direction: column; border: 1px solid var(--line); }
+.up-opts label { display: flex; align-items: center; gap: 10px; padding: 7px 10px; cursor: pointer; }
+.up-opts label + label { border-top: 1px solid var(--line); }
+.up-opts span { display: flex; flex-direction: column; }
+.up-opts small { font-size: 11px; }
+.up-back { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.up-back button, .up-hist-head button { display: inline-flex; align-items: center; gap: 6px; }
+.up-hist-head { display: flex; align-items: center; justify-content: space-between; }
+.up-hist { font-size: 12px; }
+.up-hist .r-correcto { color: #8fd6a2; }
+.up-hist .r-fallido { color: #ffb4ae; }
+.spin { animation: up-spin 1s linear infinite; }
+@keyframes up-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* aviso discreto abajo a la derecha (una vez por versión) */
+.up-notice { position: fixed; right: 14px; bottom: 34px; z-index: 40; width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--panel); border: 1px solid #555d68; border-left: 3px solid var(--prep); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45); font-size: 12px; }
+.up-notice header { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.up-notice header svg { color: var(--prep); }
+.up-notice ul { margin: 0; padding-left: 18px; }
+.up-notice footer { display: flex; justify-content: flex-end; gap: 8px; }
+.statusbar button.st-up { height: 100%; background: transparent; border: 0; border-left: 1px solid #2a2e34; border-radius: 0; color: var(--prep); font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; }
+.statusbar button.st-up:hover { background: #2a2e35; }

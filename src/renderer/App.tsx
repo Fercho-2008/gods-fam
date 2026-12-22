@@ -19,6 +19,8 @@ import { initMonitor, runCheck } from './state/check'
 import { AppProvider, useApp } from './state/AppState'
 import { useServicePreview } from './state/useServicePreview'
 import { useRemoteBridge } from './state/remote'
+import { useUpdateBridge } from './state/update'
+import { UpdateNotice } from './components/UpdateNotice'
 import { SundayDialog } from './modules/settings/RemoteSettings'
 
 function Shell(): JSX.Element {
@@ -57,6 +59,7 @@ function Shell(): JSX.Element {
   useEffect(() => initProjection(), [])
   useServicePreview()
   useRemoteBridge()
+  useUpdateBridge()
   useEffect(() => initMonitor(), [])
   // Al arrancar se recuperan los fondos guardados y la duración del fundido.
   const settings = useApp().settings
@@ -92,6 +95,7 @@ function Shell(): JSX.Element {
       {dialog === 'sunday' && <SundayDialog />}
       <SideAlerts />
       <SongsAssistant />
+      <UpdateNotice />
       <Toasts />
     </div>
   )

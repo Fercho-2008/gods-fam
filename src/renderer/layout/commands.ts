@@ -6,7 +6,7 @@ import { emit } from '../utils/events'
 import { projection } from '../state/projection'
 import { LAYOUT_KEYS } from './Workspace'
 
-export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check' | 'sunday'
+export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check' | 'sunday' | 'update'
 
 export interface Commands {
   newService(): void
@@ -33,6 +33,10 @@ export interface Commands {
 }
 
 export let settingsTabRequest: SettingsTab = 'general'
+/** Para abrir Ajustes en una pestaña desde fuera de los comandos (aviso de actualización, barra de estado). */
+export function requestSettingsTab(tab: SettingsTab): void {
+  settingsTabRequest = tab
+}
 
 /** Todas las acciones de la aplicación en un solo sitio: las usan menús, barra de herramientas y atajos. */
 export function useCommands(): Commands {

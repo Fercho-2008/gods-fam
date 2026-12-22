@@ -1,0 +1,45 @@
+# GOD'S FAM UPDATE — publica una versión al subir una etiqueta vX.Y.Z (o vX.Y.Z-beta.N para el canal de pruebas).
+# Compila y prueba en Windows real, genera el instalador, firma el manifiesto con el secreto GF_UPDATE_KEY y crea la
+# Release como BORRADOR: nadie la recibe hasta que se revisa y se pulsa «Publish release» en GitHub.
+name: Publicar versión
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: La etiqueta coincide con package.json
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:e2e
+      - run: npx electron-builder --win --x64 --publish never
+      - name: Firmar el manifiesto de la actualización
+        env:
+          GF_UPDATE_KEY: ${{ secrets.GF_UPDATE_KEY }}
+        run: node scripts/publicar-version.mjs
+      - name: Crear la Release (borrador)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          PRE=""; case "$V" in *-*) PRE="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" --draft $PRE --title "GOD'S FAM $V" \
+            --notes "Novedades en CHANGELOG.md. Instalador para Windows 10/11 de 64 bits." \
+            "release/$V/GodsFam-Setup-$V-x64.exe" "release/$V/gods-fam-update.json" "release/$V/gods-fam-update.json.sig"

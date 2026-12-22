@@ -1,3 +1,4 @@
+import { UpdateSettings } from './UpdateSettings'
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { BackupInfo, UiLook } from '@shared/types'
@@ -22,6 +23,7 @@ export function SettingsDialog(): JSX.Element {
         <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')}>Copias de seguridad</button>
         <button className={tab === 'check' ? 'on' : ''} onClick={() => setTab('check')}>Comprobación</button>
         <button className={tab === 'sunday' ? 'on' : ''} onClick={() => setTab('sunday')}>Sunday (móvil)</button>
+        <button className={tab === 'update' ? 'on' : ''} onClick={() => setTab('update')}>Actualizaciones</button>
       </div>
       {settings && tab === 'general' && <General />}
       {settings && tab === 'songs' && <SongsSettings />}
@@ -29,6 +31,7 @@ export function SettingsDialog(): JSX.Element {
       {settings && tab === 'backups' && <Backups />}
       {settings && tab === 'check' && <CheckSettings />}
       {settings && tab === 'sunday' && <RemoteSettings />}
+      {settings && tab === 'update' && <UpdateSettings />}
     </Dialog>
   )
 }
@@ -161,14 +164,7 @@ function General(): JSX.Element {
         <label>Guardado automático</label>
         <span className="muted">Cada cambio se guarda en la base de datos al instante. No hace falta guardar a mano.</span>
       </div>
-      <div className="field">
-        <label>Actualizaciones</label>
-        <label className="row" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 400, fontSize: 13, color: 'var(--text)' }}>
-          <input type="checkbox" checked={s.updates.checkOnStartup} onChange={(e) => void updateSettings({ updates: { checkOnStartup: e.target.checked } })} />
-          Buscar actualizaciones al iniciar (opcional; necesita Internet)
-        </label>
-        <span className="muted">Las actualizaciones desde el programa llegarán más adelante. Nunca obligará a actualizar y siempre funciona sin conexión.</span>
-      </div>
+
       <div className="grid2">
         <FontField label="Letra de las canciones" value={s.projection.songFont} onChange={(v) => void updateSettings({ projection: { songFont: v } })} />
         <FontField label="Letra de los versículos" value={s.projection.bibleFont} onChange={(v) => void updateSettings({ projection: { bibleFont: v } })} />
@@ -307,6 +303,14 @@ function Backups(): JSX.Element {
   const [list, setList] = useState<BackupInfo[]>([])
   const load = (): void => void run(() => api('backup:list')).then((l) => l && setList(l))
   useEffect(load, [run])
+  /** Restaurar: avisa de lo que se cambió después de la copia; la base de datos actual se guarda antes en otra copia. */
+  const restore = async (b: BackupInfo): Promise<void> => {
+    const info = await run(() => api('backup:restoreInfo', b.file))
+    if (!info) return
+    const lost = info.songs || info.services ? `\n\nDesde esa fecha has cambiado ${info.songs} canciones y ${info.services} servicios. No se pierden: la base de datos actual se guarda antes en una copia «antes-de-restaurar».` : ''
+    if (!window.confirm(`¿Restaurar la copia del ${dateTime(b.createdAt)}?${lost}\n\nGOD'S FAM se cerrará y volverá a abrirse con esos datos.`)) return
+    await run(() => api('backup:restore', b.file))
+  }
   return (
     <>
       <div className="grid2">
@@ -330,16 +334,19 @@ function Backups(): JSX.Element {
         </button>
         <button onClick={() => void api('app:openDataFolder')}>Abrir carpeta</button>
         <button className="ghost icon" onClick={load} title="Actualizar"><RefreshCw size={14} /></button>
-        <span className="muted">Las copias manuales nunca se borran solas. Restaurar una copia desde aquí llegará pronto.</span>
+        <span className="muted">Las copias manuales y las previas a una actualización nunca se borran solas.</span>
       </div>
       <div style={{ maxHeight: 260, overflow: 'auto', border: '1px solid var(--line)', borderRadius: 6 }}>
         <table className="grid">
-          <thead><tr><th>Fecha</th><th>Motivo</th><th style={{ width: 90 }}>Tamaño</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Motivo</th><th style={{ width: 90 }}>Tamaño</th><th style={{ width: 96 }} /></tr></thead>
           <tbody>
             {list.map((b) => (
-              <tr key={b.file} title={b.path}><td>{dateTime(b.createdAt)}</td><td>{b.reason}</td><td>{bytes(b.sizeBytes)}</td></tr>
+              <tr key={b.file} title={b.path}>
+                <td>{dateTime(b.createdAt)}</td><td>{b.reason}</td><td>{bytes(b.sizeBytes)}</td>
+                <td><button className="ghost bk-restore" onClick={() => void restore(b)}>Restaurar…</button></td>
+              </tr>
             ))}
-            {!list.length && <tr><td colSpan={3} className="muted">Sin copias todavía.</td></tr>}
+            {!list.length && <tr><td colSpan={4} className="muted">Sin copias todavía.</td></tr>}
           </tbody>
         </table>
       </div>

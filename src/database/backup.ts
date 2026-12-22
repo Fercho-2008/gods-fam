@@ -52,7 +52,17 @@ export function verifyBackup(path: string): { ok: boolean; detail: string } {
 }
 
 /** Copias que nunca se borran solas: las manuales y las previas a una actualización de la base de datos (R1). */
-export const isProtected = (reason: string): boolean => reason.startsWith('manual') || reason.startsWith('pre-migracion')
+export const isProtected = (reason: string): boolean =>
+  /^(manual|pre-migracion|pre-actualizacion|pre-vuelta|antes-de-restaurar)/.test(reason)
+
+/** Nombre de archivo de copia para una copia hecha copiando el archivo (con la base de datos cerrada). */
+export function backupFileName(dir: string, reason: string): string {
+  const safe = reason.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 24) || 'manual'
+  const existing = new Set(readdirSync(dir).map((f) => f.slice(0, 27)))
+  let t = Date.now()
+  while (existing.has(`godsfam-${stamp(new Date(t))}`)) t++
+  return join(dir, `godsfam-${stamp(new Date(t))}-${safe}.db`)
+}
 
 function toInfo(dir: string, file: string): BackupInfo | null {
   const m = RE.exec(file)

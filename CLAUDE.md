@@ -63,8 +63,8 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
-**Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 116 pruebas unitarias · ✅ 27 pasos e2e sobre Electron real (22-12-2026, esquema v10).
+**Versión 0.2.0 (primera con GOD'S FAM UPDATE; aún sin Release publicada) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
+- ✅ 139 pruebas unitarias · ✅ 28 pasos e2e sobre Electron real (22-12-2026, esquema v10).
 - ✅ GOD'S FAM CHECK (22-12-2026): reglas puras en src/shared/check.ts (lyricsIssues, spellingIssues+uildVocab,
   AlertTracker), proceso principal src/main/check/runCheck.ts (solo lee) + ocab.ts (vocabulario de las Biblias en un
   worker con su propia conexión de solo lectura), interfaz state/check.ts (prueba real de vídeos y cámaras), modules/check/CheckDialog.tsx,
@@ -82,6 +82,15 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   Pruebas: 	ests/unit/insight.test.ts (10 búsquedas del usuario + coherencia; con GF_GFB_DIR comprueba todas las citas
   en las 8 Biblias reales: todas existen y la numeración coincide; DHH solo omite versículos de variantes textuales).
   Ampliar = añadir otro paquete a INSIGHT_PACKS.
+- ✅ **GOD'S FAM UPDATE** (22-12-2026, spec del usuario): actualizador PROPIO con firma Ed25519 (no electron-updater: sin
+  certificado no comprueba autenticidad). src/shared/update.ts (semver, canales, UpdateManifestSchema, pickUpdate, hostAllowed),
+  src/main/update/updater.ts (Updater: check/download con Range/install/rollback/historial/boot), system.ts (installKind,
+  launchInstaller --updated /S --force-run, restoreDatabase), keys.ts (claves PÚBLICAS). Clave PRIVADA fuera del repo:
+  C:\Users\82sev\Desktop\APP\claves-gods-fam (el usuario debe ponerla en el secreto GF_UPDATE_KEY). Datos en %APPDATA%\GodsFam\updates
+  (history.json, pending.json, boot.json, download/, installers/ = los 2 últimos). Migración v11 schema_history. Publicar:
+  tag vX.Y.Z → .github/workflows/release.yml (borrador) → scripts/publicar-version.mjs firma. build/installer.nsh pregunta al
+  desinstalar. GODSFAM_UPDATE_FEED=http://127.0.0.1:N/releases solo pruebas (e2e lo usa). Paquete con Biblias para otro PC:
+  scripts/paquete-iglesia.ps1 (ZIP fuera del repo, NUNCA subirlo). Detalle: docs/VERSIONES-Y-ACTUALIZACIONES.md.
 - ✅ **Sunday rediseñado (22-12-2026, petición del usuario: «debería salir un QR y escanearlo, no una pantalla aparte»)**:
   el botón .tb-sunday abre SundayDialog (modules/settings/RemoteSettings.tsx; enciende el servidor al abrir). Eliminado
   SundayDesk y el modo ui.mode (el ajuste sigue en el esquema pero no se usa). Diseño del móvil: ajuste remote.layout

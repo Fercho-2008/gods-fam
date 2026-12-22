@@ -1,3 +1,4 @@
+import type { RollbackInfo, UpdateHistoryEntry, UpdateStatus } from './update'
 /**
  * Contrato IPC: esquemas de validación (los aplica el proceso principal)
  * y tipos de resultado (los usa el renderer).
@@ -68,7 +69,14 @@ export const SettingsSchema = z.object({
       keep: z.number().int().min(1).max(100).default(10)
     })
     .prefault({}),
-  updates: z.object({ checkOnStartup: z.boolean().default(false) }).prefault({}),
+  updates: z
+    .object({
+      /** Buscar versiones nuevas al abrir (y cada 12 h) — sin Internet no pasa nada. */
+      checkOnStartup: z.boolean().default(true),
+      /** stable = solo versiones estables · beta = también versiones de prueba (lo decide el usuario). */
+      channel: z.enum(['stable', 'beta']).default('stable')
+    })
+    .prefault({}),
   /** Texto proyectado: Tahoma por defecto para canciones y versículos. */
   projection: z
     .object({
@@ -279,7 +287,18 @@ export const ipcSchemas = {
   'remote:kick': z.tuple([z.string().min(1).max(64)]),
   'remote:perms': z.tuple([z.string().min(1).max(64), z.object({ project: z.boolean(), navigate: z.boolean(), media: z.boolean() })]),
   'remote:state': z.tuple([z.record(z.string(), z.unknown())]),
-  'remote:layout': z.tuple([z.record(z.string(), z.boolean())])
+  'remote:layout': z.tuple([z.record(z.string(), z.boolean())]),
+  'update:status': z.tuple([]),
+  'update:check': z.tuple([]),
+  'update:download': z.tuple([]),
+  'update:cancel': z.tuple([]),
+  'update:install': z.tuple([]),
+  'update:history': z.tuple([]),
+  'update:rollbackInfo': z.tuple([]),
+  'update:rollback': z.tuple([z.boolean()]),
+  'update:report': z.tuple([]),
+  'backup:restoreInfo': z.tuple([z.string().min(1).max(200)]),
+  'backup:restore': z.tuple([z.string().min(1).max(200)])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
 export type IpcArgs<C extends InvokeChannel> = z.input<(typeof ipcSchemas)[C]>
@@ -353,4 +372,15 @@ export interface IpcResults {
   'remote:perms': void
   'remote:state': void
   'remote:layout': RemoteStatus
+  'update:status': UpdateStatus
+  'update:check': UpdateStatus
+  'update:download': UpdateStatus
+  'update:cancel': void
+  'update:install': void
+  'update:history': UpdateHistoryEntry[]
+  'update:rollbackInfo': RollbackInfo
+  'update:rollback': void
+  'update:report': string | null
+  'backup:restoreInfo': { songs: number; services: number; createdAt: string }
+  'backup:restore': void
 }

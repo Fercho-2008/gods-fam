@@ -31,6 +31,10 @@ nsis:
   shortcutName: "GOD'S FAM"
   uninstallDisplayName: "GOD'S FAM ${version}"
   deleteAppDataOnUninstall: false
+  # pregunta al desinstalar si borrar los datos (nunca en una actualización)
+  include: build/installer.nsh
+  # sin esto, electron-builder genera un .blockmap que GOD'S FAM UPDATE no usa
+  differentialPackage: false
 linux:
   target: dir
 publish: null
