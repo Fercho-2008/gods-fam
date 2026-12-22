@@ -41,7 +41,11 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
   - variantes finales: sion = sión, sion, sí on, si on, zion · shalom = shalom, salón, jalón · edén = edén, eden.
     El modelo no conoce salom/shalon/chalón/éden/edem como palabras, pero las reconoce por sonido como las de arriba.
   - pendiente: prueba con la voz real del usuario y su micrófono.
-- ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
+- Decisiones del 22-12-2026 (cont.): los asistentes **responden según lo que hacen y pueden preguntar**. Tras una
+  pregunta («Lo tengo. ¿Quiere que lo proyecte?») el micrófono **se reabre unos segundos sin decir «oye…»** para la
+  respuesta (sí / proyecta / no / otra orden). Siempre tratan al usuario **de usted**.
+- ▶ Paso 4: motor de voz dentro de GOD'S FAM.
+- (antiguo) Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)
 - Voces locales en español de España: OneCore **Pablo**, **Laura**, **Helena**; SAPI Helena Desktop. Sin Internet.
