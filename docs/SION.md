@@ -7,8 +7,10 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
 - ✅ 22-12-2026 · Paso 1: inspección (resultados abajo).
 - ✅ 22-12-2026 · Paso 2: decisiones del usuario:
   - activación por la frase **«Oye SION»** (más el botón);
-  - voz por defecto **Pablo** (si falta en el PC, Helena; se puede cambiar en Configuración). En la interfaz las voces
-    **no se llaman Pablo/Laura/Helena**: cada una tendrá un nombre propio que elegirá el usuario (pendiente);
+  - tres asistentes con nombre propio, cada uno con su voz y su frase de activación «Oye <nombre>»:
+    **SION** = voz Pablo (por defecto) · **SHALOM** = voz Helena · **EDÉN** = voz Laura. La interfaz nunca dice
+    Pablo/Laura/Helena. Si falta la voz en el PC, se usa Helena. Hay que comprobar que el modelo reconoce
+    «shalom» y «edén» (palabras raras en español);
   - el modelo de voz va **dentro del instalador y de la actualización** (nadie instala nada aparte);
   - SION llega a todos como actualización **0.4.0 solo cuando esté terminado y probado**, desactivado por defecto.
 - ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
