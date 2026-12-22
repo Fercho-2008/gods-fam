@@ -77,6 +77,10 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   modules/search/UniversalSearch.tsx (Ctrl+Espacio, dialog 'search'). Fluidez: NO usar useProjection en hooks de Shell (usar
   subscribeProjection), content-visibility en .vr y filas de diapositivas, sin backdrop-filter. OJO: una línea que solo dice «Coro»
   en la letra cuenta como etiqueta de sección.
+- ✅ 22-12-2026: CI de Windows en verde otra vez (fallaba desde la e2e de cámaras: la pantalla del runner es 4:3). La e2e y release.yml
+  escriben ::error/::notice (se ven en el resumen sin iniciar sesión). Secreto GF_UPDATE_KEY creado por el usuario; Publicar versión #3
+  terminó bien (borrador v0.3.0 en Releases, lo publica el usuario). Cámara negra del usuario = la propia cámara daba negro (brillo 0
+  sin el programa): tecla/tapa de privacidad o controlador, no GOD'S FAM.
 - ✅ **Alertas, Reloj y Presentaciones** (22-12-2026, el usuario eligió: PowerPoint+PDF, reloj de esquina, alertas que pasan o fijas):
   capa encima de lo proyectado `components/OverlayLayer.tsx` (+overlay.css) dentro del lienzo de SlideView (props `alert`, `clock`;
   solo transform/opacidad). Reglas puras `src/shared/overlay.ts` (clockText, alertDurationMs: la duración se calcula sin medir,
