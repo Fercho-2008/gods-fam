@@ -5,6 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- GOD'S FAM CHECK (botón «Check», Ctrl+K, menú Herramientas): comprueba el servicio antes del culto y lo separa en
+  errores críticos, advertencias y recomendaciones, cada uno con su solución. Revisa: canciones (sin letra, secciones vacías,
+  diapositivas largas, orden con secciones que no existen, posibles faltas usando las Biblias instaladas como diccionario),
+  Biblia (traducciones, pasajes, Biblias dañadas o incompletas), imágenes y vídeos (que falten, que no se abran, formatos
+  dudosos, que se reproduzcan de verdad, duplicados), pantallas y proyección, cámaras (conectadas, responden, imagen negra,
+  resolución) y aceleración gráfica. Nunca cambia ni borra nada. Comprobación breve opcional al abrir, con aviso discreto.
+- Vigilancia ligera del equipo: uso de CPU/GPU/RAM, temperatura de la placa (ACPI) y de la gráfica (nvidia-smi), retraso del
+  programa y fotogramas perdidos en la proyección. Avisos laterales solo si el valor alto se mantiene; «No disponible» si
+  Windows no da el dato. Límites configurables en Ajustes → Comprobación.
+- Asistente «¿Qué canciones tenemos para hoy?» al abrir: buscar, elegir varias, ordenar, sin duplicados, confirmar y añadir
+  al servicio en ese orden. «No volver a mostrar» y se reactiva en Ajustes → Comprobación.
 - Temporizadores (Medios → Temporizadores): botón «+» con ventana de edición y vista previa en marcha. Tipos: cuenta atrás,
   hasta una hora, cronómetro y reloj. Siete estilos (simple, circular, reloj de agujas, barra, tarjetas, digital, puntos),
   letra, colores, texto de arriba y final, animación, y fondo propio de color liso o el de la pestaña Fondos («Temporizadores»).

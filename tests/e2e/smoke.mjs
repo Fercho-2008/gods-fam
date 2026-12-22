@@ -52,6 +52,10 @@ try {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     assert.equal(await page.textContent('.ver'), `v${pkg.version}`)
     assert.equal(await page.locator('.lib-tab').count(), 6)
+    // el asistente de canciones aparece al abrir; «Ahora no» lo cierra sin tocar nada
+    await page.waitForSelector('.sas')
+    await page.click('.sas button:has-text("Ahora no")')
+    await page.waitForSelector('.sas', { state: 'detached' })
   })
 
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
@@ -730,6 +734,41 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
     await page.waitForSelector('table.grid td:has-text("Cuán Grande Es Él")')
     assert.doesNotMatch(await page.textContent('.statusbar'), /sin asignar/)
+  })
+
+  await step('asistente «¿Qué canciones tenemos para hoy?»: elegir, ordenar, sin duplicados, confirmar; «No volver a mostrar» y reactivar', async () => {
+    await page.evaluate(async () => {
+      for (const t of ['Alabanza uno', 'Alabanza dos']) await window.gf.invoke('songs:create', { title: t, lyrics: 'Letra' })
+    })
+    // nueva sesión del programa: vuelve a preguntar (en esta prueba se abrió al reiniciar)
+    await page.waitForSelector('.sas')
+    await page.click('.sas button:has-text("Elegir canciones")')
+    await page.fill('.sas-search input', 'Otra')
+    // las que ya están en el servicio no se pueden elegir otra vez
+    await page.waitForSelector('.sas-song:has-text("Otra canción")')
+    assert.ok(await page.isDisabled('.sas-song:has-text("Otra canción")'))
+    await page.fill('.sas-search input', 'Alabanza')
+    await page.click('.sas-song:has-text("Alabanza uno")')
+    await page.click('.sas-song:has-text("Alabanza dos")')
+    await page.click('.sas-picked li >> nth=1 >> button[title="Subir"]')
+    const n = await page.locator('.svc-item').count()
+    await page.check('.sas-never input')
+    await page.click('.sas button:has-text("Añadir al servicio")')
+    await page.waitForSelector('.sas-final')
+    // aún no ha cambiado nada: hace falta confirmar
+    assert.equal(await page.locator('.svc-item').count(), n)
+    await page.click('.sas button:has-text("Sí, añadir")')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k + 2, n)
+    const names = await page.locator('.svc-item .nm div').allTextContents()
+    assert.deepEqual(names.slice(-2), ['Alabanza dos', 'Alabanza uno'])
+    await page.waitForSelector('.sas', { state: 'detached' })
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.assistant.songsOnStartup === false)
+    // se vuelve a activar desde Ajustes → Comprobación
+    await page.keyboard.press('Control+,')
+    await page.click('.tabs-h button:has-text("Comprobación")')
+    await page.click('#set-assistant')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.assistant.songsOnStartup === true)
+    await page.keyboard.press('Escape')
     await app.close()
     app = null
   })

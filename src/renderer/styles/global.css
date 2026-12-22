@@ -720,3 +720,39 @@ label.row.chk { text-transform: none; letter-spacing: 0; font-weight: 400; font-
 .ck-tip h3 { box-shadow: inset 3px 0 0 #4b7fd1; }
 .tb-check svg { color: #e0201e; }
 .tb-check:hover svg { color: #ff3b30; }
+
+/* Asistente «¿Qué canciones tenemos para hoy?»: tarjeta pequeña arriba a la derecha, sin oscurecer nada */
+.sas { position: fixed; top: 96px; right: 10px; z-index: 60; width: 360px; max-height: calc(100vh - 140px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); animation: sa-in 0.25s ease-out; }
+.sas-head { display: flex; align-items: center; gap: 8px; padding: 9px 8px 9px 12px; color: #fff; background:
+  repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 12px), linear-gradient(120deg, #c4120f, #b30d0c 55%, #8a0a09); font-size: 13.5px; }
+.sas-head b { flex: 1; }
+.sas-x { width: 22px; height: 22px; min-width: 0; padding: 0; background: transparent; border: 0; color: #fff; }
+.sas-x:hover { background: rgba(0, 0, 0, 0.2); }
+.sas-body { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-height: 0; overflow: auto; font-size: 12.5px; }
+.sas-body p { margin: 0; line-height: 1.45; }
+.sas-actions { display: flex; gap: 6px; }
+.sas-search { display: flex; align-items: center; gap: 6px; padding: 0 8px; height: 28px; background: var(--bg-deep); border: 1px solid var(--line); color: var(--muted); }
+.sas-search:focus-within { border-color: var(--prep); }
+.sas-search input { flex: 1; min-width: 0; height: 100%; padding: 0; background: transparent; border: 0; outline: none; }
+.sas-results, .sas-picked { list-style: none; margin: 0; padding: 0; background: var(--bg-deep); border: 1px solid var(--seam); overflow: auto; }
+.sas-results { max-height: 200px; }
+.sas-picked { max-height: 170px; }
+.sas-song { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid #23262c; border-radius: 0; color: var(--text); text-align: left; font-size: 12.5px; }
+.sas-song:hover:not(:disabled) { background: #2a2f36; }
+.sas-song.on { background: rgba(179, 13, 12, 0.22); }
+.sas-song:disabled { color: var(--muted); cursor: default; }
+.sas-box { flex: none; display: grid; place-items: center; width: 15px; height: 15px; border: 1px solid var(--line); background: var(--panel); color: #fff; }
+.sas-song.on .sas-box { background: #b30d0c; border-color: #e0201e; }
+.sas-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sas-t small { color: var(--muted); }
+.sas-dup { flex: none; font-size: 11px; color: var(--warn); }
+.sas-empty { padding: 8px; font-size: 12px; }
+.sas-label { color: var(--text-2); font-weight: 700; font-size: 12px; }
+.sas-picked li:not(.sas-empty) { display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 6px; border-bottom: 1px solid #23262c; }
+.sas-picked .icon { width: 22px; height: 22px; min-width: 0; padding: 0; }
+.sas-n { flex: none; width: 20px; height: 18px; display: grid; place-items: center; background: #b30d0c; color: #fff; font-weight: 700; font-size: 11px; }
+.sas-final { margin: 0; padding-left: 22px; line-height: 1.6; color: var(--text); }
+.sas-never { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-top: 1px solid var(--seam); background: #23272d; color: var(--text-2); font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.sas button.primary { background: #b30d0c; border-color: #e0201e; color: #fff; }
+.sas button.primary:hover:not(:disabled) { background: #c8100e; }
+.sas button.primary:disabled { background: #4a2424; border-color: #5a2a2a; color: #b9a3a3; }

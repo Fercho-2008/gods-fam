@@ -11,6 +11,8 @@ export interface AppInfo {
   arch: string
   dataDir: string
   isPackaged: boolean
+  /** Cuándo se abrió el programa (para distinguir una sesión nueva de una recarga de la ventana). */
+  startedAt: number
 }
 
 export interface DisplayInfo {

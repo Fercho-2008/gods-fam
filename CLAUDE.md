@@ -64,7 +64,16 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 
 ## Estado (actualizar siempre)
 **Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 78 pruebas unitarias · ✅ 20 pasos e2e sobre Electron real (22-12-2026, esquema v10).
+- ✅ 83 pruebas unitarias · ✅ 22 pasos e2e sobre Electron real (22-12-2026, esquema v10).
+- ✅ GOD'S FAM CHECK (22-12-2026): reglas puras en src/shared/check.ts (lyricsIssues, spellingIssues+uildVocab,
+  AlertTracker), proceso principal src/main/check/runCheck.ts (solo lee) + ocab.ts (vocabulario de las Biblias en un
+  worker con su propia conexión de solo lectura), interfaz state/check.ts (prueba real de vídeos y cámaras), modules/check/CheckDialog.tsx,
+  components/SideAlerts.tsx, indicador en la barra de estado. Vigilancia src/main/monitor.ts: CPU por os.cpus, GPU por
+  	ypeperf (contadores GPU Engine, valen en Windows en español), temperatura GPU por nvidia-smi (0 °C = no disponible: la 940M
+  da 0), placa por WMI MSAcpi_ThermalZoneTemperature. Ajustes check.* y ssistant.songsOnStartup. Canales check:run,
+  monitor:get, perf:report (la proyección informa de fotogramas perdidos), evento monitor:update.
+- ✅ Asistente de canciones modules/services/SongsAssistant.tsx: una vez por sesión (sessionStorage = pp:info.startedAt,
+  porque Electron conserva sessionStorage entre arranques), no aparece si hay algo en directo.
 - ✅ Temporizadores (22-12-2026): migración v10 	imers, ConfigItemsRepo (base de feeds y timers), src/shared/timer.ts (	imerValue),
   components/TimerView.tsx (SVG 1920×1080, un único tick por segundo, solo transiciones CSS), modules/timers/*, Slide.timer,
   OutputState.timer (TimerRun; controles 	imerPlayPause/Restart/Add en projection.ts), fondo projection.timerBackgroundId

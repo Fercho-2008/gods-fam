@@ -17,6 +17,8 @@ import { APP_VERSION } from '../version'
 import type { Logger } from '../logger'
 import type { Paths } from '../paths'
 
+const STARTED = Date.now()
+
 type Handler<C extends InvokeChannel> = (
   e: IpcMainInvokeEvent,
   ...args: z.output<(typeof ipcSchemas)[C]>
@@ -69,7 +71,8 @@ export function registerIpc(ctx: IpcContext): void {
     platform: process.platform,
     arch: process.arch,
     dataDir: paths.root,
-    isPackaged: app.isPackaged
+    isPackaged: app.isPackaged,
+    startedAt: STARTED
   }))
   handle('app:openDataFolder', async () => {
     await shell.openPath(paths.root)

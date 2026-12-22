@@ -14,6 +14,7 @@ import { ServicesDialog } from './modules/services/ServicesDialog'
 import { SettingsDialog } from './modules/settings/SettingsDialog'
 import { CheckDialog } from './modules/check/CheckDialog'
 import { SideAlerts } from './components/SideAlerts'
+import { SongsAssistant } from './modules/services/SongsAssistant'
 import { initMonitor, runCheck } from './state/check'
 import { AppProvider, useApp } from './state/AppState'
 
@@ -84,6 +85,7 @@ function Shell(): JSX.Element {
       {dialog === 'services' && <ServicesDialog />}
       {dialog === 'check' && <CheckDialog />}
       <SideAlerts />
+      <SongsAssistant />
       <Toasts />
     </div>
   )

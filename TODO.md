@@ -34,6 +34,8 @@
 - [x] ✅ Preparado → En directo, siguiente/anterior, negro, blanco, logo, limpiar, F5 y atajos
 - [x] ✅ Biblia: importar .ewb, ir a referencia, buscar palabras, rangos (Mayús+clic), recientes/favoritos, estilo fijo · ❔ probada con Biblia sintética; con las 8 reales solo la importación (unitarias)
 - [x] ✅ Fuentes en directo (Medios → Fuentes): cámaras, capturadoras HDMI→USB, cámara virtual de OBS, NVIDIA Broadcast; editor con vista previa en vivo, sonido, resolución, img/s, forma y volumen · probado en e2e con cámara simulada · 🔌 sin probar con cámaras reales de la iglesia
+- [x] ✅ GOD'S FAM CHECK y vigilancia del equipo (🔌 falta probar con el proyector, cámaras y la temperatura en el PC de la iglesia)
+- [x] ✅ Asistente «¿Qué canciones tenemos para hoy?»
 - [x] ✅ Temporizadores (editor, 7 estilos, fondo liso o por defecto, controles en directo; e2e y unitarias)
 - [ ] Orden de estrofas y repeticiones dentro de la canción
 - [ ] Plantillas de texto (Tahoma por defecto) y fondos básicos
