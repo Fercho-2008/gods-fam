@@ -24,6 +24,8 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
     del giro) y doble pasada de brillo, núcleo con rayos, 280 px. Ubicación: flotando sobre la ventana principal,
     **abajo en el centro encima de la barra de estado**, fondo transparente (solo el halo oscuro suave); posición
     configurable. Nunca en la ventana de proyección.
+  - ✅ el usuario aprueba la esfera v3 y la posición. En Ajustes: **tamaño ajustable** (deslizador 160–400 px,
+    280 por defecto) y **posición** (abajo centro · abajo derecha · abajo izquierda · centro · arriba derecha).
 - ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)
