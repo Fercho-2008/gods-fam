@@ -195,6 +195,15 @@ ode:http en el proceso principal, apagado por defecto, eventos SSE + POST, PIN d
 4. Confirmar con el usuario qué significa «un estilo en específico» para las Biblias (interpretación actual: .ewb importado + estilo visual fijo).
 
 ## ▶ PUNTO DE CONTINUACIÓN (leer primero)
+**Sesión del 22-12-2026 cerrada por el usuario. Para el 23-12-2026 pidió, en este orden:**
+1. **GOD'S FAM CHECK comprueba a SION** (motor de voz, modelo presente, micrófono elegido, voz de Windows, etc.).
+2. **Perfiles «como en EasyWorship»**: cambiar entre diferentes perfiles. Ya existe `displayProfiles` (perfiles de pantalla);
+   preguntarle si se refiere a perfiles de usuario completos (ajustes/bibliotecas por persona) antes de diseñarlo.
+3. **GOD'S FAM MOTION** (animaciones tipográficas por fragmento en las canciones): especificación completa en `docs/MOTION.md`.
+   Empezar por la inspección obligatoria y enseñarle el diseño antes de programar.
+Estado al cerrar: 0.4.0 en `main` (= `jarvis`), borrador de Releases creado (lo publica el usuario). Cada `npm run build`
+prepara el modelo de voz (`prebuild` con `--opcional`). Pendiente que el usuario confirme que SION carga en su app del escritorio.
+
 Pedido original: «vamos con las biblias… solo funcionen con un estilo en especifico… no puedo crear bien las canciones y dividirlas
 por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **Hecho el 21-12-2026** (38 unitarias ✅, 15 e2e ✅, build ✅):
 - Copias: R1 (las `pre-migracion-*` nunca se borran, `isProtected`) y R2 (`verifyBackup`: quick_check en solo lectura) en `src/database/backup.ts`.
