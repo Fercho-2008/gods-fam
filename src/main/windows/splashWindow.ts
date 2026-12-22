@@ -3,7 +3,20 @@ import { BrowserWindow, nativeImage } from 'electron'
 import { APP_VERSION } from '../version'
 
 /** Tiempo mínimo que se ve la pantalla de inicio (aunque el programa cargue antes). */
-export const SPLASH_MIN_MS = 1800
+export const SPLASH_MIN_MS = 4000
+
+/** Espera a que la pantalla de inicio esté pintada (máx. 2 s) y devuelve el momento en que apareció. */
+export function splashShown(win: BrowserWindow): Promise<number> {
+  return new Promise((resolve) => {
+    if (win.isVisible()) return resolve(Date.now())
+    const t = setTimeout(() => resolve(Date.now()), 2000)
+    win.once('show', () => {
+      clearTimeout(t)
+      // un instante para que se pinte antes de ponerse a cargar
+      setTimeout(() => resolve(Date.now()), 120)
+    })
+  })
+}
 
 function html(logo: string): string {
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>GOD'S FAM</title>

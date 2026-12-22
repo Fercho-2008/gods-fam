@@ -7,7 +7,7 @@ import { Logger } from './logger'
 import { applySecurity } from './security'
 import { watchDisplays } from './displays'
 import { createControlWindow } from './windows/controlWindow'
-import { createSplashWindow } from './windows/splashWindow'
+import { createSplashWindow, splashShown } from './windows/splashWindow'
 import { OutputManager } from './windows/outputWindow'
 import { registerIpc } from './ipc/register'
 import { installBibles } from './bibles'
@@ -47,7 +47,7 @@ if (!app.requestSingleInstanceLock()) {
   })
   app.on('child-process-gone', (_e, d) => log.warn(`Proceso auxiliar terminado: ${d.type} (${d.reason})`))
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     Menu.setApplicationMenu(null)
     applySecurity(log)
     handleMediaProtocol(() => data, log)
@@ -59,7 +59,8 @@ if (!app.requestSingleInstanceLock()) {
     } catch (e) {
       log.warn(`Sin pantalla de inicio: ${e instanceof Error ? e.message : e}`)
     }
-    const since = Date.now()
+    // primero se ve la pantalla de inicio; luego se carga el programa mientras sigue a la vista
+    const since = splash ? await splashShown(splash) : Date.now()
 
     try {
       data = openDatabase(paths.db, paths.backups, log.info)
