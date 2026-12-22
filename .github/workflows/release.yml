@@ -28,11 +28,21 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:e2e
-      - run: npx electron-builder --win --x64 --publish never
-      - name: Firmar el manifiesto de la actualización
+      - name: Comprobar que está la clave de firma
+        shell: bash
         env:
           GF_UPDATE_KEY: ${{ secrets.GF_UPDATE_KEY }}
-        run: node scripts/publicar-version.mjs
+        run: |
+          if [ -z "$GF_UPDATE_KEY" ]; then echo "::error title=Falta la clave::El secreto GF_UPDATE_KEY no existe o está vacío"; exit 1; fi
+          echo "::notice title=Clave::La clave de firma está configurada"
+      - name: Instalador
+        shell: bash
+        run: npx electron-builder --win --x64 --publish never || { echo "::error title=Instalador::electron-builder no pudo crear el instalador"; exit 1; }
+      - name: Firmar el manifiesto de la actualización
+        shell: bash
+        env:
+          GF_UPDATE_KEY: ${{ secrets.GF_UPDATE_KEY }}
+        run: node scripts/publicar-version.mjs || { echo "::error title=Firma::No se pudo firmar el manifiesto (¿la clave pegada está completa, con BEGIN y END?)"; exit 1; }
       - name: Crear la Release (borrador)
         shell: bash
         env:
@@ -42,4 +52,4 @@ jobs:
           PRE=""; case "$V" in *-*) PRE="--prerelease";; esac
           gh release create "$GITHUB_REF_NAME" --draft $PRE --title "GOD'S FAM $V" \
             --notes "Novedades en CHANGELOG.md. Instalador para Windows 10/11 de 64 bits." \
-            "release/$V/GodsFam-Setup-$V-x64.exe" "release/$V/gods-fam-update.json" "release/$V/gods-fam-update.json.sig"
+            "release/$V/GodsFam-Setup-$V-x64.exe" "release/$V/gods-fam-update.json" "release/$V/gods-fam-update.json.sig" || { echo "::error title=Release::No se pudo crear el borrador de la Release"; exit 1; }
