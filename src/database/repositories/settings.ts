@@ -28,6 +28,12 @@ export class SettingsRepo {
     // Ajustes guardados antes de existir «textMax»: pasan al nuevo aspecto por defecto («Con sombra»), como pidió el usuario.
     const proj = (stored as { projection?: Record<string, unknown> }).projection
     if (proj && proj.textMax === undefined) proj.bibleStyle = 'sombra'
+    // Ajustes guardados antes del 22-12-2026: el diseño pasa una vez al «Estilo Mac», el nuevo por defecto (petición del usuario).
+    const ui = (stored as { ui?: Record<string, unknown> }).ui
+    if (ui && ui.lookV === undefined) {
+      ui.look = 'mac'
+      ui.lookV = 2
+    }
     const parsed = SettingsSchema.safeParse(stored)
     // Si algo guardado no es válido (p. ej. tras un cambio de versión) se usan los valores por defecto.
     return parsed.success ? parsed.data : SettingsSchema.parse({})

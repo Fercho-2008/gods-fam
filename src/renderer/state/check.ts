@@ -74,7 +74,7 @@ async function checkVideos(items: CheckItem[], skipped: string[]): Promise<void>
   const ids = new Set<string>()
   for (const it of service.items) if (it.kind === 'video' && it.refId) ids.add(it.refId)
   const p = settings.projection
-  for (const id of [p.songBackgroundId, p.bibleBackgroundId, p.timerBackgroundId]) if (id) ids.add(id)
+  for (const id of [p.songBackgroundId, p.bibleBackgroundId, p.timerBackgroundId, p.logoId]) if (id) ids.add(id)
   const videos = media.filter((m) => m.kind === 'video' && ids.has(m.id) && !items.some((i) => i.detail?.startsWith(m.path)))
   if (!videos.length) return
   if (videos.length > 12) skipped.push(`Reproducción: solo se prueban los 12 primeros vídeos de ${videos.length}.`)

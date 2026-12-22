@@ -151,6 +151,10 @@ export const projection = {
     set({ transitionMs: ms }, true)
   },
   /** Cambia el fondo en Preparado; live = también en la pantalla (al arrancar). */
+  /** Imagen propia del botón «Logo»: se aplica a la vez en Preparado y en la pantalla. */
+  setLogo(logo: DefaultBackgrounds['logo']): void {
+    set({ backgrounds: { ...state.backgrounds, logo }, liveBackgrounds: { ...state.liveBackgrounds, logo } }, true)
+  },
   setBackgrounds(patch: Partial<DefaultBackgrounds>, live = false): void {
     const backgrounds = { ...state.backgrounds, ...patch }
     set(live ? { backgrounds, liveBackgrounds: backgrounds } : { backgrounds }, live)

@@ -238,5 +238,6 @@ export function registerIpc(ctx: IpcContext): void {
     if (p.songBackgroundId === id) data.settings.update({ projection: { songBackgroundId: null } })
     if (p.bibleBackgroundId === id) data.settings.update({ projection: { bibleBackgroundId: null } })
     if (p.timerBackgroundId === id) data.settings.update({ projection: { timerBackgroundId: null } })
+    if (p.logoId === id) data.settings.update({ projection: { logoId: null } })
   })
 }

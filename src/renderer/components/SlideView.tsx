@@ -103,9 +103,15 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
     : solid ? <div className="sv-fill" style={{ background: solid }} />
     : background ? <BackgroundLayer bg={background} motion={!!motion} />
     : <div className={`sv-fill grad-${style}`} />
-  const contentKey = mode === 'logo' ? 'logo' : mode === 'show' && slide ? `${presentation!.key}#${index}#${slide.text.length}` : 'none'
+  const contentKey = mode === 'logo' ? `logo:${backgrounds?.logo?.mediaId ?? ''}` : mode === 'show' && slide ? `${presentation!.key}#${index}#${slide.text.length}` : 'none'
   const contentNode =
-    mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
+    mode === 'logo' ? (
+      backgrounds?.logo ? (
+        <img className="sv-logo-img" style={{ objectFit: backgrounds.logo.fit ?? 'contain' }} src={`gfmedia://${backgrounds.logo.mediaId}/`} alt="" draggable={false} />
+      ) : (
+        <img className="sv-logo" src={logo} alt="" draggable={false} />
+      )
+    )
     : mode === 'show' && tcfg ? (
       <TimerView cfg={tcfg} run={thumb ? null : timer ?? null} still={thumb} />
     ) : mode === 'show' && feed ? (

@@ -60,12 +60,24 @@ describe('configuración', () => {
     expect(s.autosave.intervalSec).toBe(30)
     expect(s.outputs.projectionDisplayId).toBeNull()
     expect(s.projection).toEqual({ songFont: 'Tahoma', bibleFont: 'Tahoma', bibleVersesPerSlide: 1, bibleStyle: 'sombra', textMax: 110, refScale: 0.82, textPos: 'center', songBackgroundId: null, bibleBackgroundId: null,
-        timerBackgroundId: null, transitionMs: 500 })
+        timerBackgroundId: null, logoId: null, transitionMs: 500 })
     expect(s.bible.currentId).toBeNull()
     const n = d.settings.update({ outputs: { projectionDisplayId: 2 } })
     expect(n.outputs.projectionDisplayId).toBe(2)
     expect(n.outputs.stageDisplayId).toBeNull()
     expect(d.settings.get().outputs.projectionDisplayId).toBe(2)
+  })
+
+  it('el Estilo Mac es el diseño por defecto, también para ajustes guardados antes (una sola vez)', () => {
+    expect(d.settings.get().ui.look).toBe('mac')
+    // ajustes de una versión anterior con «clásico» guardado → pasan a Mac
+    d.db.run("UPDATE settings SET value = json_set(value, '$.ui.look', 'clasico', '$.ui.lookV', NULL) WHERE key = 'app'")
+    d.db.run("UPDATE settings SET value = json_remove(value, '$.ui.lookV') WHERE key = 'app'")
+    expect(d.settings.get().ui.look).toBe('mac')
+    // si después el usuario elige otro, se respeta
+    d.settings.update({ ui: { look: 'clasico' } })
+    expect(d.settings.get().ui.look).toBe('clasico')
+    d.settings.update({ ui: { look: 'mac' } })
   })
 
   it('rechaza valores inválidos sin estropear lo guardado', () => {

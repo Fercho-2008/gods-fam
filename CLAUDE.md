@@ -64,7 +64,7 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 
 ## Estado (actualizar siempre)
 **Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 114 pruebas unitarias · ✅ 26 pasos e2e sobre Electron real (22-12-2026, esquema v10).
+- ✅ 115 pruebas unitarias · ✅ 27 pasos e2e sobre Electron real (22-12-2026, esquema v10).
 - ✅ GOD'S FAM CHECK (22-12-2026): reglas puras en src/shared/check.ts (lyricsIssues, spellingIssues+uildVocab,
   AlertTracker), proceso principal src/main/check/runCheck.ts (solo lee) + ocab.ts (vocabulario de las Biblias en un
   worker con su propia conexión de solo lectura), interfaz state/check.ts (prueba real de vídeos y cámaras), modules/check/CheckDialog.tsx,
@@ -101,6 +101,9 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 ode:http en el proceso principal, apagado por defecto, eventos SSE + POST, PIN de 6 cifras,
   ficha por dispositivo, solo IPs privadas, comprobar Host/Origin, límite de intentos, id por orden contra duplicados.
   QR: librería pequeña (revisar procedencia antes de instalar). OJO: no usar la clase .sunday fuera de la pantalla Sunday.
+- ✅ Estilo Mac = diseño por defecto (22-12-2026, petición del usuario): ui.look default 'mac' + ui.lookV=2; SettingsRepo.get pasa a
+  'mac' una vez los ajustes sin lookV. Logo propio: projection.logoId → DefaultBackgrounds.logo (también en OutputStateSchema),
+  projection.setLogo (Preparado y pantalla a la vez), SlideView .sv-logo-img; menú «Usar como logo» solo en imágenes (backgroundMenu).
 - ✅ Arrastrar al servicio (22-12-2026): src/renderer/utils/serviceDrag.ts (tipo propio application/x-godsfam-service-item con el
   ServiceItemInput en JSON); ServicePanel lo inserta en la posición con services:addItem(id, input, índice). Fuentes: SongsLibrary,
   BibleLibrary (.vr, arrastra la selección si el versículo está dentro), InsightPanel (.in-res), MediaLibrary (solo Medios, no Fondos),

@@ -7,12 +7,18 @@ import { useProjection } from '../../state/projection'
 import { MediaGrid, Popover, type BadgeKind, type MenuItem } from './MediaTile'
 
 /** Opciones del clic derecho sobre un fondo (barra y biblioteca). */
-export function backgroundMenu(m: MediaItem, apply: (m: MediaItem | null, t: BgTarget) => void): MenuItem[] {
+export function backgroundMenu(m: MediaItem, apply: (m: MediaItem | null, t: BgTarget) => void, logoId?: string | null): MenuItem[] {
   return [
     { label: 'Establecer por defecto en canciones', onClick: () => apply(m, 'song') },
     { label: 'Establecer por defecto en versículos', onClick: () => apply(m, 'bible') },
     { label: 'Establecer en canciones y versículos', onClick: () => apply(m, 'both') },
-    { label: 'Establecer por defecto en temporizadores', onClick: () => apply(m, 'timer') }
+    { label: 'Establecer por defecto en temporizadores', onClick: () => apply(m, 'timer') },
+    // el botón «Logo» enseña esta imagen en vez del logotipo de GOD'S FAM
+    ...(m.kind !== 'image'
+      ? []
+      : logoId === m.id
+        ? [{ label: 'Volver al logo de GOD\'S FAM', onClick: () => apply(null, 'logo') }]
+        : [{ label: 'Usar como logo', onClick: () => apply(m, 'logo') }])
   ]
 }
 
@@ -48,7 +54,7 @@ export function BackgroundPicker(): JSX.Element {
           badges={badges}
           onPick={(m) => apply(m)}
           onAdded={(a) => apply(a[0])}
-          menu={(m) => backgroundMenu(m, apply)}
+          menu={(m) => backgroundMenu(m, apply, backgrounds.logo?.mediaId)}
         />
         <div className="bgfoot">
           <span className="muted">Clic: canciones y versículos · Clic derecho: elegir uno</span>

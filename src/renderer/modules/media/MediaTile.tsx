@@ -19,7 +19,7 @@ export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
   )
 }
 
-export type BadgeKind = 'song' | 'bible' | 'timer'
+export type BadgeKind = 'song' | 'bible' | 'timer' | 'logo'
 
 /** Marcas pequeñas que dicen dónde es fondo por defecto: ♪ canciones, libro = versículos. */
 export function Badges({ list }: { list: BadgeKind[] }): JSX.Element | null {
@@ -29,6 +29,7 @@ export function Badges({ list }: { list: BadgeKind[] }): JSX.Element | null {
       {list.includes('song') && <span title="Fondo por defecto de las canciones"><Music size={11} /></span>}
       {list.includes('bible') && <span title="Fondo por defecto de los versículos"><BookOpen size={11} /></span>}
       {list.includes('timer') && <span title="Fondo por defecto de los temporizadores"><Timer size={11} /></span>}
+      {list.includes('logo') && <span className="badge-logo" title="Se ve al pulsar «Logo»">LOGO</span>}
     </span>
   )
 }

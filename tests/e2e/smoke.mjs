@@ -885,6 +885,24 @@ try {
     await page.keyboard.press('Escape')
   })
 
+  await step('Fondos: clic derecho «Usar como logo», se ve al pulsar Logo, y «Volver al logo de GOD\'S FAM»', async () => {
+    await page.click('.lib-tab:has-text("Fondos")')
+    const tile = page.locator('.bgtile.big').filter({ has: page.locator('img') }).first()
+    await tile.click({ button: 'right' })
+    await page.click('.ctxmenu button:has-text("Usar como logo")')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.projection.logoId !== null)
+    await page.waitForSelector('.bgtile .badge-logo')
+    await page.click('.toolbar .tb-btn:has-text("Logo")')
+    await page.waitForSelector('.monitor.live .sv-logo-img')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'logo-propio.png') })
+    await page.click('.toolbar .tb-btn:has-text("Logo")')
+    await tile.click({ button: 'right' })
+    await page.click('.ctxmenu button:has-text("Volver al logo")')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.projection.logoId === null)
+    assert.equal(await page.locator('.bgtile .badge-logo').count(), 0)
+    await page.click('.lib-tab:has-text("Canciones")')
+  })
+
   await step('menús desplegables', async () => {
     await page.click('.menu-btn:has-text("Archivo")')
     await page.waitForSelector('.dropdown .item:has-text("Nuevo servicio")')

@@ -60,6 +60,10 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
     })
   }
   const use = (m: MediaItem | null, t: BgTarget): void => {
+    if (t === 'logo') {
+      void run(() => applyBackground(m, t, updateSettings), m ? `Logo: ${m.name}. Se verá al pulsar «Logo».` : 'Vuelve el logo de GOD\'S FAM')
+      return
+    }
     const where = t === 'both' ? 'canciones y versículos' : t === 'song' ? 'canciones' : t === 'timer' ? 'temporizadores' : 'versículos'
     void run(() => applyBackground(m, t, updateSettings), m ? `Fondo de ${where}: ${m.name}` : `Sin fondo en ${where}`)
   }
@@ -199,7 +203,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
               >
                 <MediaThumb m={m} />
                 {asItem && m.kind === 'video' && m.loop && <span className="loop-badge" title="En bucle"><Repeat size={12} /></span>}
-                <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : []), ...(backgrounds.timer?.mediaId === m.id ? (['timer'] as const) : [])]} />
+                <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : []), ...(backgrounds.timer?.mediaId === m.id ? (['timer'] as const) : []), ...(backgrounds.logo?.mediaId === m.id ? (['logo'] as const) : [])]} />
                 {renaming === m.id ? (
                   <RenameBox value={m.name} onDone={(v) => (v === null ? setRenaming(null) : rename(m, v))} />
                 ) : (
@@ -237,7 +241,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                 ? [ctx.m.inBackgrounds
                     ? { label: 'Ver en Fondos', onClick: () => setLibraryTab('backgrounds') }
                     : { label: 'Añadir a fondos', onClick: () => addToBackgrounds(ctx.m) }]
-                : backgroundMenu(ctx.m, (m, t) => use(m, t))),
+                : backgroundMenu(ctx.m, (m, t) => use(m, t), backgrounds.logo?.mediaId)),
               { label: 'Cambiar nombre', onClick: () => setRenaming(ctx.m.id) },
               ...(ctx.m.kind === 'video' ? [{ label: 'Elegir miniatura…', onClick: () => setThumbFor(ctx.m) }] : []),
               { label: asItem ? 'Quitar de Medios' : 'Quitar de Fondos', onClick: () => remove(ctx.m) }

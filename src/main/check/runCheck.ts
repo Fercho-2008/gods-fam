@@ -119,7 +119,7 @@ export async function runMainChecks(env: CheckEnv): Promise<Omit<CheckReport, 'r
   const media = data.media.list()
   const used = new Map<string, string>()
   const p = settings.projection
-  for (const [id, why] of [[p.songBackgroundId, 'fondo de las canciones'], [p.bibleBackgroundId, 'fondo de los versículos'], [p.timerBackgroundId, 'fondo de los temporizadores']] as const) if (id) used.set(id, why)
+  for (const [id, why] of [[p.songBackgroundId, 'fondo de las canciones'], [p.bibleBackgroundId, 'fondo de los versículos'], [p.timerBackgroundId, 'fondo de los temporizadores'], [p.logoId, 'logo']] as const) if (id) used.set(id, why)
   for (const it of service?.items ?? []) if ((it.kind === 'image' || it.kind === 'video') && it.refId) used.set(it.refId, `elemento ${it.position + 1} del servicio`)
   for (const s of songs) {
     if (s.backgrounds.song) used.set(s.backgrounds.song, `fondo de «${s.title}»`)

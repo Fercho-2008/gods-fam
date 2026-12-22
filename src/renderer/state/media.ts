@@ -8,8 +8,8 @@ import { projection } from './projection'
 export const mediaUrl = (m: { id: string }): string => `gfmedia://${m.id}/`
 
 /** A qué se aplica un fondo elegido. */
-export type BgTarget = 'both' | 'song' | 'bible' | 'timer'
-export const BG_TARGET_LABEL: Record<BgTarget, string> = { both: 'Canciones y Biblia', song: 'Solo canciones', bible: 'Solo Biblia', timer: 'Temporizadores' }
+export type BgTarget = 'both' | 'song' | 'bible' | 'timer' | 'logo'
+export const BG_TARGET_LABEL: Record<BgTarget, string> = { both: 'Canciones y Biblia', song: 'Solo canciones', bible: 'Solo Biblia', timer: 'Temporizadores', logo: 'Logo' }
 
 // Copia en memoria de la biblioteca, para resolver los fondos de canciones y diapositivas sin preguntar cada vez.
 let index: Map<string, MediaItem> | null = null
@@ -43,6 +43,12 @@ export async function applyBackground(m: MediaItem | null, target: BgTarget, sav
   const bg = toBackground(m)
   const patch: Partial<DefaultBackgrounds> = {}
   const saved: Record<string, string | null> = {}
+  // el logo cambia enseguida también en la pantalla (solo se ve al pulsar «Logo»)
+  if (target === 'logo') {
+    projection.setLogo(bg)
+    await save({ projection: { logoId: m?.id ?? null } })
+    return
+  }
   if (target === 'timer') {
     patch.timer = bg
     saved.timerBackgroundId = m?.id ?? null
@@ -63,5 +69,5 @@ export async function applyBackground(m: MediaItem | null, target: BgTarget, sav
 export async function restoreBackgrounds(s: Settings | null): Promise<void> {
   if (!s) return
   const r = resolverFor(await mediaIndex())
-  projection.setBackgrounds({ song: r(s.projection.songBackgroundId), bible: r(s.projection.bibleBackgroundId), timer: r(s.projection.timerBackgroundId) }, true)
+  projection.setBackgrounds({ song: r(s.projection.songBackgroundId), bible: r(s.projection.bibleBackgroundId), timer: r(s.projection.timerBackgroundId), logo: r(s.projection.logoId) }, true)
 }

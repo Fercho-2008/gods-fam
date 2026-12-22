@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- **Estilo Mac por defecto** y más distinto: fondo de escritorio con degradado, el servicio como barra lateral con iconos,
+  cápsulas de color en «Preparado» y «En directo», filas más amplias. Se aplica una vez a quien ya tenía otro diseño;
+  si después se elige otro en Ajustes, se respeta.
+- **Logo propio**: en la pestaña Fondos, clic derecho en una imagen → «Usar como logo». Al pulsar «Logo» se proyecta esa
+  imagen (marcada con «LOGO»). «Volver al logo de GOD'S FAM» lo deshace.
 - **Arrastrar al servicio**: canciones, versículos (la selección entera), resultados de INSIGHT, imágenes, vídeos, fuentes y
   temporizadores se arrastran desde su biblioteca al panel Servicio y quedan justo donde se sueltan. Reordenar dentro del
   servicio sigue igual.

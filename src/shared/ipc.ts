@@ -86,6 +86,8 @@ export const SettingsSchema = z.object({
       songBackgroundId: id.nullable().default(null),
       bibleBackgroundId: id.nullable().default(null),
       timerBackgroundId: id.nullable().default(null),
+      /** Imagen de la biblioteca de fondos que se ve con «Logo» (null = logotipo de GOD'S FAM). */
+      logoId: id.nullable().default(null),
       /** Fundido entre todo lo que se proyecta (ms). 0 = sin transición. */
       transitionMs: z.number().int().min(0).max(3000).default(500)
     })
@@ -109,7 +111,7 @@ export const SettingsSchema = z.object({
     })
     .prefault({}),
   /** look = diseño del programa (solo aspecto): clásico (el de siempre), moderno o estilo Mac. */
-  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('clasico'), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
+  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('mac'), lookV: z.number().int().default(2), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
   /** GOD'S FAM CHECK y vigilancia del equipo. */
   check: z
     .object({
@@ -200,7 +202,7 @@ export const OutputStateSchema = z.object({
     })
     .nullable(),
   index: z.number().int().min(0),
-  backgrounds: z.object({ song: BgSchema.nullable(), bible: BgSchema.nullable(), timer: BgSchema.nullable().optional() }).optional(),
+  backgrounds: z.object({ song: BgSchema.nullable(), bible: BgSchema.nullable(), timer: BgSchema.nullable().optional(), logo: BgSchema.nullable().optional() }).optional(),
   transitionMs: z.number().int().min(0).max(3000).optional(),
   video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional(),
   timer: z.object({ startedAt: z.number(), pausedAt: z.number().nullable() }).optional()

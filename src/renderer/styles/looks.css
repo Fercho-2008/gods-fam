@@ -237,3 +237,37 @@ html[data-look='mac'] {
 /* barras de desplazamiento finas que se ven solo al pasar */
 [data-look='mac'] ::-webkit-scrollbar-thumb { background-color: transparent; }
 [data-look='mac'] :hover::-webkit-scrollbar-thumb { background-color: #55555c; }
+/* ============================================================ ESTILO MAC 3: que se note (más aire, barra lateral, cápsulas de estado) */
+/* fondo de «escritorio» con un degradado muy suave detrás de las tarjetas */
+[data-look='mac'] .workspace { padding: 2px 10px 10px; background: radial-gradient(120% 90% at 50% 0%, #232327 0%, #19191b 55%, #151517 100%); }
+[data-look='mac'] [data-separator][aria-orientation='vertical'] { width: 10px; }
+[data-look='mac'] [data-separator][aria-orientation='horizontal'] { height: 10px; }
+/* el servicio es la «barra lateral»: más clara y con filas grandes */
+[data-look='mac'] .workspace .panel:has(.svc-item),
+[data-look='mac'] .workspace .panel:has(.panel-body .empty) { background: linear-gradient(#2b2b30, #252529); }
+[data-look='mac'] .svc-item { height: 40px; margin: 2px 8px; border-radius: 9px; }
+[data-look='mac'] .svc-item .ic { width: 26px; height: 26px; border-radius: 7px; background: rgba(255, 255, 255, 0.07); color: #cfd3da; }
+[data-look='mac'] .svc-item.sel .ic { background: rgba(255, 255, 255, 0.22); }
+[data-look='mac'] .svc-item .num { color: #6e6e76; }
+/* cabeceras: Preparado y En directo como cápsulas de color */
+[data-look='mac'] .panel-head { height: 34px; padding: 0 12px; box-shadow: none !important; }
+[data-look='mac'] .panel-head h2 { font-size: 13px; }
+[data-look='mac'] .panel-head.prep h2,
+[data-look='mac'] .panel-head.live h2 { padding: 3px 10px; border-radius: 999px; font-size: 12px; }
+[data-look='mac'] .panel-head.prep h2 { background: rgba(10, 132, 255, 0.2); color: #79b8ff; }
+[data-look='mac'] .panel-head.live h2 { background: rgba(255, 69, 58, 0.2); color: #ff8a82; }
+/* miniaturas en lista con esquinas */
+[data-look='mac'] .thumbs.slist .thumb.srow { margin: 2px 8px; border-radius: 9px; overflow: hidden; border: none; }
+/* biblioteca: pestañas como control segmentado dentro de una cápsula */
+[data-look='mac'] .lib-tabs { height: 44px; background: transparent; border-bottom-color: #2f2f34; }
+[data-look='mac'] .lib-tab { height: 26px; padding: 0 14px; font-size: 12.5px; }
+[data-look='mac'] .lib-tab.on { height: 26px; background: #5b5b62; }
+/* tabla de canciones más aireada */
+[data-look='mac'] table.grid td { height: 30px; }
+[data-look='mac'] table.grid th { background: transparent; border-bottom-color: #2f2f34; color: #8e8e96; font-weight: 700; }
+/* barra de herramientas: iconos un poco más grandes y etiquetas en gris claro */
+[data-look='mac'] .tb-btn { color: #b9b9c0; }
+[data-look='mac'] .tb-btn svg { color: #f2f2f5; }
+[data-look='mac'] .tb-check svg { color: #ff453a; }
+/* barra de estado fina y centrada */
+[data-look='mac'] .statusbar { justify-content: center; color: #8e8e96; }

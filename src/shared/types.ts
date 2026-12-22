@@ -139,10 +139,10 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; transitionMs: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; logoId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
-  ui: { thumbSize: number; look: UiLook; mode: 'produccion' | 'sunday' }
+  ui: { thumbSize: number; look: UiLook; lookV: number; mode: 'produccion' | 'sunday' }
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
   remote: { enabled: boolean; port: number; pin: string }
@@ -312,6 +312,8 @@ export interface DefaultBackgrounds {
   bible: Background | null
   /** Fondo de los temporizadores. */
   timer?: Background | null
+  /** Imagen propia para el botón «Logo» (null = el logotipo de GOD'S FAM). */
+  logo?: Background | null
 }
 
 export interface SongBackgrounds {

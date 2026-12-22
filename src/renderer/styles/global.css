@@ -377,6 +377,7 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 /* fondos: marcas, cabecera del desplegable y fondos por defecto */
 .bgtile { position: relative; }
 .badges { position: absolute; left: 6px; top: 6px; display: flex; gap: 3px; flex-wrap: wrap; pointer-events: none; }
+.badges span.badge-logo { background: #fff; color: #b30d0c; letter-spacing: 0.04em; }
 .badges span { font-size: 10.5px; font-weight: 700; padding: 1px 5px; color: #fff; background: rgba(179, 13, 12, 0.92); }
 .bghead { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-bottom: 1px solid var(--seam); background: var(--panel-2); font-size: 12px; }
 .bgdefaults { display: flex; align-items: center; gap: 14px; padding: 6px 8px; border-bottom: 1px solid var(--seam); background: var(--panel-2); }
