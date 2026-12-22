@@ -604,3 +604,30 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 }
 .titlebar, .titlebar * { white-space: nowrap; }
 @media (max-width: 1000px) { .tb-btn.soon, .tb-btn.soon + .tb-btn.soon + .sep { display: none; } }
+
+/* Temporizadores: biblioteca y editor */
+.tm-thumb { position: relative; overflow: hidden; background: linear-gradient(160deg, #2a2f37, #14171c); }
+.tm-thumb .tv { pointer-events: none; }
+.tm-add { color: var(--text-2); }
+.tm-add .mthumb { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line); background: transparent; }
+.tm-add:hover .mthumb { color: var(--text); border-color: var(--prep); }
+.tm-ed { display: grid; grid-template-columns: minmax(380px, 1fr) 360px; gap: 14px; min-width: min(980px, 88vw); }
+.tm-prev { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tm-screen { position: relative; width: 100%; aspect-ratio: var(--out-ar, 16 / 9); background: #000; border: 1px solid var(--seam); }
+.tm-screen > .sv { position: absolute; inset: 0; }
+.tm-prev-bar { display: flex; align-items: center; gap: 10px; font-size: 11px; }
+.tm-prev-bar button { flex: none; }
+.tm-styles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.tm-style { display: flex; flex-direction: column; align-items: stretch; gap: 3px; height: auto; padding: 3px; font-size: 11px; background: var(--bg-deep); border: 1px solid var(--seam); }
+.tm-style.on { border-color: var(--prep); box-shadow: inset 0 0 0 1px var(--prep); color: var(--text); }
+.tm-mini { position: relative; display: block; aspect-ratio: 16 / 9; background: linear-gradient(160deg, #2a2f37, #14171c); overflow: hidden; }
+.tm-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tm-kinds button.on, .tm-quick button.on { border-color: var(--prep); color: var(--text); box-shadow: inset 0 0 0 1px var(--prep); }
+.tm-form .tm-num { width: 56px; flex: none; }
+.tm-quick { display: flex; gap: 2px; margin-left: auto; }
+.tm-quick button { min-width: 0; padding: 0 6px; height: 24px; }
+.tm-form .field.row input:not([type]), .tm-form .field.row input[type='text'] { flex: 1; min-width: 0; }
+.tm-swatches { display: flex; align-items: center; gap: 5px; }
+.tm-sw { width: 22px; height: 22px; min-width: 0; padding: 0; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 2px; }
+.tm-sw.on { outline: 2px solid var(--prep); outline-offset: 1px; }
+.tm-swatches input[type='color'] { width: 30px; height: 24px; padding: 0 2px; background: var(--bg-deep); border: 1px solid var(--seam); }

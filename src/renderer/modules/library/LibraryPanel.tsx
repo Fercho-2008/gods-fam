@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Cctv, Film, Image, Timer } from 'lucide-react'
 import { FeedsLibrary } from '../feeds/FeedsLibrary'
+import { TimersLibrary } from '../timers/TimersLibrary'
 import type { MediaKind } from '@shared/types'
 import { ComingSoon } from '../../components/ComingSoon'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
@@ -79,15 +80,13 @@ function MediaTab(): JSX.Element {
         <button className={kind === 'video' ? 'on' : ''} onClick={() => pick('video')}><Film size={15} /> Vídeos</button>
         <button className={kind === 'image' ? 'on' : ''} onClick={() => pick('image')}><Image size={15} /> Imágenes</button>
         <button className={kind === 'sources' ? 'on' : ''} onClick={() => pick('sources')} title="Cámaras, capturadoras, OBS, NVIDIA Broadcast"><Cctv size={15} /> Fuentes</button>
-        <button className={kind === 'timers' ? 'on' : ''} onClick={() => pick('timers')} title="Llegará pronto"><Timer size={15} /> Temporizadores</button>
+        <button className={kind === 'timers' ? 'on' : ''} onClick={() => pick('timers')} title="Cuentas atrás, cronómetros y relojes"><Timer size={15} /> Temporizadores</button>
       </nav>
       <div className="media-main">
         {kind === 'sources' ? (
           <FeedsLibrary />
         ) : kind === 'timers' ? (
-          <ComingSoon title="Temporizadores" phase="Más adelante">
-            Cuentas atrás y relojes para proyectar (por ejemplo, «el culto empieza en 5:00»). Se configurarán más adelante.
-          </ComingSoon>
+          <TimersLibrary />
         ) : (
           <MediaLibrary key={kind} kind={kind} />
         )}

@@ -91,8 +91,9 @@ export function PreviewPanel(): JSX.Element {
 }
 
 export function LivePanel(): JSX.Element {
-  const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs, video } = useProjection()
+  const { live, liveIndex, mode, status, liveBackgrounds: backgrounds, transitionMs, video, timer } = useProjection()
   const liveVideo = live?.style === 'media' && live.slides[liveIndex]?.media?.kind === 'video'
+  const liveTimer = live?.style === 'timer' ? live.slides[liveIndex]?.timer : undefined
   const on = status.open
   const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
   const layout = useDefaultLayout({ id: 'gf-live-split', storage: localStorage })
@@ -118,7 +119,7 @@ export function LivePanel(): JSX.Element {
             <div className={`monitor live${on ? ' on' : ''} has-slide`}>
               <span className="badge">LIVE</span>
               {live || mode !== 'show' || backgrounds.song ? (
-                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} backgrounds={backgrounds} motion transition={transitionMs} video={video} audio={!on} />
+                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : 'clear'} backgrounds={backgrounds} motion transition={transitionMs} video={video} audio={!on} timer={timer} />
               ) : (
                 <div className="monitor-idle">
                   <img src={logo} alt="" draggable={false} />
@@ -128,13 +129,14 @@ export function LivePanel(): JSX.Element {
             </div>
           </div>
           <div className="out-info" aria-label="Controles de directo">
-            {live && !liveVideo && <span>Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
-            <div className={'out-modes' + (liveVideo ? ' compact' : '')}>
+            {live && !liveVideo && !liveTimer && <span>Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
+            <div className={'out-modes' + (liveVideo || liveTimer ? ' compact' : '')}>
               <button className={mode === 'black' ? 'active' : ''} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)"><Square size={13} fill="currentColor" /> Negro</button>
               <button className={mode === 'white' ? 'active' : ''} onClick={() => projection.toggleMode('white')} title="Pantalla en blanco (W)"><SquareDashed size={13} /> Blanco</button>
               <button className={mode === 'clear' ? 'active' : ''} onClick={() => projection.toggleMode('clear')} title="Quita el texto y deja el fondo (C)"><MonitorOff size={13} /> Limpiar</button>
             </div>
             {liveVideo && mode === 'show' && <VideoControls />}
+            {liveTimer && <TimerControls countdown={liveTimer.kind === 'countdown'} clock={liveTimer.kind === 'clock'} />}
             <span className="spacer" />
             <div className="out-nav">
               <button className="icon" disabled={!live || liveIndex === 0} onClick={projection.prev} title="Diapositiva anterior (←)"><ChevronLeft size={16} /></button>
@@ -187,6 +189,28 @@ function SlideList({ p, current, kind, onPick, onActivate }: {
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/** Controles del temporizador en directo: pausa, volver a empezar y ±1 minuto (cuentas atrás). */
+function TimerControls({ countdown, clock: isClock }: { countdown: boolean; clock: boolean }): JSX.Element | null {
+  const { timer } = useProjection()
+  if (isClock) return null
+  return (
+    <div className="vctl tctl" aria-label="Controles del temporizador">
+      <div className="vctl-row">
+        <button className="icon" onClick={projection.timerPlayPause} title={timer.pausedAt ? 'Seguir' : 'Pausa'}>
+          {timer.pausedAt ? <Play size={15} /> : <Pause size={15} />}
+        </button>
+        <button className="icon" onClick={projection.timerRestart} title="Volver a empezar"><RotateCcw size={15} /></button>
+        {countdown && (
+          <>
+            <button onClick={() => projection.timerAdd(-60)} title="Quitar un minuto">−1′</button>
+            <button onClick={() => projection.timerAdd(60)} title="Añadir un minuto">+1′</button>
+          </>
+        )}
+      </div>
     </div>
   )
 }

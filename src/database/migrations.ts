@@ -207,6 +207,19 @@ export const migrations: Migration[] = [
           created_at TEXT NOT NULL
         );
       `)
+  },
+  {
+    version: 10,
+    name: 'Temporizadores (cuentas atrás, cronómetros y relojes para proyectar)',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE timers (
+          id         TEXT PRIMARY KEY,
+          name       TEXT NOT NULL,
+          config     TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL
+        );
+      `)
   }
 ]
 

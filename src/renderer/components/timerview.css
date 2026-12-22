@@ -1,0 +1,50 @@
+/* Temporizadores. Solo se animan opacidad y transform (baratos en la GeForce 940M). */
+.tv { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; }
+.tv text { fill: var(--tv-t); font-weight: 700; paint-order: stroke; stroke: rgba(0, 0, 0, 0.45); stroke-width: 6px; stroke-linejoin: round; }
+.tv .tv-title { font-weight: 400; opacity: 0.92; stroke-width: 4px; }
+.tv .tv-digits { font-variant-numeric: tabular-nums; }
+.tv .tv-colon { opacity: 0.85; }
+.tv .tv-end { fill: var(--tv-c); stroke: rgba(0, 0, 0, 0.55); }
+.tv.over .tv-digits text { fill: #ff6a5e; }
+.tv.paused { opacity: 0.55; }
+
+/* circular y puntos */
+.tv .tv-track { fill: none; stroke: rgba(255, 255, 255, 0.14); }
+.tv .tv-arc { fill: none; stroke: var(--tv-c); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.tv .tv-dot { fill: rgba(255, 255, 255, 0.16); transition: fill 0.4s; }
+.tv .tv-dot.on { fill: var(--tv-c); }
+
+/* reloj de agujas */
+.tv .tv-face { fill: rgba(10, 12, 16, 0.55); stroke: rgba(255, 255, 255, 0.22); stroke-width: 6; }
+.tv .tv-sector { fill: var(--tv-c); opacity: 0.85; }
+.tv .tv-tick { stroke: rgba(255, 255, 255, 0.55); stroke-width: 5; stroke-linecap: round; }
+.tv .tv-tick.big { stroke: var(--tv-t); stroke-width: 11; }
+.tv .tv-hand { stroke: var(--tv-t); stroke-linecap: round; transition: transform 1s linear; }
+.tv .tv-hand.sec { stroke: var(--tv-c); }
+.tv .tv-pin { fill: var(--tv-t); stroke: var(--tv-c); stroke-width: 8; }
+.tv .tv-dial-read rect { fill: rgba(10, 12, 16, 0.7); stroke: rgba(255, 255, 255, 0.16); stroke-width: 3; }
+
+/* barra */
+.tv .tv-track-fill { fill: rgba(255, 255, 255, 0.14); }
+.tv .tv-bar { fill: var(--tv-c); transition: transform 1s linear; }
+
+/* tarjetas */
+.tv .tv-card rect { fill: #16191f; stroke: rgba(255, 255, 255, 0.1); stroke-width: 3; }
+.tv .tv-card line { stroke: rgba(0, 0, 0, 0.6); stroke-width: 5; }
+.tv .tv-card text { stroke: none; }
+.tv-flip .tv-colon circle, .tv-flip rect.tv-colon { fill: var(--tv-t); }
+
+/* digital */
+.tv .tv-ghost text { fill: var(--tv-t); opacity: 0.07; stroke: none; }
+.tv .tv-lit text { fill: var(--tv-c); stroke: none; }
+.tv-led .tv-lit { filter: drop-shadow(0 0 18px var(--tv-c)); }
+
+/* animaciones (opcionales) */
+.anim-glow .tv-digits, .anim-glow .tv-end, .anim-glow .tv-card text { filter: drop-shadow(0 0 22px var(--tv-c)); }
+.anim-pulse.final .tv-digits, .anim-pulse.final .tv-card { animation: tv-beat 1s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-slide .tv-ch, .anim-slide .tv-card { animation: tv-slide 0.35s ease-out; transform-box: fill-box; transform-origin: center; }
+.tv .tv-end { animation: tv-in 0.6s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes tv-beat { 0% { transform: scale(1.07); } 60%, 100% { transform: scale(1); } }
+@keyframes tv-slide { from { opacity: 0; transform: translateY(-18%); } to { opacity: 1; transform: none; } }
+@keyframes tv-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tv * { animation: none !important; transition: none !important; } }

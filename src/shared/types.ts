@@ -93,6 +93,7 @@ export type ServiceItemKind =
   | 'presentation'
   | 'alert'
   | 'camera'
+  | 'timer'
 
 export interface ServiceItem {
   id: string
@@ -134,7 +135,7 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; transitionMs: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
@@ -226,6 +227,8 @@ export interface Slide {
   media?: Background
   /** Fuente en directo (cámara o capturadora) a pantalla completa. */
   feed?: FeedSource
+  /** Temporizador a pantalla completa. */
+  timer?: TimerConfig
 }
 
 export interface Presentation {
@@ -233,7 +236,7 @@ export interface Presentation {
   key: string
   title: string
   /** Estilo fijo: canciones, Biblia o un medio (imagen o vídeo a pantalla completa). */
-  style: 'song' | 'bible' | 'media'
+  style: 'song' | 'bible' | 'media' | 'timer'
   /** Aspecto de la letra (Ajustes → General). */
   look?: TextLook
   font: string
@@ -300,6 +303,8 @@ export interface Background {
 export interface DefaultBackgrounds {
   song: Background | null
   bible: Background | null
+  /** Fondo de los temporizadores. */
+  timer?: Background | null
 }
 
 export interface SongBackgrounds {
@@ -344,6 +349,53 @@ export interface FeedSource extends FeedConfig {
   feedId: string
 }
 
+// ---------------- Temporizadores ----------------
+/** countdown = cuenta atrás · until = hasta una hora · countup = cronómetro · clock = hora actual */
+export type TimerKind = 'countdown' | 'until' | 'countup' | 'clock'
+export type TimerStyle = 'simple' | 'ring' | 'dial' | 'bar' | 'flip' | 'led' | 'dots'
+export type TimerAnim = 'none' | 'pulse' | 'glow' | 'slide'
+/** Al llegar a cero: se queda en 0:00, muestra un texto o sigue contando en negativo. */
+export type TimerEnd = 'zero' | 'text' | 'negative'
+
+export interface TimerConfig {
+  kind: TimerKind
+  /** Duración de la cuenta atrás (s). */
+  seconds: number
+  /** Hora de llegada «HH:MM» (tipo «hasta una hora»). */
+  until: string
+  style: TimerStyle
+  font: string
+  /** Color de la gráfica (anillo, barra, esfera…). */
+  color: string
+  textColor: string
+  /** Texto encima (p. ej. «Empezamos en»). */
+  title: string
+  end: TimerEnd
+  endText: string
+  anim: TimerAnim
+  /** Reloj: mostrar los segundos. */
+  showSeconds: boolean
+  /** Fondo de color liso «#rrggbb»; null = el fondo de los temporizadores (pestaña Fondos). */
+  bg: string | null
+}
+
+export interface Timer extends TimerConfig {
+  id: string
+  name: string
+  createdAt: string
+}
+
+export interface TimerInput extends TimerConfig {
+  name: string
+}
+
+/** Marcha del temporizador en directo (igual en todas las ventanas: misma hora del equipo). */
+export interface TimerRun {
+  startedAt: number
+  /** En pausa desde este momento (null = en marcha). */
+  pausedAt: number | null
+}
+
 export type OutputMode = 'show' | 'black' | 'white' | 'logo' | 'clear'
 
 export interface OutputState {
@@ -355,6 +407,8 @@ export interface OutputState {
   transitionMs?: number
   /** Control del vídeo en directo (elemento «Vídeo»). */
   video?: VideoControl
+  /** Marcha del temporizador en directo. */
+  timer?: TimerRun
 }
 
 export interface VideoControl {

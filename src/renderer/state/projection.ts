@@ -4,7 +4,7 @@
  * Cada cambio de lo que está en directo se envía al proceso principal, que lo reenvía a la ventana de proyección.
  */
 import { useSyncExternalStore } from 'react'
-import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation, Slide, VideoControl } from '@shared/types'
+import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation, Slide, TimerRun, VideoControl } from '@shared/types'
 import { api } from '../api'
 
 export interface ProjectionState {
@@ -23,6 +23,8 @@ export interface ProjectionState {
   transitionMs: number
   /** Vídeo en directo: pausa, volumen, repetir, volver a empezar. */
   video: VideoControl
+  /** Temporizador en directo: cuándo empezó y si está en pausa. */
+  timer: TimerRun
 }
 
 const savedVolume = (): number => {
@@ -38,23 +40,24 @@ let state: ProjectionState = {
   liveIndex: 0,
   mode: 'show',
   status: { open: false, displayId: null, displayLabel: null, windowed: false },
-  backgrounds: { song: null, bible: null },
-  liveBackgrounds: { song: null, bible: null },
+  backgrounds: { song: null, bible: null, timer: null },
+  liveBackgrounds: { song: null, bible: null, timer: null },
   transitionMs: 500,
-  video: { paused: false, volume: savedVolume(), loop: false, restart: 0 }
+  video: { paused: false, volume: savedVolume(), loop: false, restart: 0 },
+  timer: { startedAt: Date.now(), pausedAt: null }
 }
 const subs = new Set<() => void>()
 
 function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
-  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video }).catch(() => {})
+  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video, timer: state.timer }).catch(() => {})
 }
 
 /** ¿Hay un fondo elegido que todavía no está en la pantalla? */
 export function backgroundPending(s: ProjectionState = state): boolean {
   const id = (b: DefaultBackgrounds['song']): string | null => b?.mediaId ?? null
-  return id(s.backgrounds.song) !== id(s.liveBackgrounds.song) || id(s.backgrounds.bible) !== id(s.liveBackgrounds.bible)
+  return id(s.backgrounds.song) !== id(s.liveBackgrounds.song) || id(s.backgrounds.bible) !== id(s.liveBackgrounds.bible) || id(s.backgrounds.timer ?? null) !== id(s.liveBackgrounds.timer ?? null)
 }
 
 export function useProjection(): ProjectionState {
@@ -83,11 +86,15 @@ export const projection = {
       if (backgroundPending()) set({ liveBackgrounds: state.backgrounds }, true)
       return
     }
-    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]) }, true)
+    set({ live: state.preview, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]), timer: freshTimer() }, true)
   },
   /** Pone en directo una presentación sin pasar por Preparado. */
   showNow(p: Presentation, index = 0): void {
-    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(p.slides[index]) }, true)
+    set({ preview: p, previewIndex: index, live: p, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(p.slides[index]), timer: freshTimer() }, true)
+  },
+  /** Cambia lo que está en directo por una versión editada, sin reiniciar el temporizador ni el vídeo. */
+  replaceLive(p: Presentation): void {
+    set({ live: p, liveIndex: Math.min(state.liveIndex, p.slides.length - 1) }, true)
   },
   goTo(i: number): void {
     if (!state.live) return
@@ -123,6 +130,20 @@ export const projection = {
     localStorage.setItem('gf.video.volume', String(volume))
     set({ video: { ...state.video, volume } }, true)
   },
+  /** Controles del temporizador en directo. */
+  timerPlayPause(): void {
+    const t = state.timer
+    const now = Date.now()
+    // al reanudar, el tiempo en pausa no cuenta
+    set({ timer: t.pausedAt ? { startedAt: t.startedAt + (now - t.pausedAt), pausedAt: null } : { ...t, pausedAt: now } }, true)
+  },
+  timerRestart(): void {
+    set({ timer: { startedAt: Date.now(), pausedAt: state.timer.pausedAt ? Date.now() : null } }, true)
+  },
+  /** Suma (o resta) segundos a lo que queda de una cuenta atrás. */
+  timerAdd(seconds: number): void {
+    set({ timer: { ...state.timer, startedAt: state.timer.startedAt + seconds * 1000 } }, true)
+  },
   setTransition(ms: number): void {
     set({ transitionMs: ms }, true)
   },
@@ -157,6 +178,10 @@ function applyAspect(s: OutputStatus): void {
   const root = document.documentElement.style
   root.setProperty('--out-ar', `${w} / ${h}`)
   root.setProperty('--out-arn', String(w / h))
+}
+/** Cada vez que algo pasa a directo, el temporizador empieza de cero. */
+function freshTimer(): TimerRun {
+  return { startedAt: Date.now(), pausedAt: null }
 }
 /** Un vídeo nuevo en directo empieza a reproducirse, en bucle o una sola vez según lo elegido en ese vídeo (se conserva el volumen). */
 function freshVideo(slide?: Slide): VideoControl {

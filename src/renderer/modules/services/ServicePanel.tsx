@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Camera, Copy, Film, Image, Music, Pencil, Presentation, Bell, Trash2, Type, FolderOpen, Plus } from 'lucide-react'
+import { BookOpen, Camera, Timer, Copy, Film, Image, Music, Pencil, Presentation, Bell, Trash2, Type, FolderOpen, Plus } from 'lucide-react'
 import type { ServiceItemKind } from '@shared/types'
 import { api } from '../../api'
 import { useApp } from '../../state/AppState'
@@ -7,10 +7,10 @@ import { listen } from '../../utils/events'
 
 export const KIND_ICON: Record<ServiceItemKind, JSX.Element> = {
   song: <Music size={15} />, bible: <BookOpen size={15} />, text: <Type size={15} />, image: <Image size={15} />,
-  video: <Film size={15} />, presentation: <Presentation size={15} />, alert: <Bell size={15} />, camera: <Camera size={15} />
+  video: <Film size={15} />, presentation: <Presentation size={15} />, alert: <Bell size={15} />, camera: <Camera size={15} />, timer: <Timer size={15} />
 }
 export const KIND_NAME: Record<ServiceItemKind, string> = {
-  song: 'Canción', bible: 'Biblia', text: 'Texto', image: 'Imagen', video: 'Vídeo', presentation: 'Presentación', alert: 'Alerta', camera: 'Fuente'
+  song: 'Canción', bible: 'Biblia', text: 'Texto', image: 'Imagen', video: 'Vídeo', presentation: 'Presentación', alert: 'Alerta', camera: 'Fuente', timer: 'Temporizador'
 }
 
 /** Lista del servicio: arrastrar para reordenar, duplicar, quitar. Todo se guarda al instante en SQLite. */

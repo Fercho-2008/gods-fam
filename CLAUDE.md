@@ -64,7 +64,11 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
 
 ## Estado (actualizar siempre)
 **Versión 0.1.0 (+ cambios sin publicar) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 73 pruebas unitarias · ✅ 19 pasos e2e sobre Electron real (22-12-2026, esquema v9).
+- ✅ 78 pruebas unitarias · ✅ 20 pasos e2e sobre Electron real (22-12-2026, esquema v10).
+- ✅ Temporizadores (22-12-2026): migración v10 	imers, ConfigItemsRepo (base de feeds y timers), src/shared/timer.ts (	imerValue),
+  components/TimerView.tsx (SVG 1920×1080, un único tick por segundo, solo transiciones CSS), modules/timers/*, Slide.timer,
+  OutputState.timer (TimerRun; controles 	imerPlayPause/Restart/Add en projection.ts), fondo projection.timerBackgroundId
+  o TimerConfig.bg (color liso). Icono de la barra de título = ssets/app-icon-64.png.
 - ▶ Sesión del 22-12-2026 cerrada a petición del usuario («luego seguimos por donde lo dejamos»). Último hecho: pantalla de inicio,
   ventana mínima 640×400, transición a cámara sin negro. Pendiente que el usuario lo pruebe con OBS / capturadora reales.
   Siguiente: lo que pida el usuario; si no, revisar lista de mayúsculas automáticas, copias R3–R5, Temporizadores (cuando él lo diga).

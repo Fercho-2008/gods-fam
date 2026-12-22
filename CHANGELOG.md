@@ -5,6 +5,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- Temporizadores (Medios → Temporizadores): botón «+» con ventana de edición y vista previa en marcha. Tipos: cuenta atrás,
+  hasta una hora, cronómetro y reloj. Siete estilos (simple, circular, reloj de agujas, barra, tarjetas, digital, puntos),
+  letra, colores, texto de arriba y final, animación, y fondo propio de color liso o el de la pestaña Fondos («Temporizadores»).
+  En directo: pausa, volver a empezar y ±1 minuto. Sin sonido y ligeros (un solo reloj por ventana, se redibuja una vez por segundo).
+- Icono nuevo de la aplicación (corazón con corona de espinas), también en la barra de título.
 - **Proyección real**: botón Proyectar (F5) abre la pantalla de proyección en el segundo monitor (o en ventana si solo hay uno).
 - **Diapositivas** con ajuste automático del tamaño de letra, en Tahoma, iguales en la pantalla, Preparado, En directo, miniaturas y editor.
 - **Preparado y En directo** con miniaturas: clic elige, doble clic o Intro envía a directo; flechas, Espacio y AvPág/RePág pasan diapositivas; B negro, W blanco, L logo, C limpiar.

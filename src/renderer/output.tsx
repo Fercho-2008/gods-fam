@@ -33,6 +33,7 @@ function Output(): JSX.Element {
         motion
         audio
         video={s.video}
+        timer={s.timer}
         transition={s.transitionMs ?? 500}
         fill
       />

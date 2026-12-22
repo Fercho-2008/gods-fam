@@ -6,6 +6,7 @@ import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type {
   Feed,
+  Timer,
   BibleBook, BibleImportResult, BibleInfo, BibleMark, BiblePassage, BibleSearchResult, BibleVerse,
   OutputState, OutputStatus, MediaItem,
   AppInfo, BackupInfo, DbStatus, DisplayInfo, Service, ServiceWithItems, Settings, Song, SongSummary
@@ -38,7 +39,7 @@ export const SongQuerySchema = z
   .optional()
 
 export const ServiceItemKindSchema = z.enum([
-  'song', 'bible', 'text', 'image', 'video', 'presentation', 'alert', 'camera'
+  'song', 'bible', 'text', 'image', 'video', 'presentation', 'alert', 'camera', 'timer'
 ])
 
 export const ServiceItemInputSchema = z.object({
@@ -82,6 +83,7 @@ export const SettingsSchema = z.object({
       /** Fondos por defecto (imagen o vídeo de la biblioteca de medios); null = degradado oscuro. */
       songBackgroundId: id.nullable().default(null),
       bibleBackgroundId: id.nullable().default(null),
+      timerBackgroundId: id.nullable().default(null),
       /** Fundido entre todo lo que se proyecta (ms). 0 = sin transición. */
       transitionMs: z.number().int().min(0).max(3000).default(500)
     })
@@ -126,6 +128,23 @@ const FeedConfigSchema = z.object({
   volume: z.number().min(0).max(1),
   muted: z.boolean()
 })
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
+const TimerConfigSchema = z.object({
+  kind: z.enum(['countdown', 'until', 'countup', 'clock']),
+  seconds: z.number().int().min(1).max(24 * 3600),
+  until: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  style: z.enum(['simple', 'ring', 'dial', 'bar', 'flip', 'led', 'dots']),
+  font: z.string().min(1).max(80),
+  color: hex,
+  textColor: hex,
+  title: z.string().max(120),
+  end: z.enum(['zero', 'text', 'negative']),
+  endText: z.string().max(120),
+  anim: z.enum(['none', 'pulse', 'glow', 'slide']),
+  showSeconds: z.boolean(),
+  bg: hex.nullable()
+})
+const BgSchema = z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() })
 const SlideSchema = z.object({
   id: text(80),
   label: text(80).optional(),
@@ -135,7 +154,8 @@ const SlideSchema = z.object({
   abbrev: text(40).optional(),
   background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
   media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional(),
-  feed: FeedConfigSchema.extend({ feedId: id }).optional()
+  feed: FeedConfigSchema.extend({ feedId: id }).optional(),
+  timer: TimerConfigSchema.optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -143,7 +163,7 @@ export const OutputStateSchema = z.object({
     .object({
       key: text(200),
       title: text(300),
-      style: z.enum(['song', 'bible', 'media']),
+      style: z.enum(['song', 'bible', 'media', 'timer']),
       font: text(80),
       copyright: text(1000).optional(),
       slides: z.array(SlideSchema).max(2000),
@@ -152,9 +172,10 @@ export const OutputStateSchema = z.object({
     })
     .nullable(),
   index: z.number().int().min(0),
-  backgrounds: z.object({ song: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable(), bible: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable() }).optional(),
+  backgrounds: z.object({ song: BgSchema.nullable(), bible: BgSchema.nullable(), timer: BgSchema.nullable().optional() }).optional(),
   transitionMs: z.number().int().min(0).max(3000).optional(),
-  video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional()
+  video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional(),
+  timer: z.object({ startedAt: z.number(), pausedAt: z.number().nullable() }).optional()
 })
 
 /** Argumentos de cada canal (tupla). */
@@ -211,6 +232,9 @@ export const ipcSchemas = {
   'feeds:list': z.tuple([]),
   'feeds:save': z.tuple([FeedConfigSchema.extend({ name: z.string().trim().min(1).max(200) }), id.optional()]),
   'feeds:remove': z.tuple([id]),
+  'timers:list': z.tuple([]),
+  'timers:save': z.tuple([TimerConfigSchema.extend({ name: z.string().trim().min(1).max(200) }), id.optional()]),
+  'timers:remove': z.tuple([id]),
   'media:update': z.tuple([id, z.object({ name: z.string().trim().min(1).max(200).optional(), thumbAt: z.number().min(0).max(86_400).nullable().optional(), fit: FitSchema.nullable().optional() })]),
   'media:setLoop': z.tuple([id, z.boolean()])
 } satisfies Record<InvokeChannel, z.ZodTuple>
@@ -271,5 +295,8 @@ export interface IpcResults {
   'feeds:list': Feed[]
   'feeds:save': Feed
   'feeds:remove': void
+  'timers:list': Timer[]
+  'timers:save': Timer
+  'timers:remove': void
   'media:setLoop': MediaItem
 }

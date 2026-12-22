@@ -53,12 +53,13 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       await api('media:remove', m.id, lib)
       if (backgrounds.song?.mediaId === m.id) await applyBackground(null, 'song', updateSettings)
       if (backgrounds.bible?.mediaId === m.id) await applyBackground(null, 'bible', updateSettings)
+      if (backgrounds.timer?.mediaId === m.id) await applyBackground(null, 'timer', updateSettings)
       setSel(null)
       mediaChanged()
     })
   }
   const use = (m: MediaItem | null, t: BgTarget): void => {
-    const where = t === 'both' ? 'canciones y versículos' : t === 'song' ? 'canciones' : 'versículos'
+    const where = t === 'both' ? 'canciones y versículos' : t === 'song' ? 'canciones' : t === 'timer' ? 'temporizadores' : 'versículos'
     void run(() => applyBackground(m, t, updateSettings), m ? `Fondo de ${where}: ${m.name}` : `Sin fondo en ${where}`)
   }
   const prepare = (m: MediaItem): void => {
@@ -105,6 +106,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       const patch: Record<string, ReturnType<typeof toBackground>> = {}
       if (p.backgrounds.song?.mediaId === m.id) patch.song = toBackground(upd)
       if (p.backgrounds.bible?.mediaId === m.id) patch.bible = toBackground(upd)
+      if (p.backgrounds.timer?.mediaId === m.id) patch.timer = toBackground(upd)
       if (Object.keys(patch).length) projection.setBackgrounds(patch, true)
     }, `${FIT_LABEL[fit ?? defaultFit]}: ${m.name}`)
   const saveThumb = (m: MediaItem, t: number | null): void => {
@@ -141,6 +143,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
             <button disabled={!sel} onClick={() => sel && use(sel, 'both')} title="También con doble clic">Canciones y versículos</button>
             <button disabled={!sel} onClick={() => sel && use(sel, 'song')}>Solo canciones</button>
             <button disabled={!sel} onClick={() => sel && use(sel, 'bible')}>Solo versículos</button>
+            <button disabled={!sel} onClick={() => sel && use(sel, 'timer')} title="Fondo por defecto de los temporizadores">Temporizadores</button>
           </>
         )}
         <button className="icon danger" disabled={!sel} onClick={() => sel && remove(sel)} title="Quitar de la biblioteca (el archivo no se borra)"><Trash2 size={15} /></button>
@@ -151,6 +154,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
         <div className="bgdefaults">
           <DefaultSlot label="Fondo de las canciones" m={byId(backgrounds.song)} onClear={() => use(null, 'song')} />
           <DefaultSlot label="Fondo de los versículos" m={byId(backgrounds.bible)} onClear={() => use(null, 'bible')} />
+          <DefaultSlot label="Fondo de los temporizadores" m={byId(backgrounds.timer ?? null)} onClear={() => use(null, 'timer')} />
           <span className="muted">Las canciones y diapositivas con fondo propio (se elige en el editor de la canción) mantienen el suyo.</span>
         </div>
       )}
@@ -193,7 +197,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
               >
                 <MediaThumb m={m} />
                 {asItem && m.kind === 'video' && m.loop && <span className="loop-badge" title="En bucle"><Repeat size={12} /></span>}
-                <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : [])]} />
+                <Badges list={[...(backgrounds.song?.mediaId === m.id ? (['song'] as const) : []), ...(backgrounds.bible?.mediaId === m.id ? (['bible'] as const) : []), ...(backgrounds.timer?.mediaId === m.id ? (['timer'] as const) : [])]} />
                 {renaming === m.id ? (
                   <RenameBox value={m.name} onDone={(v) => (v === null ? setRenaming(null) : rename(m, v))} />
                 ) : (

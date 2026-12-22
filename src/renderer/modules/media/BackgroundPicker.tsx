@@ -11,7 +11,8 @@ export function backgroundMenu(m: MediaItem, apply: (m: MediaItem | null, t: BgT
   return [
     { label: 'Establecer por defecto en canciones', onClick: () => apply(m, 'song') },
     { label: 'Establecer por defecto en versículos', onClick: () => apply(m, 'bible') },
-    { label: 'Establecer en canciones y versículos', onClick: () => apply(m, 'both') }
+    { label: 'Establecer en canciones y versículos', onClick: () => apply(m, 'both') },
+    { label: 'Establecer por defecto en temporizadores', onClick: () => apply(m, 'timer') }
   ]
 }
 

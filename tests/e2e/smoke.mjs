@@ -57,7 +57,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v9/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v10/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -427,9 +427,9 @@ try {
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }) }, vid)
     // pestaña Medios con Vídeos e Imágenes en el lateral
     await page.click('.lib-tab:has-text("Medios")')
-    // Temporizadores está en el lateral de Medios (llegará más adelante)
+    // Temporizadores está en el lateral de Medios
     await page.click('.media-side button:has-text("Temporizadores")')
-    await page.waitForSelector('.media-main .phase-pill')
+    await page.waitForSelector('.media-main .tm-add')
     await page.click('.media-side button:has-text("Vídeos")')
     await page.click('.lib-tools button:has-text("Añadir vídeos")')
     // el vídeo se sirve por trozos (Range): puede saltar a cualquier momento sin leer el archivo entero
@@ -585,6 +585,43 @@ try {
     await page.click('.lib-tab:has-text("Canciones")')
   })
 
+  await step('Temporizadores: crear con el editor, proyectar, pausar, añadir al servicio y fondo propio', async () => {
+    await page.click('.lib-tab:has-text("Medios")')
+    await page.click('.media-side button:has-text("Temporizadores")')
+    await page.click('.tm-add')
+    await page.fill('#tm-name', 'Antes del culto')
+    await page.fill('#tm-title', 'Comenzamos en')
+    await page.click('.tm-quick button:has-text("1′")')
+    await page.click('.tm-style[title="Tarjetas"]')
+    await page.waitForSelector('.tm-screen .tv-flip')
+    await page.click('.dialog button:has-text("Aceptar")')
+    await page.waitForSelector('.tm-tile:has-text("Antes del culto")')
+    // clic = Preparado quieto en 1:00; doble clic = en directo, contando
+    await page.click('.tm-tile')
+    await page.waitForFunction(() => document.querySelector('.monitor.prep .tv')?.getAttribute('aria-label') === '1:00')
+    await page.dblclick('.tm-tile')
+    await page.waitForFunction(() => /^0:5\d$/.test(document.querySelector('.monitor.live .tv')?.getAttribute('aria-label') ?? ''), null, { timeout: 5000 })
+    assert.ok(await page.locator('.monitor.live .tv-title:has-text("Comenzamos en")').count())
+    // pausa: el número deja de cambiar
+    await page.click('.tctl button[title="Pausa"]')
+    const a = await page.getAttribute('.monitor.live .tv', 'aria-label')
+    await page.waitForTimeout(1300)
+    assert.equal(await page.getAttribute('.monitor.live .tv', 'aria-label'), a)
+    await page.click('.tctl button[title="Seguir"]')
+    await page.click('.tctl button[title="Añadir un minuto"]')
+    await page.waitForFunction(() => /^1:5\d$/.test(document.querySelector('.monitor.live .tv')?.getAttribute('aria-label') ?? ''))
+    const n = await page.locator('.svc-item').count()
+    await page.click('.lib-tools button:has-text("Añadir al servicio")')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k + 1, n)
+    // fondo por defecto de los temporizadores desde la pestaña Fondos
+    await page.click('.lib-tab:has-text("Fondos")')
+    await page.click('.mgrid .bgtile >> nth=0')
+    await page.click('.lib-tools button:has-text("Temporizadores")')
+    await page.waitForFunction(() => [...document.querySelectorAll('.bgdefaults .bgslot')].some((s) => s.textContent.includes('temporizadores') && !s.textContent.includes('Ninguno')))
+    await page.keyboard.press('c')
+    await page.click('.lib-tab:has-text("Canciones")')
+  })
+
   await step('editor: fondo propio para una diapositiva de la canción', async () => {
     await page.click('table.grid td:has-text("Cuán Grande Es Él")')
     await page.click('.lib-tools button:has-text("Editar")')
@@ -665,7 +702,7 @@ try {
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible-caps.png') })
     await page.click('.lib-tab:has-text("Canciones")')
     // 2 canciones, el pasaje bíblico y el vídeo
-    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 5)
+    await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 6)
     assert.equal(await page.textContent('.svc-item .nm div'), 'Otra canción')
     // el pasaje bíblico del servicio se vuelve a cargar en Preparado
     await page.click('.svc-item:has-text("Juan 3:16-17")')

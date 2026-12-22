@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Film, Music, Plus } from 'lucide-react'
+import { BookOpen, Film, Music, Plus, Timer } from 'lucide-react'
 import type { MediaItem } from '@shared/types'
 import { api } from '../../api'
 import { mediaChanged, mediaUrl } from '../../state/media'
@@ -19,7 +19,7 @@ export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
   )
 }
 
-export type BadgeKind = 'song' | 'bible'
+export type BadgeKind = 'song' | 'bible' | 'timer'
 
 /** Marcas pequeñas que dicen dónde es fondo por defecto: ♪ canciones, libro = versículos. */
 export function Badges({ list }: { list: BadgeKind[] }): JSX.Element | null {
@@ -28,6 +28,7 @@ export function Badges({ list }: { list: BadgeKind[] }): JSX.Element | null {
     <span className="badges">
       {list.includes('song') && <span title="Fondo por defecto de las canciones"><Music size={11} /></span>}
       {list.includes('bible') && <span title="Fondo por defecto de los versículos"><BookOpen size={11} /></span>}
+      {list.includes('timer') && <span title="Fondo por defecto de los temporizadores"><Timer size={11} /></span>}
     </span>
   )
 }

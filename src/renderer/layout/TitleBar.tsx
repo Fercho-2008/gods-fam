@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import logo from '../assets/logo-mark-64.png'
+// icono de la aplicación (el logotipo con borde blanco se usa en el botón Logo y en la pantalla de inicio)
+import logo from '../assets/app-icon-64.png'
 import { Dropdown, type MenuEntry } from '../components/Dropdown'
 import { useOnline } from '../hooks/useOnline'
 import { useApp } from '../state/AppState'

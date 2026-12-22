@@ -1,5 +1,5 @@
 /** Pequeño bus de eventos de la interfaz (sin dependencias). */
-export type UiEvent = 'new-song' | 'focus-search' | 'rename-service' | 'media-changed' | 'feeds-changed'
+export type UiEvent = 'new-song' | 'focus-search' | 'rename-service' | 'media-changed' | 'feeds-changed' | 'timers-changed'
 
 export function emit(name: UiEvent): void {
   window.dispatchEvent(new CustomEvent(`gf:${name}`))
