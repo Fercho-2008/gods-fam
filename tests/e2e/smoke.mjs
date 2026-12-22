@@ -487,10 +487,10 @@ try {
     await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
     await page.click('.ctx-icons button[title^="Una sola vez"]')
     await page.waitForFunction(() => !document.querySelector('.mgrid .loop-badge'))
-    // ajuste a la pantalla desde el clic derecho: en Medios, por defecto «Mantener»; «Estirar» llega a la proyección
-    assert.equal(await out.evaluate(() => getComputedStyle(document.querySelector('video.sv-media')).objectFit), 'contain')
+    // ajuste a la pantalla desde el clic derecho: por defecto «Ampliar» (llena sin deformar); «Estirar» llega a la proyección
+    assert.equal(await out.evaluate(() => getComputedStyle(document.querySelector('video.sv-media')).objectFit), 'cover')
     await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
-    assert.match(await page.getAttribute('.ctx-icons >> nth=1 >> button.on', 'title'), /^Mantener/)
+    assert.match(await page.getAttribute('.ctx-icons >> nth=1 >> button.on', 'title'), /^Ampliar/)
     await page.click('.ctx-icons button[title^="Estirar"]')
     await out.waitForFunction(() => getComputedStyle(document.querySelector('video.sv-media')).objectFit === 'fill')
     // el mismo vídeo como fondo va siempre sin sonido
@@ -548,11 +548,30 @@ try {
     await page.fill('#feed-name', 'Cámara del púlpito')
     await page.click('.dialog button:has-text("Aceptar")')
     await page.waitForSelector('.feed-tile:has-text("Cámara del púlpito")')
-    // clic = Preparado (aviso, sin abrir la cámara), doble clic = en directo con imagen real
+    // clic = Preparado con la imagen en vivo (y la miniatura elegida también), doble clic = en directo
     await page.click('.feed-tile')
-    await page.waitForSelector('.monitor.prep .sv-feed-ph')
+    await page.waitForFunction(() => (document.querySelector('.monitor.prep .sv-feed video')?.videoWidth ?? 0) > 0, null, { timeout: 15000 })
+    await page.waitForFunction(() => (document.querySelector('.feed-tile.sel video')?.videoWidth ?? 0) > 0, null, { timeout: 15000 })
+    // las miniaturas de la lista no abren la cámara
+    assert.equal(await page.locator('.sr-ico .feed-video').count(), 0)
     await page.dblclick('.feed-tile')
-    await page.waitForFunction(() => (document.querySelector('.monitor.live .sv-feed-video')?.videoWidth ?? 0) > 0, null, { timeout: 15000 })
+    await page.waitForFunction(() => (document.querySelector('.monitor.live .sv-feed video')?.videoWidth ?? 0) > 0, null, { timeout: 15000 })
+    // por defecto llena la pantalla sin deformar; con la forma 4:3 forzada, el vídeo cubre todo el hueco
+    const cover = await page.evaluate(() => {
+      const box = document.querySelector('.monitor.live .feed-video').getBoundingClientRect()
+      const v = document.querySelector('.monitor.live .feed-video video').getBoundingClientRect()
+      return v.width >= box.width - 1 && v.height >= box.height - 1
+    })
+    assert.ok(cover, 'la cámara debe llenar la pantalla')
+    // clic derecho → Mantener
+    await page.click('.feed-tile', { button: 'right' })
+    assert.match(await page.getAttribute('.ctx-icons button.on', 'title'), /^Ampliar/)
+    await page.click('.ctx-icons button[title^="Mantener"]')
+    await page.waitForFunction(() => {
+      const box = document.querySelector('.monitor.live .feed-video')?.getBoundingClientRect()
+      const v = document.querySelector('.monitor.live .feed-video video')?.getBoundingClientRect()
+      return box && v && v.width < box.width - 2
+    })
     // editar: se guarda y sigue en la lista
     await page.click('.feed-tile', { button: 'right' })
     await page.click('.ctxmenu button:has-text("Editar")')

@@ -158,3 +158,5 @@
 .sv-feed-ph { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #101318; color: #c8ced8; font-family: Arial, sans-serif; text-align: center; padding: 60px; }
 .sv-feed-ph b { font-size: 90px; }
 .sv-feed-ph span { font-size: 60px; color: #8a93a0; }
+.feed-video { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.feed-video video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }

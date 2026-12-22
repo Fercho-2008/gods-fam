@@ -157,6 +157,9 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   (proyección y monitor En directo); en Preparado/miniaturas se ve un aviso. Elemento del servicio kind `camera` (se muestra «Fuente»).
   OBS Virtual Camera solo aparece con «Iniciar cámara virtual» pulsado; NVIDIA Broadcast con su programa abierto.
   e2e con `--use-fake-device-for-media-stream`. Subpestaña Temporizadores = «llegará pronto» (el usuario la configurará más adelante).
+  **Petición del usuario: por defecto TODO llena la pantalla sin deformar (`DEFAULT_FIT = 'cover'` en MediaLibrary.tsx)**, en medios,
+  fondos y fuentes; se cambia con el clic derecho. `components/FeedVideo.tsx` calcula el ajuste (también con forma 4:3/16:9 forzada).
+  La cámara se ve en vivo en Preparado (prop `live` de SlideView) y en la miniatura seleccionada; las demás miniaturas, en negro.
   OJO PowerShell: `Get-Content -Raw` + `Set-Content` estropea los acentos (lee en ANSI); usar `[IO.File]` con UTF-8.
 - ✅ Posición del texto (22-12-2026): `projection.textPos` top/center/bottom en Ajustes → General (`#set-tpos`); arriba = texto en el 58 % superior.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal. ✅ Resuelto: las vistas previas siguen la forma del proyector (`--out-ar`).

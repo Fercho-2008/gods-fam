@@ -66,7 +66,7 @@ export function PreviewPanel(): JSX.Element {
           <div className="monitor-wrap">
             <div className={`monitor prep${(preview && !noSlides) || (!preview && pending) ? ' has-slide' : ''}`}>
               <span className="badge">PREVIA</span>
-              {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} />}
+              {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} live />}
               {!preview && pending && <SlideView presentation={null} index={0} mode="clear" backgrounds={backgrounds} />}
             </div>
           </div>

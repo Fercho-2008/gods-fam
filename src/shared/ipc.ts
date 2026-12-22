@@ -122,6 +122,7 @@ const FeedConfigSchema = z.object({
   height: z.number().int().min(16).max(8192).nullable(),
   fps: z.number().min(1).max(240).nullable(),
   aspect: z.enum(['auto', '16:9', '4:3']),
+  fit: FitSchema.optional(),
   volume: z.number().min(0).max(1),
   muted: z.boolean()
 })

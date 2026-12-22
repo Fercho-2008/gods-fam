@@ -10,7 +10,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } fr
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
 import type { Background, DefaultBackgrounds, FeedSource, OutputMode, Presentation, Slide, TextLook, VideoControl } from '@shared/types'
 import logo from '../assets/logo-256.png'
-import { openFeed } from '../state/feeds'
+import { FeedVideo } from './FeedVideo'
 import './slideview.css'
 
 interface Props {
@@ -32,9 +32,11 @@ interface Props {
   audio?: boolean
   /** Pausa, volumen, repetir y volver al principio del vídeo en directo. */
   video?: VideoControl
+  /** Imagen en vivo de las fuentes (cámaras) sin reproducir vídeos: monitor de Preparado. */
+  live?: boolean
 }
 
-export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -71,7 +73,7 @@ export const SlideView = memo(function SlideView({ presentation, index, mode = '
   const contentNode =
     mode === 'logo' ? <img className="sv-logo" src={logo} alt="" draggable={false} />
     : mode === 'show' && feed ? (
-      <FeedContent src={feed} motion={!!motion} audio={!!audio} />
+      <FeedContent src={feed} active={!thumb && (!!motion || !!live)} audio={!!audio} />
     ) : mode === 'show' && media ? (
       <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} />
     ) : mode === 'show' && slide ? (
@@ -174,55 +176,28 @@ function MediaContent({ m, motion, audio, video }: { m: Background; motion: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restart])
   // ajuste elegido en el clic derecho de Medios (por defecto, mantener: entera con franjas)
-  const fit = { objectFit: m.fit ?? 'contain' } as const
+  const fit = { objectFit: m.fit ?? 'cover' } as const
   if (m.kind === 'image') return <img className="sv-media" style={fit} src={src} alt="" draggable={false} />
   if (!motion) return <video className="sv-media" style={fit} src={src + '#t=' + (m.thumbAt ?? 0.5)} muted preload="metadata" />
   return <video ref={ref} className="sv-media" style={fit} data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
 }
 
 /**
- * Fuente en directo. Solo se abre el dispositivo en la proyección y en el monitor de En directo;
- * en Preparado y en las miniaturas se ve un aviso (así no se abre la cámara diez veces).
+ * Fuente en directo. El dispositivo se abre en la proyección, en En directo y en Preparado (al seleccionarla);
+ * en las miniaturas se ve solo su nombre (así no se abre la cámara diez veces).
  */
-function FeedContent({ src, motion, audio }: { src: FeedSource; motion: boolean; audio: boolean }): JSX.Element {
-  const ref = useRef<HTMLVideoElement>(null)
+function FeedContent({ src, active, audio }: { src: FeedSource; active: boolean; audio: boolean }): JSX.Element {
   const [err, setErr] = useState<string | null>(null)
-  const key = `${src.videoDeviceId}|${src.videoLabel}|${src.audioDeviceId}|${src.width}|${src.height}|${src.fps}|${audio}`
-  useEffect(() => {
-    if (!motion) return
-    let stream: MediaStream | null = null
-    let alive = true
-    setErr(null)
-    openFeed(src, audio)
-      .then((s) => {
-        if (!alive) return s.getTracks().forEach((t) => t.stop())
-        stream = s
-        if (ref.current) {
-          ref.current.srcObject = s
-          void ref.current.play().catch(() => {})
-        }
-      })
-      .catch((e: Error) => alive && setErr(e.message))
-    return () => {
-      alive = false
-      stream?.getTracks().forEach((t) => t.stop())
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [motion, key])
-  useEffect(() => {
-    if (ref.current) ref.current.volume = src.muted ? 0 : src.volume
-  }, [src.volume, src.muted])
-  if (!motion || err)
+  if (!active || err)
     return (
       <div className="sv-feed-ph">
         <b>{src.videoLabel || 'Fuente'}</b>
-        <span>{err ?? 'Fuente en directo'}</span>
+        {err && <span>{err}</span>}
       </div>
     )
-  const box = src.aspect === 'auto' ? undefined : { aspectRatio: src.aspect.replace(':', ' / '), objectFit: 'fill' as const }
   return (
     <div className="sv-feed">
-      <video ref={ref} className="sv-feed-video" data-audio={audio ? '1' : '0'} style={box} muted={!audio || src.muted} playsInline />
+      <FeedVideo src={src} audio={audio} onError={setErr} />
     </div>
   )
 }

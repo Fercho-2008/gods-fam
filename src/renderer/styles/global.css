@@ -571,7 +571,7 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .feed-ico { display: flex; align-items: center; justify-content: center; color: #8fb7ff; background: #14181e; }
 .feed-ed { display: grid; grid-template-columns: minmax(320px, 1fr) 360px; gap: 14px; min-width: min(900px, 86vw); }
 .feed-prev { display: flex; flex-direction: column; gap: 6px; }
-.feed-screen { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 52vh; margin: auto 0; background: #000; border: 1px solid var(--seam); display: flex; align-items: center; justify-content: center; }
+.feed-screen { position: relative; width: 100%; aspect-ratio: var(--out-ar, 16 / 9); max-height: 52vh; margin: auto 0; background: #000; border: 1px solid var(--seam); display: flex; align-items: center; justify-content: center; }
 .feed-screen video { width: 100%; height: 100%; object-fit: contain; }
 .feed-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: var(--text-2); font-size: 13px; }
 .feed-level { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
@@ -589,3 +589,4 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .feed-form .check { display: flex; align-items: center; gap: 4px; }
 .feed-help { margin: 0; font-size: 11px; line-height: 1.4; }
 .feed-err { margin: 0; color: var(--warn); }
+.feed-ico { position: relative; overflow: hidden; }

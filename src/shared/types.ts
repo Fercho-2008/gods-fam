@@ -322,6 +322,8 @@ export interface FeedConfig {
   height: number | null
   fps: number | null
   aspect: FeedAspect
+  /** Ajuste a la pantalla (por defecto ampliar: llena sin deformar). */
+  fit?: MediaFit
   /** 0 a 1. */
   volume: number
   muted: boolean

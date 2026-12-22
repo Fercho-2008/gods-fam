@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Cctv, ListPlus, MonitorPlay, Plus } from 'lucide-react'
 import { feedPresentation } from '@shared/slides'
-import type { Feed } from '@shared/types'
+import type { Feed, MediaFit } from '@shared/types'
 import { api } from '../../api'
 import { useApp } from '../../state/AppState'
 import { feedsChanged, useFeeds } from '../../state/feeds'
 import { projection } from '../../state/projection'
 import { ContextMenu } from '../media/MediaTile'
+import { DEFAULT_FIT, FIT_ICON, FIT_LABEL } from '../media/MediaLibrary'
+import { FeedVideo } from '../../components/FeedVideo'
 import { FeedEditor } from './FeedEditor'
 
 /**
@@ -36,6 +38,20 @@ export function FeedsLibrary(): JSX.Element {
       notify(`Añadida al servicio: ${f.name}`)
     })
   }
+  /** Si estaba en Preparado o en directo, se actualiza con los ajustes nuevos. */
+  const refreshOutputs = (f: Feed): void => {
+    const p = projection.get()
+    if (p.preview?.key === `feed:${f.id}`) projection.setPreview(feedPresentation(f), p.previewItemId)
+    if (p.live?.key === `feed:${f.id}`) projection.showNow(feedPresentation(f))
+  }
+  const setFit = (f: Feed, fit: MediaFit): void =>
+    void run(async () => {
+      const { id, createdAt: _c, ...input } = f
+      const upd = await api('feeds:save', { ...input, fit }, id)
+      feedsChanged()
+      setSel(upd)
+      refreshOutputs(upd)
+    }, `${FIT_LABEL[fit]}: ${f.name}`)
   const remove = (f: Feed): void => {
     if (!confirm(`¿Quitar la fuente «${f.name}»? La cámara no se ve afectada.`)) return
     void run(async () => {
@@ -79,7 +95,8 @@ export function FeedsLibrary(): JSX.Element {
                 }}
                 title={`${f.videoLabel || 'Sin dispositivo'}\nClic: a Preparado · Doble clic: proyectar ahora · Clic derecho: más opciones`}
               >
-                <span className="mthumb feed-ico"><Cctv size={28} /></span>
+                {/* la imagen en vivo solo en la seleccionada; las demás, en negro con su icono */}
+                <span className="mthumb feed-ico">{sel?.id === f.id ? <FeedVideo src={f} /> : <Cctv size={28} />}</span>
                 <span className="nm">{f.name}</span>
               </div>
             ))}
@@ -90,6 +107,15 @@ export function FeedsLibrary(): JSX.Element {
             at={ctx}
             onClose={() => setCtx(null)}
             items={[
+              {
+                label: 'Ajuste a la pantalla',
+                icons: (Object.keys(FIT_LABEL) as MediaFit[]).map((k) => ({
+                  icon: FIT_ICON[k],
+                  title: FIT_LABEL[k] + (k === DEFAULT_FIT ? ' (normal)' : ''),
+                  on: (ctx.f.fit ?? DEFAULT_FIT) === k,
+                  onClick: () => setFit(ctx.f, k)
+                }))
+              },
               { label: 'Editar…', onClick: () => setEditor({ feed: ctx.f }) },
               { label: 'Añadir al servicio', onClick: () => addToService(ctx.f) },
               { label: 'Proyectar ahora', onClick: () => showNow(ctx.f) },
@@ -104,10 +130,7 @@ export function FeedsLibrary(): JSX.Element {
           onClose={() => setEditor(null)}
           onSaved={(f) => {
             setSel(f)
-            // si estaba en Preparado o en directo, se actualiza con los ajustes nuevos
-            const p = projection.get()
-            if (p.preview?.key === `feed:${f.id}`) projection.setPreview(feedPresentation(f), p.previewItemId)
-            if (p.live?.key === `feed:${f.id}`) projection.showNow(feedPresentation(f))
+            refreshOutputs(f)
           }}
         />
       )}

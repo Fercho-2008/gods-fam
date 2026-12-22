@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { RefreshCw, Volume2, VolumeX } from 'lucide-react'
-import type { Feed, FeedAspect, FeedConfig } from '@shared/types'
+import type { Feed, FeedAspect, FeedConfig, MediaFit } from '@shared/types'
 import { api, errMsg } from '../../api'
 import { Dialog } from '../../components/Dialog'
+import { FeedVideo } from '../../components/FeedVideo'
+import { DEFAULT_FIT } from '../media/MediaLibrary'
 import { useApp } from '../../state/AppState'
 import { feedsChanged, listDevices, openFeed, type Devices } from '../../state/feeds'
 
@@ -25,7 +27,6 @@ export function FeedEditor({ feed, onClose, onSaved }: { feed?: Feed; onClose():
   const [caps, setCaps] = useState<{ w: number; h: number; fps: number } | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [level, setLevel] = useState(0)
-  const video = useRef<HTMLVideoElement>(null)
   const set = (p: Partial<FeedConfig>): void => setCfg((c) => ({ ...c, ...p }))
 
   const refresh = (): void =>
@@ -50,10 +51,6 @@ export function FeedEditor({ feed, onClose, onSaved }: { feed?: Feed; onClose():
       .then((s) => {
         if (!alive) return s.getTracks().forEach((t) => t.stop())
         stream = s
-        if (video.current) {
-          video.current.srcObject = s
-          void video.current.play().catch(() => {})
-        }
         const vt = s.getVideoTracks()[0]
         const c = vt?.getCapabilities?.()
         setCaps(c ? { w: c.width?.max ?? 0, h: c.height?.max ?? 0, fps: c.frameRate?.max ?? 0 } : null)
@@ -107,8 +104,9 @@ export function FeedEditor({ feed, onClose, onSaved }: { feed?: Feed; onClose():
     >
       <div className="feed-ed">
         <div className="feed-prev">
-          <div className="feed-screen" style={cfg.aspect === 'auto' ? undefined : { aspectRatio: cfg.aspect.replace(':', ' / ') }}>
-            <video ref={video} muted playsInline style={cfg.aspect === 'auto' ? undefined : { objectFit: 'fill' }} />
+          {/* con la forma de la pantalla de proyección y el ajuste elegido: así se verá al proyectar */}
+          <div className="feed-screen">
+            {cfg.videoDeviceId && <FeedVideo src={cfg} />}
             {(err || !cfg.videoDeviceId) && <span className="feed-msg">{err ?? 'Elige un dispositivo de vídeo'}</span>}
           </div>
           <div className="feed-level" title="Nivel del sonido que llega (la vista previa no suena)">
@@ -193,6 +191,14 @@ export function FeedEditor({ feed, onClose, onSaved }: { feed?: Feed; onClose():
                 <option value="auto">Automática (la de la cámara)</option>
                 <option value="16:9">16:9 (panorámica)</option>
                 <option value="4:3">4:3</option>
+              </select>
+            </div>
+            <div className="field row">
+              <label htmlFor="feed-fit">Ajuste</label>
+              <select id="feed-fit" value={cfg.fit ?? DEFAULT_FIT} onChange={(e) => set({ fit: e.target.value as MediaFit })}>
+                <option value="cover">Ampliar (llena la pantalla sin deformar)</option>
+                <option value="contain">Mantener (se ve entera, con franjas)</option>
+                <option value="fill">Estirar (llena deformando)</option>
               </select>
             </div>
           </fieldset>

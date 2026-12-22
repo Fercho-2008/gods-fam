@@ -92,8 +92,8 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       if (sel?.id === m.id) setSel(upd)
     }, `Nombre cambiado: ${n}`)
   }
-  // Medios se ven enteros (mantener); los fondos llenan la pantalla (ampliar). Cada archivo puede tener el suyo.
-  const defaultFit: MediaFit = asItem ? 'contain' : 'cover'
+  // Todo llena la pantalla de proyección sin deformar (ampliar). Cada archivo puede tener el suyo (clic derecho).
+  const defaultFit: MediaFit = DEFAULT_FIT
   const setFit = (m: MediaItem, fit: MediaFit | null): void =>
     void run(async () => {
       const upd = await api('media:update', m.id, { fit })
@@ -264,12 +264,13 @@ function DefaultSlot({ label, m, onClear }: { label: string; m?: MediaItem; onCl
   )
 }
 
-const FIT_LABEL: Record<MediaFit, string> = {
+export const DEFAULT_FIT: MediaFit = 'cover'
+export const FIT_LABEL: Record<MediaFit, string> = {
   contain: 'Mantener (se ve entera, con franjas si no encaja)',
   fill: 'Estirar (llena la pantalla deformando)',
   cover: 'Ampliar (llena la pantalla recortando los bordes)'
 }
-const FIT_ICON: Record<MediaFit, JSX.Element> = { contain: <Shrink size={16} />, fill: <MoveHorizontal size={16} />, cover: <ZoomIn size={16} /> }
+export const FIT_ICON: Record<MediaFit, JSX.Element> = { contain: <Shrink size={16} />, fill: <MoveHorizontal size={16} />, cover: <ZoomIn size={16} /> }
 
 type MediaView = 'large' | 'medium' | 'small'
 const VIEW_LABEL: Record<MediaView, string> = { large: 'Iconos grandes', medium: 'Iconos medianos', small: 'Iconos pequeños' }
