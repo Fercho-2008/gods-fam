@@ -52,6 +52,7 @@ export async function speak(text: string, o: { voice: string; rate: number; volu
   stopSpeaking()
   const el = new Audio()
   current = el
+  currentEnv = envelope(bytes)
   try {
     // primero la salida y después el audio: así nunca llega ni un instante a otro dispositivo
     await (el as HTMLAudioElement & { setSinkId(id: string): Promise<void> }).setSinkId(sink)
@@ -67,6 +68,59 @@ export async function speak(text: string, o: { voice: string; rate: number; volu
     if (current === el) current = null
     URL.revokeObjectURL(url)
   }
+}
+
+/** Volumen de la voz en cada tramo de 30 ms (0–1), calculado del propio WAV antes de reproducirlo. */
+let currentEnv: Float32Array | null = null
+const ENV_MS = 30
+
+function envelope(wav: Uint8Array): Float32Array | null {
+  try {
+    const v = new DataView(wav.buffer, wav.byteOffset, wav.byteLength)
+    // busca los trozos «fmt » y «data» del WAV (PCM 16 bits)
+    let p = 12
+    let rate = 16000
+    let ch = 1
+    while (p + 8 <= wav.length) {
+      const id = String.fromCharCode(wav[p], wav[p + 1], wav[p + 2], wav[p + 3])
+      const size = v.getUint32(p + 4, true)
+      if (id === 'fmt ') {
+        ch = v.getUint16(p + 10, true)
+        rate = v.getUint32(p + 12, true)
+        if (v.getUint16(p + 22, true) !== 16) return null
+      } else if (id === 'data') {
+        const start = p + 8
+        const n = Math.floor(Math.min(size, wav.length - start) / 2 / ch)
+        const step = Math.max(1, Math.round((rate * ENV_MS) / 1000))
+        const out = new Float32Array(Math.ceil(n / step))
+        let peak = 0
+        for (let k = 0; k < out.length; k++) {
+          let sum = 0
+          let m = 0
+          for (let i = k * step; i < Math.min(n, (k + 1) * step); i += 2) {
+            const s = v.getInt16(start + i * 2 * ch, true) / 32768
+            sum += s * s
+            m++
+          }
+          out[k] = m ? Math.sqrt(sum / m) : 0
+          if (out[k] > peak) peak = out[k]
+        }
+        if (peak > 0) for (let k = 0; k < out.length; k++) out[k] = Math.min(1, out[k] / peak)
+        return out
+      }
+      p += 8 + size + (size % 2)
+    }
+  } catch {
+    /* WAV raro: la esfera usa un pulso suave */
+  }
+  return null
+}
+
+/** Volumen de lo que está diciendo el asistente ahora mismo (0–1), o null si no habla. */
+export function speakingLevel(): number | null {
+  const el = current
+  if (!el || el.paused || !currentEnv) return null
+  return currentEnv[Math.min(currentEnv.length - 1, Math.floor((el.currentTime * 1000) / ENV_MS))] ?? 0
 }
 
 export function stopSpeaking(): void {

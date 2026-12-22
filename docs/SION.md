@@ -147,3 +147,9 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
   del móvil no se apaga (Wake Lock); al salir de la página se para y lo avisa. Lab: «Oye SION, pasa a negro» → pantalla en negro ✔.
 - ✅ Orden de un tirón con pausita tras el nombre: el motor ignora el nombre mal oído («oyes cien») como frase suelta y sigue
   escuchando la orden (`stripWakeLoose`, `isScrap` en engine.ts). Antes se perdía la orden mientras procesaba ese trozo.
+- ✅ **Esfera 3D nueva** (22-12-2026, elegida por el usuario: mezcla de «Reactor» y «Holograma»): `src/renderer/sion/orb3d.ts`.
+  Dentro esfera de 460 puntos, alrededor icosfera (42 vértices, 120 aristas) con barrido de luz, fuera dos órbitas con su luz.
+  Proyección en perspectiva a mano en Canvas 2D, 30 fps, solo mientras se ve: 1,8 ms por fotograma medido.
+  Se mueve con el VOLUMEN de quien habla: micrófono (usted) o la voz del asistente (`speakingLevel()` en speaker.ts calcula el
+  volumen del propio WAV cada 30 ms). Con la voz: la malla saca picos, la esfera interior se hincha, el núcleo crece, las órbitas
+  aceleran y cada golpe de voz lanza una onda. Sube al momento y baja despacio (no tiembla). Movimiento reducido respetado.

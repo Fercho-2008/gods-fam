@@ -112,6 +112,7 @@ try {
     const prep = await page.evaluate(() => document.querySelector('.panel-head.prep')?.closest('.panel')?.textContent?.slice(0, 120))
     const liveAfter = await page.evaluate(() => document.querySelector('.panel-head.live')?.closest('.panel')?.textContent?.slice(0, 80))
     log('Dijo:', JSON.stringify(await page.evaluate(() => window.__sayings)))
+    log('Asistente al final:', (await inv('settings:get')).data?.sion?.assistant)
     log('Preparado:', prep)
     log('En directo sin cambios:', liveBefore === liveAfter ? 'SÍ' : 'NO', `(${liveAfter})`)
     await page.click('.tb-sion-set')
