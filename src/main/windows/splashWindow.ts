@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { BrowserWindow, nativeImage } from 'electron'
 import { APP_VERSION } from '../version'
 
@@ -88,7 +89,8 @@ export function createSplashWindow(iconPath: string): BrowserWindow {
     icon: nativeImage.createFromPath(iconPath),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, javascript: false, spellcheck: false }
   })
-  const logo = `data:image/png;base64,${readFileSync(iconPath).toString('base64')}`
+  // el logotipo (rojo con borde blanco redondeado) está junto al icono: resources/logo.png
+  const logo = `data:image/png;base64,${readFileSync(join(dirname(iconPath), 'logo.png')).toString('base64')}`
   win.once('ready-to-show', () => win.show())
   void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html(logo))}`)
   return win

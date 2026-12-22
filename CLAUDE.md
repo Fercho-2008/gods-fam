@@ -21,8 +21,10 @@ El usuario escribe en español: responde y escribe toda la interfaz y la documen
 - **Fuente por defecto de canciones y versículos (lo proyectado): Tahoma** (ajustes `projection.songFont` / `projection.bibleFont`).
 - **Logotipo oficial proporcionado por el usuario** (corona de espinas + corazón en blanco sobre rojo `#B30D0C`,
   texto «I'M PART OF GOD'S FAM»), **siempre con borde blanco redondeado**. No inventar otro logo.
-  Original: `build/brand/logo-original.webp`. Iconos generados: `build/icon.ico` (256–48 px logo completo;
-  32/24/16 px variante simplificada sin texto), `build/icon.png`, `resources/icon.png`, `src/renderer/assets/`.
+  Original: `build/brand/logo-original.webp`; el logo dentro del programa está en `resources/logo.png` (pantalla de inicio) y `src/renderer/assets/`.
+- **Icono de la app (23-12-2026, imagen del usuario)**: corazón con corona de espinas en rojo, tipo pegatina con borde blanco
+  (original `build/brand/icon-original.webp`). `build/icon.ico` (256–48 px con detalle; 32/24/16 px en rojo liso con borde blanco más grueso),
+  `build/icon.png` (1024), `resources/icon.png` (256, icono de las ventanas). Solo cambia el icono, NO el logotipo.
 - Trabajar **por fases**; no avanzar si lo anterior no funciona; **no marcar nada como hecho sin probarlo**;
   distinguir: ✅ probada · 🟡 parcial · ⏳ pendiente · 🔌 requiere hardware · 📜 requiere licencia · ❔ no probada.
 - No copiar código, recursos ni marca de EasyWorship. No incluir Biblias con copyright sin licencia.
