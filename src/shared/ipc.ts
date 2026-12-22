@@ -107,7 +107,8 @@ export const SettingsSchema = z.object({
       capsOff: z.array(z.string().trim().min(1).max(60)).max(500).default([])
     })
     .prefault({}),
-  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140) }).prefault({}),
+  /** look = diseño del programa (solo aspecto): clásico (el de siempre), moderno o estilo Mac. */
+  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('clasico') }).prefault({}),
   /** GOD'S FAM CHECK y vigilancia del equipo. */
   check: z
     .object({

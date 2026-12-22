@@ -127,6 +127,8 @@ export interface ServiceItemInput {
   data?: Record<string, unknown>
 }
 
+export type UiLook = 'clasico' | 'moderno' | 'mac'
+
 export interface Settings {
   outputs: {
     projectionDisplayId: number | null
@@ -140,7 +142,7 @@ export interface Settings {
   projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
-  ui: { thumbSize: number }
+  ui: { thumbSize: number; look: UiLook }
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
 }

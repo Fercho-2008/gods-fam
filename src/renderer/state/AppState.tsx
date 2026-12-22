@@ -45,6 +45,11 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [db, setDb] = useState<DbStatus | null>(null)
   const [settings, setSettings] = useState<Settings | null>(null)
+  // diseño del programa: una marca en <html>; los estilos de cada diseño están en styles/looks.css
+  const look = settings?.ui.look ?? 'clasico'
+  useEffect(() => {
+    document.documentElement.dataset.look = look
+  }, [look])
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [service, setService] = useState<ServiceWithItems | null>(null)
   const [selectedItemId, selectItem] = useState<string | null>(null)

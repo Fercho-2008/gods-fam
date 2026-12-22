@@ -72,6 +72,9 @@ CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub A
   	ypeperf (contadores GPU Engine, valen en Windows en español), temperatura GPU por nvidia-smi (0 °C = no disponible: la 940M
   da 0), placa por WMI MSAcpi_ThermalZoneTemperature. Ajustes check.* y ssistant.songsOnStartup. Canales check:run,
   monitor:get, perf:report (la proyección informa de fotogramas perdidos), evento monitor:update.
+- ✅ Diseños del programa (22-12-2026, petición del usuario: probar algo más moderno sin perder el clásico): ajuste
+  ui.look clasico/moderno/mac → <html data-look> (AppState) + src/renderer/styles/looks.css. El clásico es global.css sin tocar.
+  OJO: las reglas generales de button/input en looks.css van con :where() (especificidad baja) para no pisar botones con clase.
 - ✅ Asistente de canciones modules/services/SongsAssistant.tsx: una vez por sesión (sessionStorage = pp:info.startedAt,
   porque Electron conserva sessionStorage entre arranques), no aparece si hay algo en directo.
 - ✅ Temporizadores (22-12-2026): migración v10 	imers, ConfigItemsRepo (base de feeds y timers), src/shared/timer.ts (	imerValue),

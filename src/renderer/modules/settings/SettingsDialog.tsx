@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import type { BackupInfo } from '@shared/types'
+import type { BackupInfo, UiLook } from '@shared/types'
 import { DEFAULT_CAPS } from '@shared/autocaps'
 import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
@@ -130,8 +130,30 @@ function SongsSettings(): JSX.Element {
 function General(): JSX.Element {
   const { settings, updateSettings } = useApp()
   const s = settings!
+  const looks: { id: UiLook; name: string; desc: string }[] = [
+    { id: 'clasico', name: 'Clásico', desc: 'El de siempre: paneles pegados y esquinas rectas.' },
+    { id: 'moderno', name: 'Moderno', desc: 'Paneles separados, esquinas redondeadas y botones planos.' },
+    { id: 'mac', name: 'Estilo Mac', desc: 'Más suave y redondeado, con pestañas tipo interruptor.' }
+  ]
   return (
     <>
+      <div className="field">
+        <label>Diseño del programa</label>
+        <div className="look-pick" role="radiogroup" aria-label="Diseño del programa">
+          {looks.map((l) => (
+            <button key={l.id} role="radio" aria-checked={s.ui.look === l.id} className={'look-card' + (s.ui.look === l.id ? ' on' : '')} onClick={() => void updateSettings({ ui: { look: l.id } })}>
+              <span className={`look-mini lm-${l.id}`} aria-hidden>
+                <i className="lm-bar" />
+                <i className="lm-a" /><i className="lm-b" /><i className="lm-c" />
+                <i className="lm-d" />
+              </span>
+              <b>{l.name}</b>
+              <span className="muted">{l.desc}</span>
+            </button>
+          ))}
+        </div>
+        <span className="muted">Solo cambia el aspecto de esta ventana (no lo que se proyecta). Puedes volver al clásico cuando quieras.</span>
+      </div>
       <div className="field">
         <label>Guardado automático</label>
         <span className="muted">Cada cambio se guarda en la base de datos al instante. No hace falta guardar a mano.</span>

@@ -5,6 +5,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- Diseño del programa en Ajustes → General: «Clásico» (el de siempre), «Moderno» (paneles separados, esquinas
+  redondeadas, botones planos) y «Estilo Mac» (más suave, pestañas tipo interruptor, azul de sistema). Solo cambia el
+  aspecto de la ventana principal, no lo proyectado; se vuelve al clásico cuando se quiera.
 - GOD'S FAM CHECK (botón «Check», Ctrl+K, menú Herramientas): comprueba el servicio antes del culto y lo separa en
   errores críticos, advertencias y recomendaciones, cada uno con su solución. Revisa: canciones (sin letra, secciones vacías,
   diapositivas largas, orden con secciones que no existen, posibles faltas usando las Biblias instaladas como diccionario),

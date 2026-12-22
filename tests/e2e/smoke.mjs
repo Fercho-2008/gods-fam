@@ -653,6 +653,13 @@ try {
     const first = await page.locator('select >> nth=0').locator('option >> nth=1').getAttribute('value')
     await page.selectOption('select >> nth=0', first)
     await page.waitForFunction(() => document.querySelector('.statusbar')?.textContent?.includes('Proyección: ') && !document.querySelector('.statusbar')?.textContent?.includes('sin asignar'))
+    // diseño del programa: se cambia al momento, se guarda y se puede volver al clásico
+    await page.click('.tabs-h button:has-text("General")')
+    await page.click('.look-card:has-text("Moderno")')
+    await page.waitForFunction(() => document.documentElement.dataset.look === 'moderno')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.look === 'moderno')
+    await page.click('.look-card:has-text("Clásico")')
+    await page.waitForFunction(() => document.documentElement.dataset.look === 'clasico')
     await page.click('.tabs-h button:has-text("Copias")')
     await page.click('.dialog button:has-text("Crear copia ahora")')
     await page.waitForSelector('.dialog td:has-text("manual")')
