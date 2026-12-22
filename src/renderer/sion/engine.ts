@@ -106,7 +106,9 @@ export class SionEngine {
           URL.revokeObjectURL(blobUrl)
         }
       } catch (e) {
-        this.emit({ type: 'error', code: 'model', message: 'No se pudo cargar el modelo de voz' })
+        // 404 = falta el archivo (copia sin el modelo): se arregla abriendo el programa una vez con Internet
+        const missing = e instanceof Error && e.message === 'modelo 404'
+        this.emit({ type: 'error', code: 'model', message: missing ? 'Falta el modelo de voz: abra el programa una vez con Internet' : 'No se pudo cargar el modelo de voz' })
         throw e
       }
     }
