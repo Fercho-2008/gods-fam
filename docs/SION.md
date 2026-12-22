@@ -13,6 +13,9 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
     «shalom» y «edén» (palabras raras en español);
   - el modelo de voz va **dentro del instalador y de la actualización** (nadie instala nada aparte);
   - SION llega a todos como actualización **0.4.0 solo cuando esté terminado y probado**, desactivado por defecto.
+  - **solo un asistente activo a la vez** (se elige en Configuración; por defecto SION);
+  - animación: estilo **interfaz holográfica tipo HUD** (inspiración Iron Man, diseño propio, sin copiar nada de Marvel),
+    **rojo protagonista**, resto de colores libres, **llamativa y más grande** que los 100–130 px de la spec (≈200 px).
 - ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)
