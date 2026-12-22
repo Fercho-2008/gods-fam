@@ -30,6 +30,8 @@ export type Intent =
   | { kind: 'yes' }
   | { kind: 'no' }
   | { kind: 'disable' }
+  /** Orden probable pero no segura: el asistente pregunta («¿Quiere la pantalla en negro?») y solo actúa con un «sí». */
+  | { kind: 'maybe'; intent: Intent; question: string }
   | { kind: 'unknown'; text: string }
 
 /** minúsculas, sin acentos ni signos, espacios simples */
@@ -218,6 +220,8 @@ export function interpret(text: string): Intent {
       }
     }
   }
+  const so = screenOnly(t)
+  if (so) return so
   const pv = PROJECT_VERBS.exec(t)
   if (pv) return contentIntent(t.slice(pv[0].length).trim(), true)
   const pr = PREPARE_VERBS.exec(t)
@@ -226,5 +230,49 @@ export function interpret(text: string): Intent {
   const ref = readBibleRef(t)
   if (ref) return { kind: 'bible', ref, project: false }
   if (/^(la cancion|cancion|el himno|himno|el canto|canto) /.test(t)) return contentIntent(t, false)
-  return { kind: 'unknown', text }
+  return looseIntent(t) ?? { kind: 'unknown', text }
+}
+
+// ---------------------------------------------------------------- frases libres («pasa a blanco», «cambia a negro»…)
+
+const FILLER = /\b(la|el|lo|pantalla|de|color|todo|ya|ahora|rapido|pon|ponme|ponlo|ponla|pasa|pasate|cambia|cambiate|vete|ve|ir|vamos|quiero|haz|deja|dejalo|dejala|muestra|mostrar|saca|activa|a|al|en|modo|fondo|y)\b/g
+
+/** Frase que SOLO habla de la pantalla («pasa a blanco», «ponme el negro», «cambia la pantalla a logo»). */
+function screenOnly(t: string): Intent | null {
+  const hits = SCREEN_WORDS.filter(([re]) => re.test(t))
+  if (hits.length !== 1) return null
+  const rest = hits.reduce((s, [re]) => s.replace(new RegExp(re.source, 'g'), ' '), t).replace(FILLER, ' ').trim()
+  return rest ? null : { kind: 'screen', mode: hits[0][1] }
+}
+
+const SCREEN_WORDS: [RegExp, 'black' | 'white' | 'logo' | 'clear', string][] = [
+  [/\bnegr[oa]s?\b|\boscur[oa]\b|\bapaga la pantalla\b/, 'black', '¿Quiere la pantalla en negro?'],
+  [/\bblanc[oa]s?\b/, 'white', '¿Quiere la pantalla en blanco?'],
+  [/\blogo(tipo)?\b/, 'logo', '¿Quiere mostrar el logo?'],
+  [/\blimpi[aeo]r?\b|\bquita(r)? (el|la|los) (texto|letra|versiculo)s?\b|\bsin texto\b/, 'clear', '¿Quiere limpiar la pantalla?']
+]
+const ACTION_WORDS = /\b(pasa|pasate|cambia|cambiate|pon|ponme|ponlo|ponla|vete|ve|ir|vamos|quiero|haz|deja|dejalo|dejala|muestra|saca|mete|activa|a|al|en)\b/
+
+/**
+ * Último recurso, por palabras clave. Frase corta y con una sola idea clara → se hace; si es larga o mezcla ideas
+ * → se pregunta. Nunca proyecta contenido nuevo por palabras sueltas.
+ */
+function looseIntent(t: string): Intent | null {
+  const words = t.split(' ').length
+  const screens = SCREEN_WORDS.filter(([re]) => re.test(t))
+  if (screens.length === 1) {
+    const [, mode, question] = screens[0]
+    const intent: Intent = { kind: 'screen', mode }
+    return screenOnly(t) ?? (words <= 5 && ACTION_WORDS.test(t) ? intent : { kind: 'maybe', intent, question })
+  }
+  if (screens.length > 1) return null // «negro o blanco»: no se adivina
+  const next = /\b(siguiente|sigue|la que sigue|adelante|avanza|pasa de)\b/.test(t)
+  const prev = /\b(anterior|atras|retrocede|vuelve)\b/.test(t)
+  if (next !== prev) {
+    const intent: Intent = next ? { kind: 'next' } : { kind: 'prev' }
+    return words <= 5 ? intent : { kind: 'maybe', intent, question: next ? '¿Quiere preparar la siguiente diapositiva?' : '¿Quiere preparar la diapositiva anterior?' }
+  }
+  if (/\b(proyecta\w*|en directo|a directo|al directo|a pantalla|en pantalla)\b/.test(t)) return { kind: 'maybe', intent: { kind: 'project' }, question: '¿Quiere proyectar lo que está preparado?' }
+  if (/\b(pausa|para el|deten)\b/.test(t) && /\bvideo\b/.test(t)) return { kind: 'video', action: 'pause' }
+  return null
 }

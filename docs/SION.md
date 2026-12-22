@@ -53,7 +53,14 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
     `'wasm-unsafe-eval'` y `worker-src blob:`, `src/main/sion/tts.ts` (voz WinRT en un PowerShell aparte),
     canales `sion:voices/speak/stop`.
   - ✅ `src/renderer/sion/engine.ts` (micrófono elegido → detector → orden; sin grabar nada).
-  - ⏳ salida por los cascos, intérprete, ejecutor, esfera, icono y panel propio.
+  - ✅ `speaker.ts` (solo por la salida elegida; si no está, no suena), `src/shared/sion/interpret.ts` (reglas, números
+    hablados, libros, traducciones; 12 pruebas en `tests/unit/sion.test.ts`), `executor.ts` (usa setPreview /
+    selectPreview / goLive / showNow / toggleMode / vídeo; preguntas «¿Quiere que lo proyecte?», elegir entre varias
+    canciones, «ahora el 29» con contexto de 3 min, respuestas pendientes 25 s).
+  - Petición del usuario: **entender frases ambiguas** («pasa a blanco», «cambia a negro», «ponme el negro», «vete a
+    negro ya»). Si la frase solo habla de la pantalla se hace; si es larga o dudosa, **pregunta** («¿Quiere la pantalla
+    en negro?») y solo actúa con «sí»; si mezcla ideas («negro o blanco») dice que no ha entendido.
+  - ⏳ esfera, icono propio con el logo, panel de ajustes y controlador de estados.
 - (antiguo) Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)

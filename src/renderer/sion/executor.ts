@@ -17,6 +17,7 @@ import { bibleToPresentation, songToPresentation } from '../state/loaders'
 export type Pending =
   | { type: 'confirm-project'; label: string }
   | { type: 'choose-song'; options: { id: string; title: string }[]; project: boolean }
+  | { type: 'confirm-intent'; intent: Intent }
 
 export interface Reply {
   say: string
@@ -157,12 +158,15 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       return doMedia(intent.query, intent.media, intent.project)
     case 'project':
       return doProject()
+    case 'maybe':
+      return { say: intent.question, ask: { type: 'confirm-intent', intent: intent.intent } }
     case 'yes':
+      if (pending?.type === 'confirm-intent') return run(pending.intent, settings, null)
       if (pending?.type === 'confirm-project') return doProject()
       if (pending?.type === 'choose-song') return { say: 'Dígame cuál: la primera, la segunda o la tercera.', ask: pending }
       return { say: 'No tengo ninguna pregunta pendiente.' }
     case 'no':
-      return { say: pending ? 'De acuerdo. Se queda preparado.' : 'De acuerdo.' }
+      return { say: pending?.type === 'confirm-project' ? 'De acuerdo. Se queda preparado.' : 'De acuerdo.' }
     case 'choose': {
       if (pending?.type !== 'choose-song') return { say: 'No tengo ninguna lista abierta.' }
       const o = pending.options[intent.index - 1]

@@ -80,6 +80,18 @@ describe('SION · órdenes', () => {
     expect(interpret('pon el vídeo de anuncios')).toEqual({ kind: 'media', query: 'anuncios', media: 'video', project: false })
     expect(interpret('pon juan tres dieciséis en la nvi')).toMatchObject({ kind: 'bible', translation: 'NVI', project: false })
   })
+  it('frases libres de pantalla: claras se hacen, dudosas se preguntan', () => {
+    expect(interpret('pasa a blanco')).toEqual({ kind: 'screen', mode: 'white' })
+    expect(interpret('cambia a negro')).toEqual({ kind: 'screen', mode: 'black' })
+    expect(interpret('ponme el negro')).toEqual({ kind: 'screen', mode: 'black' })
+    expect(interpret('cambia la pantalla a logo')).toEqual({ kind: 'screen', mode: 'logo' })
+    expect(interpret('vete a negro ya')).toEqual({ kind: 'screen', mode: 'black' })
+    expect(interpret('pasa a la siguiente')).toEqual({ kind: 'next' })
+    expect(interpret('vuelve a la anterior')).toEqual({ kind: 'prev' })
+    expect(interpret('creo que deberíamos dejar la pantalla un poco más oscura')).toMatchObject({ kind: 'maybe', intent: { kind: 'screen', mode: 'black' } })
+    expect(interpret('negro o blanco').kind).toBe('unknown')
+    expect(interpret('pon la canción blanco como la nieve')).toEqual({ kind: 'song', query: 'blanco como la nieve', project: false })
+  })
   it('lo que no entiende no hace nada', () => {
     expect(interpret('y entonces el señor les dijo a sus discípulos que fueran').kind).toBe('unknown')
     expect(interpret('').kind).toBe('unknown')
