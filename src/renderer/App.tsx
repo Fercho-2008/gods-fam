@@ -12,6 +12,9 @@ import { useShortcuts } from './hooks/useShortcuts'
 import { AboutDialog, ShortcutsDialog } from './modules/help/HelpDialogs'
 import { ServicesDialog } from './modules/services/ServicesDialog'
 import { SettingsDialog } from './modules/settings/SettingsDialog'
+import { CheckDialog } from './modules/check/CheckDialog'
+import { SideAlerts } from './components/SideAlerts'
+import { initMonitor, runCheck } from './state/check'
 import { AppProvider, useApp } from './state/AppState'
 
 function Shell(): JSX.Element {
@@ -44,15 +47,19 @@ function Shell(): JSX.Element {
     W: () => projection.toggleMode('white'),
     L: () => projection.toggleMode('logo'),
     C: () => projection.toggleMode('clear'),
-    F5: cmd.toggleOutput
+    F5: cmd.toggleOutput,
+    'Ctrl+K': cmd.check
   })
   useEffect(() => initProjection(), [])
+  useEffect(() => initMonitor(), [])
   // Al arrancar se recuperan los fondos guardados y la duración del fundido.
   const settings = useApp().settings
   useEffect(() => {
     if (!ready) return
     projection.setTransition(settings?.projection.transitionMs ?? 500)
     void restoreBackgrounds(settings).catch(() => {})
+    // comprobación breve al abrir (opcional): no bloquea nada y solo avisa al lado si hay algo
+    if (settings?.check.onStartup) setTimeout(() => void runCheck(true).catch(() => {}), 4000)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
 
@@ -75,6 +82,8 @@ function Shell(): JSX.Element {
       {dialog === 'about' && <AboutDialog />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
       {dialog === 'services' && <ServicesDialog />}
+      {dialog === 'check' && <CheckDialog />}
+      <SideAlerts />
       <Toasts />
     </div>
   )

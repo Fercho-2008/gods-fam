@@ -6,7 +6,7 @@ import { emit } from '../utils/events'
 import { projection } from '../state/projection'
 import { LAYOUT_KEYS } from './Workspace'
 
-export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups'
+export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check'
 
 export interface Commands {
   newService(): void
@@ -28,6 +28,7 @@ export interface Commands {
   settings(tab: SettingsTab): void
   shortcuts(): void
   about(): void
+  check(): void
   toggleOutput(): void
 }
 
@@ -94,6 +95,7 @@ export function useCommands(): Commands {
       },
       shortcuts: () => setDialog('shortcuts'),
       about: () => setDialog('about'),
+      check: () => setDialog('check'),
       toggleOutput: () =>
         void run(async () => {
           const s = await projection.toggleOutput()

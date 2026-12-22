@@ -4,6 +4,7 @@
  */
 import { z } from 'zod'
 import type { InvokeChannel } from './channels'
+import type { CheckReport, MonitorSnapshot } from './check'
 import type {
   Feed,
   Timer,
@@ -106,7 +107,24 @@ export const SettingsSchema = z.object({
       capsOff: z.array(z.string().trim().min(1).max(60)).max(500).default([])
     })
     .prefault({}),
-  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140) }).prefault({})
+  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140) }).prefault({}),
+  /** GOD'S FAM CHECK y vigilancia del equipo. */
+  check: z
+    .object({
+      onStartup: z.boolean().default(true),
+      monitor: z.boolean().default(true),
+      cpuMax: z.number().int().min(50).max(100).default(90),
+      gpuMax: z.number().int().min(50).max(100).default(95),
+      cpuTempMax: z.number().int().min(50).max(110).default(90),
+      gpuTempMax: z.number().int().min(50).max(110).default(87),
+      dropMax: z.number().int().min(1).max(50).default(10),
+      sustainSec: z.number().int().min(5).max(300).default(30),
+      /** Minutos antes de volver a mostrar un aviso que se cerró. */
+      repeatMin: z.number().int().min(1).max(120).default(10)
+    })
+    .prefault({}),
+  /** Asistente «¿Qué canciones tenemos para hoy?» al abrir. */
+  assistant: z.object({ songsOnStartup: z.boolean().default(true) }).prefault({})
 })
 
 const patch = z.record(z.string(), z.unknown())
@@ -236,7 +254,10 @@ export const ipcSchemas = {
   'timers:save': z.tuple([TimerConfigSchema.extend({ name: z.string().trim().min(1).max(200) }), id.optional()]),
   'timers:remove': z.tuple([id]),
   'media:update': z.tuple([id, z.object({ name: z.string().trim().min(1).max(200).optional(), thumbAt: z.number().min(0).max(86_400).nullable().optional(), fit: FitSchema.nullable().optional() })]),
-  'media:setLoop': z.tuple([id, z.boolean()])
+  'media:setLoop': z.tuple([id, z.boolean()]),
+  'check:run': z.tuple([]),
+  'monitor:get': z.tuple([]),
+  'perf:report': z.tuple([z.number().int().min(0).max(1e9), z.number().int().min(0).max(1e9)])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
 export type IpcArgs<C extends InvokeChannel> = z.input<(typeof ipcSchemas)[C]>
@@ -299,4 +320,7 @@ export interface IpcResults {
   'timers:save': Timer
   'timers:remove': void
   'media:setLoop': MediaItem
+  'check:run': Omit<CheckReport, 'ranAt'>
+  'monitor:get': MonitorSnapshot
+  'perf:report': void
 }

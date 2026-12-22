@@ -656,6 +656,27 @@ try {
     await page.keyboard.press('Escape')
   })
 
+  await step('GOD\'S FAM CHECK: informe con niveles, estado del equipo, nada se modifica y se puede desactivar al iniciar', async () => {
+    const before = await page.evaluate(async () => JSON.stringify((await window.gf.invoke('services:current')).data.items))
+    await page.click('.tb-check')
+    await page.waitForSelector('.ck-hero')
+    await page.waitForFunction(() => !document.querySelector('.ck-state')?.textContent.includes('Comprobando'), null, { timeout: 30000 })
+    for (const h of ['Errores críticos', 'Advertencias', 'Recomendaciones']) assert.ok(await page.locator(`.ck-sec h3:has-text("${h}")`).count())
+    // la fuente de prueba (cámara falsa) responde: no debe salir «no responde»
+    assert.equal(await page.locator('.ck-title:has-text("no responde")').count(), 0)
+    await page.click('.dialog-foot button:has-text("Volver a comprobar"), .dialog button:has-text("Volver a comprobar")')
+    await page.waitForFunction(() => !document.querySelector('.ck-state')?.textContent.includes('Comprobando'), null, { timeout: 30000 })
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'check.png') })
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(async () => JSON.stringify((await window.gf.invoke('services:current')).data.items)), before)
+    // desactivar la comprobación al iniciar (se recuerda)
+    await page.keyboard.press('Control+,')
+    await page.click('.tabs-h button:has-text("Comprobación")')
+    await page.click('#set-check-start')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.check.onStartup === false)
+    await page.keyboard.press('Escape')
+  })
+
   await step('menús desplegables', async () => {
     await page.click('.menu-btn:has-text("Archivo")')
     await page.waitForSelector('.dropdown .item:has-text("Nuevo servicio")')

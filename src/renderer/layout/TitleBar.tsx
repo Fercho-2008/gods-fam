@@ -54,6 +54,8 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Alerta…', phase: 'Fase 4' }
       ],
       Herramientas: [
+        { label: "GOD'S FAM CHECK (comprobar antes del culto)…", shortcut: 'Ctrl+K', action: cmd.check },
+        { sep: true },
         { label: 'Reloj y cuenta atrás', phase: 'Fase 4' },
         { label: 'Alertas', phase: 'Fase 4' },
         { label: 'OBS Studio', phase: 'Fase 5' },
@@ -65,6 +67,7 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Preferencias…', shortcut: 'Ctrl+,', action: () => cmd.settings('general') },
         { label: 'Pantallas y salidas…', action: () => cmd.settings('displays') },
         { label: 'Copias de seguridad…', action: () => cmd.settings('backups') },
+        { label: 'Comprobación y avisos…', action: () => cmd.settings('check') },
         { label: 'Plantillas', phase: 'Fase 2' },
         { label: 'Atajos de teclado', action: cmd.shortcuts }
       ],

@@ -139,6 +139,8 @@ export interface Settings {
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   ui: { thumbSize: number }
+  check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
+  assistant: { songsOnStartup: boolean }
 }
 
 /** Respuesta uniforme de IPC: el renderer nunca recibe excepciones crudas. */

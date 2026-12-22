@@ -59,10 +59,13 @@ export const INVOKE_CHANNELS = [
   'feeds:remove',
   'timers:list',
   'timers:save',
-  'timers:remove'
+  'timers:remove',
+  'check:run',
+  'monitor:get',
+  'perf:report'
 ] as const
 
-export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state'] as const
+export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update'] as const
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number]
 export type EventChannel = (typeof EVENT_CHANNELS)[number]

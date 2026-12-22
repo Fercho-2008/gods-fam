@@ -19,12 +19,72 @@ export function SettingsDialog(): JSX.Element {
         <button className={tab === 'songs' ? 'on' : ''} onClick={() => setTab('songs')}>Canciones</button>
         <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')}>Pantallas y salidas</button>
         <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')}>Copias de seguridad</button>
+        <button className={tab === 'check' ? 'on' : ''} onClick={() => setTab('check')}>Comprobación</button>
       </div>
       {settings && tab === 'general' && <General />}
       {settings && tab === 'songs' && <SongsSettings />}
       {settings && tab === 'displays' && <Displays />}
       {settings && tab === 'backups' && <Backups />}
+      {settings && tab === 'check' && <CheckSettings />}
     </Dialog>
+  )
+}
+
+type CheckNum = 'cpuMax' | 'gpuMax' | 'cpuTempMax' | 'gpuTempMax' | 'dropMax' | 'sustainSec' | 'repeatMin'
+
+function CheckSettings(): JSX.Element {
+  const { settings, updateSettings } = useApp()
+  const c = settings!.check
+  const setC = (p: Partial<typeof c>): void => void updateSettings({ check: p })
+  const numField = (id: string, label: string, key: CheckNum, unit: string, min: number, max: number): JSX.Element => (
+    <div className="field row">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type="number" className="ck-num" min={min} max={max} defaultValue={c[key]} disabled={!c.monitor}
+        onBlur={(e) => {
+          const n = Math.min(max, Math.max(min, Math.round(Number(e.target.value) || c[key])))
+          e.target.value = String(n)
+          if (n !== c[key]) setC({ [key]: n })
+        }} />
+      <span className="muted">{unit}</span>
+    </div>
+  )
+  return (
+    <>
+      <div className="field">
+        <label className="row chk">
+          <input id="set-check-start" type="checkbox" checked={c.onStartup} onChange={(e) => setC({ onStartup: e.target.checked })} />
+          Hacer una comprobación breve al abrir el programa
+        </label>
+        <span className="muted">No retrasa la apertura. Si encuentra algo, sale un aviso pequeño a la derecha con «Ver informe». El informe completo está siempre en el botón «Check».</span>
+      </div>
+      <div className="field">
+        <label className="row chk">
+          <input id="set-check-mon" type="checkbox" checked={c.monitor} onChange={(e) => setC({ monitor: e.target.checked })} />
+          Vigilar el equipo durante el culto (uso, temperatura y tirones)
+        </label>
+        <span className="muted">Mide cada 5 segundos con lo que ya trae Windows. Solo avisa si un valor alto se mantiene, nunca por un pico momentáneo.</span>
+      </div>
+      <div className="grid2 ck-lims">
+        <div>
+          {numField('ck-cpu', 'Uso del procesador', 'cpuMax', '%', 50, 100)}
+          {numField('ck-gpu', 'Uso de la gráfica', 'gpuMax', '%', 50, 100)}
+          {numField('ck-drop', 'Fotogramas perdidos', 'dropMax', '%', 1, 50)}
+          {numField('ck-sus', 'Avisar si dura más de', 'sustainSec', 's', 5, 300)}
+        </div>
+        <div>
+          {numField('ck-ctemp', 'Temperatura del equipo', 'cpuTempMax', '°C', 50, 110)}
+          {numField('ck-gtemp', 'Temperatura de la gráfica', 'gpuTempMax', '°C', 50, 110)}
+          {numField('ck-rep', 'Repetir un aviso cerrado tras', 'repeatMin', 'min', 1, 120)}
+        </div>
+      </div>
+      <div className="field">
+        <label>Al abrir el programa</label>
+        <label className="row chk">
+          <input id="set-assistant" type="checkbox" checked={settings!.assistant.songsOnStartup} onChange={(e) => void updateSettings({ assistant: { songsOnStartup: e.target.checked } })} />
+          Preguntar «¿Qué canciones tenemos para hoy?»
+        </label>
+      </div>
+    </>
   )
 }
 

@@ -1,4 +1,4 @@
-import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, Square } from 'lucide-react'
+import { Bell, Clock, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
 import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
@@ -33,6 +33,11 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
       <button className="tb-btn" onClick={cmd.backupNow} title="Todo se guarda automáticamente. Este botón crea además una copia de seguridad (Ctrl+Shift+B)">
         <Save {...ic} />
         Copia
+      </button>
+      <span className="sep" />
+      <button className="tb-btn tb-check" onClick={cmd.check} title="GOD'S FAM CHECK: comprueba que todo está preparado antes del culto (Ctrl+K)">
+        <ShieldCheck {...ic} />
+        Check
       </button>
       </div>
       <button className={'tb-golive' + (pending ? ' pending' : '')} disabled={!canGoLive} onClick={() => projection.goLive()} title="Envía la diapositiva elegida en Preparado a la pantalla (Intro)">

@@ -18,7 +18,23 @@ function Output(): JSX.Element {
     }
     window.addEventListener('keydown', onKey)
     const off = window.gf.on('output:state', (x) => setS(x as OutputState))
+    // GOD'S FAM CHECK: cada 5 s, fotogramas de vídeo perdidos (solo si hay un vídeo reproduciéndose; coste casi nulo)
+    let prev = { dropped: 0, total: 0 }
+    const perf = setInterval(() => {
+      let dropped = 0
+      let total = 0
+      document.querySelectorAll('video').forEach((v) => {
+        if (v.paused || !v.getVideoPlaybackQuality) return
+        const q = v.getVideoPlaybackQuality()
+        dropped += q.droppedVideoFrames
+        total += q.totalVideoFrames
+      })
+      const d = { dropped: dropped - prev.dropped, total: total - prev.total }
+      prev = { dropped, total }
+      if (d.total > 0 && d.dropped >= 0) void api('perf:report', d.dropped, d.total).catch(() => {})
+    }, 5000)
     return () => {
+      clearInterval(perf)
       off()
       window.removeEventListener('keydown', onKey)
     }

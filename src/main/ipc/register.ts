@@ -10,6 +10,8 @@ import { defaultServiceName } from '@database/repositories/services'
 import { loadBibleFile } from '@database/bible/loadBible'
 import { IMAGE_EXT, VIDEO_EXT } from '@database/repositories/media'
 import type { OutputManager } from '../windows/outputWindow'
+import type { Monitor } from '../monitor'
+import { runMainChecks } from '../check/runCheck'
 import { listDisplays } from '../displays'
 import { APP_VERSION } from '../version'
 import type { Logger } from '../logger'
@@ -25,11 +27,12 @@ export interface IpcContext {
   paths: Paths
   log: Logger
   output: OutputManager
+  monitor: Monitor
   isTrustedSender: (e: IpcMainInvokeEvent) => boolean
 }
 
 export function registerIpc(ctx: IpcContext): void {
-  const { data, paths, log, output } = ctx
+  const { data, paths, log, output, monitor } = ctx
 
   function handle<C extends InvokeChannel>(channel: C, fn: Handler<C>): void {
     ipcMain.handle(channel, async (e, ...raw): Promise<IpcResult<IpcResults[C]>> => {
@@ -206,6 +209,10 @@ export function registerIpc(ctx: IpcContext): void {
   handle('timers:save', (_e, input, id) => data.timers.save(input, id))
   handle('timers:remove', (_e, id) => data.timers.remove(id))
   handle('media:update', (_e, id, patch) => data.media.update(id, patch))
+  // --- GOD'S FAM CHECK (solo lee) y vigilancia del equipo
+  handle('check:run', () => runMainChecks({ data, dbFile: paths.db, displays: listDisplays(), output: output.status(), gpu: app.getGPUFeatureStatus() as unknown as Record<string, string> }))
+  handle('monitor:get', () => monitor.last)
+  handle('perf:report', (_e, dropped, total) => monitor.reportVideo(dropped, total))
   handle('media:setLibrary', (_e, id, lib, on) => data.media.setLibrary(id, lib, on))
   // Quitar de una biblioteca (de las dos si no se indica). Al salir de Fondos deja de ser fondo por defecto.
   handle('media:remove', (_e, id, lib) => {

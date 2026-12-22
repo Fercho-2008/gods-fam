@@ -13,6 +13,7 @@ import { registerIpc } from './ipc/register'
 import { installBibles } from './bibles'
 import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
+import { Monitor } from './monitor'
 
 // Sin tráfico de red en segundo plano de Chromium (actualizaciones de componentes, diccionarios…).
 app.commandLine.appendSwitch('disable-background-networking')
@@ -102,11 +103,21 @@ if (!app.requestSingleInstanceLock()) {
       onStatus: (s) => control?.webContents.send('output:status', s)
     })
 
+    const monitor = new Monitor({
+      log,
+      thresholds: () => {
+        const c = data!.settings.get().check
+        return { ...c, enabled: c.monitor }
+      },
+      onUpdate: (s) => control?.webContents.send('monitor:update', s)
+    })
+
     registerIpc({
       data,
       paths,
       log,
       output,
+      monitor,
       isTrustedSender: (e) => {
         const url = e.senderFrame?.url ?? ''
         return url.startsWith('file:') || (!!process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL))
@@ -119,7 +130,10 @@ if (!app.requestSingleInstanceLock()) {
     control.webContents.once('did-finish-load', () => {
       if (data!.settings.get().outputs.openOnStartup) output.openIfSecondScreen()
     })
+    // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
+    control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
     control.on('closed', () => {
+      monitor.stop()
       control = null
       output.close()
     })
