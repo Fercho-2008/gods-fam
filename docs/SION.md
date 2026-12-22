@@ -16,6 +16,10 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
   - **solo un asistente activo a la vez** (se elige en Configuración; por defecto SION);
   - animación: estilo **interfaz holográfica tipo HUD** (inspiración Iron Man, diseño propio, sin copiar nada de Marvel),
     **rojo protagonista**, resto de colores libres, **llamativa y más grande** que los 100–130 px de la spec (≈200 px).
+  - ajustes de la animación (22-12-2026): sombra/halo oscuro detrás de la esfera y del texto «Escuchando…» para que se
+    lean sobre cualquier fondo; el nombre bajo la esfera es el del asistente activo; colores por asistente:
+    **SION rojo + dorado**, **SHALOM blanco**, **EDÉN verde + dorado**; aspecto de **remolino de partículas luminosas**
+    (referencia visual del usuario, diseño propio) en canvas 2D, solo mientras está activa.
 - ▶ Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)
