@@ -2,7 +2,7 @@
  * Página de la ventana de proyección: muestra lo que está en directo con el componente compartido SlideView.
  * No tiene controles: todo se maneja desde la ventana principal.
  */
-import { StrictMode, useEffect, useState } from 'react'
+import { Component, StrictMode, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { OutputState } from '@shared/types'
 import { api } from './api'
@@ -59,8 +59,31 @@ function Output(): JSX.Element {
   )
 }
 
+/** Si una diapositiva falla al dibujarse, la proyección muestra negro (nunca un error) y lo intenta otra vez al cambiar. */
+class Guard extends Component<{ children: ReactNode }, { failed: number }> {
+  state = { failed: 0 }
+  private off: (() => void) | null = null
+  static getDerivedStateFromError(): { failed: number } {
+    return { failed: Date.now() }
+  }
+  componentDidCatch(e: unknown): void {
+    console.error('Fallo al dibujar la proyección', e)
+    this.off?.()
+    this.off = window.gf.on('output:state', () => {
+      this.off?.()
+      this.off = null
+      this.setState({ failed: 0 })
+    })
+  }
+  render(): ReactNode {
+    return this.state.failed ? <div style={{ position: 'fixed', inset: 0, background: '#000' }} /> : this.props.children
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Output />
+    <Guard>
+      <Output />
+    </Guard>
   </StrictMode>
 )

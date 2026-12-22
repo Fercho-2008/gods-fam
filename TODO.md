@@ -38,16 +38,16 @@
 - [x] ✅ Asistente «¿Qué canciones tenemos para hoy?»
 - [x] ✅ Temporizadores (editor, 7 estilos, fondo liso o por defecto, controles en directo; e2e y unitarias)
 - [ ] Orden de estrofas y repeticiones dentro de la canción
-- [ ] Plantillas de texto (Tahoma por defecto) y fondos básicos
-- [ ] Carpetas y categorías; importar canciones (TXT, OpenLyrics…)
-- [ ] Deshacer
+- [x] ✅ Plantillas de texto (0.3.0) y diapositiva de texto · fondos por tipo/canción/diapositiva
+- [ ] Carpetas y categorías; importar OpenLyrics · [x] ✅ importar canciones .txt (0.3.0)
+- [x] ✅ Deshacer/rehacer del servicio + Papelera 60 días (0.3.0) · ✅ exportar/importar servicio .gfservicio
 
 Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de protección de datos detectados (Fase 1):
 - [x] ✅ R1 Las copias previas a una migración ya no se borran solas (prueba unitaria)
 - [x] ✅ R2 Cada copia se verifica (quick_check en solo lectura); si sale dañada se descarta y se avisa
-- [ ] R3 Tabla `schema_history`
-- [ ] R4 Restaurar copia desde la app
-- [ ] R5 Mensaje claro si la base de datos es de una versión más nueva
+- [x] ✅ R3 Tabla `schema_history` (v11)
+- [x] ✅ R4 Restaurar copia desde la app (con historial en Ajustes → Actualizaciones)
+- [x] ✅ R5 Mensaje claro si la base de datos es de una versión más nueva (no se toca nada y ofrece volver a la versión anterior)
 
 ## GOD'S FAM INSIGHT
 - ✅ Panel, motor temático local, base revisada (38 temas, 301 pasajes), comparar traducciones, añadir en orden sin duplicados.
@@ -72,4 +72,5 @@ Planificación completa por fases: `ROADMAP.md` (máster vigente). Fallos de pro
 ## Alertas, Reloj y Presentaciones (22-12-2026)
 - ✅ Alertas (pasan / fijas, guardadas, botón de la barra), reloj de esquina (hora / cuenta atrás), presentaciones PowerPoint y PDF: unitarias + e2e (PDF real con el lector de Windows).
 - ✅ PowerPoint probado a mano en este PC (3 de 4 diapositivas: la oculta se salta). 🔌 Sin probar en un PC sin PowerPoint (debe avisar y sugerir PDF) ni con presentaciones grandes (100+ diapositivas).
-- ⏳ Pendiente en menús: Importar/Exportar servicio, Deshacer, Diapositiva de texto, Plantillas, Pantalla de escenario, OBS, NDI.
+- ✅ 0.3.0: modo emergencia (F9, Mayús+F9, recuperación automática de la proyección) · modo ensayo · perfiles de pantalla · buscar en todo (Ctrl+Espacio). 🔌 Falta probar la recuperación con un proyector real desconectándolo.
+- ⏳ Pendiente en menús: Pantalla de escenario, OBS, NDI.

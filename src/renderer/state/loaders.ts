@@ -1,6 +1,6 @@
 /** Convierte canciones, pasajes y elementos del servicio en presentaciones listas para proyectar. */
-import { biblePresentation, timerPresentation, feedPresentation, mediaPresentation, presentationSlides, songPresentation, lookOf } from '@shared/slides'
-import type { BibleRef, Presentation, ServiceItem, Settings } from '@shared/types'
+import { biblePresentation, timerPresentation, feedPresentation, mediaPresentation, presentationSlides, songPresentation, lookOf, textPresentation, applyTemplate } from '@shared/slides'
+import type { BibleRef, Presentation, ServiceItem, Settings, TemplateConfig } from '@shared/types'
 import { api } from '../api'
 import { mediaIndex, resolverFor } from './media'
 
@@ -8,9 +8,16 @@ export interface BibleItemData extends BibleRef {
   bibleId: string
 }
 
+/** Plantilla por id (null si no hay o ya no existe: entonces se usa la general). */
+export async function templateById(id: string | null | undefined): Promise<TemplateConfig | null> {
+  if (!id) return null
+  return (await api('templates:list')).find((t) => t.id === id) ?? null
+}
+
 export async function songToPresentation(id: string, s: Settings | null): Promise<Presentation> {
   const [song, idx] = await Promise.all([api('songs:get', id), mediaIndex()])
-  return songPresentation(song, s?.projection.songFont ?? 'Tahoma', resolverFor(idx), lookOf(s?.projection))
+  const p = songPresentation(song, s?.projection.songFont ?? 'Tahoma', resolverFor(idx), lookOf(s?.projection))
+  return applyTemplate(p, await templateById(song.templateId))
 }
 
 export async function bibleToPresentation(d: BibleItemData, s: Settings | null): Promise<Presentation> {
@@ -31,6 +38,11 @@ export async function itemToPresentation(item: ServiceItem, s: Settings | null):
     const t = (await api('timers:list')).find((x) => x.id === item.refId)
     if (!t) throw new Error('el temporizador ya no existe')
     return timerPresentation(t)
+  }
+  if (item.kind === 'text') {
+    const d = item.data as { text?: unknown; templateId?: unknown }
+    const p = textPresentation(`text:${item.id}`, item.title, typeof d.text === 'string' ? d.text : '', s?.projection.songFont ?? 'Tahoma', lookOf(s?.projection))
+    return applyTemplate(p, await templateById(typeof d.templateId === 'string' ? d.templateId : null))
   }
   if (item.kind === 'presentation' && item.refId) {
     const p = (await api('presentations:list')).find((x) => x.id === item.refId)

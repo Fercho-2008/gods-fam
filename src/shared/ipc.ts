@@ -12,6 +12,8 @@ import type {
   Feed,
   Timer,
   PresentationFile,
+  TextTemplate,
+  TrashItem,
   BibleBook, BibleImportResult, BibleInfo, BibleMark, BiblePassage, BibleSearchResult, BibleVerse,
   OutputState, OutputStatus, MediaItem,
   AppInfo, BackupInfo, DbStatus, DisplayInfo, Service, ServiceWithItems, Settings, Song, SongSummary
@@ -31,7 +33,8 @@ export const SongInputSchema = z.object({
   folderId: id.nullable().optional(),
   favorite: z.boolean().optional(),
   backgrounds: z.object({ song: id.nullable().default(null), slides: z.record(z.string().regex(/^\d{1,4}$/), id).default({}) }).optional(),
-  order: text(2000).optional()
+  order: text(2000).optional(),
+  templateId: id.nullable().optional()
 })
 
 export const SongQuerySchema = z
@@ -63,6 +66,22 @@ export const SettingsSchema = z.object({
       openOnStartup: z.boolean().default(true)
     })
     .prefault({}),
+  /** Perfiles de pantalla: qué pantalla se usa y cómo se ve el texto (p. ej. «Culto domingo», «Jóvenes con TV»). */
+  displayProfiles: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(80),
+        projectionDisplayId: z.number().int().nullable(),
+        projectionLabel: z.string().max(200).default(''),
+        textMax: z.number().int().min(60).max(200),
+        textPos: z.enum(['top', 'center', 'bottom']),
+        bibleStyle: z.enum(['sombra', 'contorno', 'limpio', 'franja']),
+        songFont: z.string().trim().min(1).max(80),
+        bibleFont: z.string().trim().min(1).max(80)
+      })
+    )
+    .max(20)
+    .default([]),
   service: z.object({ currentServiceId: id.nullable().default(null) }).prefault({}),
   autosave: z.object({ intervalSec: z.number().int().min(5).max(600).default(30) }).prefault({}),
   backups: z
@@ -120,6 +139,8 @@ export const SettingsSchema = z.object({
       capsOff: z.array(z.string().trim().min(1).max(60)).max(500).default([])
     })
     .prefault({}),
+  /** Modo emergencia: texto del mensaje (Mayús+F9). */
+  emergency: z.object({ text: z.string().trim().min(1).max(300).default('Volvemos en un momento') }).prefault({}),
   /** Reloj de esquina (botón «Reloj»): hora actual o cuenta atrás hasta una hora. */
   clock: z
     .object({
@@ -215,6 +236,14 @@ export const ClockConfigSchema = z.object({
   size: z.enum(['small', 'medium', 'large']),
   seconds: z.boolean()
 })
+const TemplateConfigSchema = z.object({
+  font: z.string().trim().min(1).max(80),
+  variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']),
+  max: z.number().int().min(60).max(200),
+  pos: z.enum(['top', 'center', 'bottom']),
+  color: hex,
+  upper: z.boolean()
+})
 const BgSchema = z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() })
 const SlideSchema = z.object({
   id: text(80),
@@ -240,7 +269,7 @@ export const OutputStateSchema = z.object({
       copyright: text(1000).optional(),
       slides: z.array(SlideSchema).max(2000),
       background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
-      look: z.object({ variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']), max: z.number().min(40).max(240), refScale: z.number().min(0.4).max(1), pos: z.enum(['top', 'center', 'bottom']).optional() }).optional()
+      look: z.object({ variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']), max: z.number().min(40).max(240), refScale: z.number().min(0.4).max(1), pos: z.enum(['top', 'center', 'bottom']).optional(), color: hex.optional(), upper: z.boolean().optional() }).optional()
     })
     .nullable(),
   index: z.number().int().min(0),
@@ -284,6 +313,18 @@ export const ipcSchemas = {
   'services:removeItem': z.tuple([id]),
   'services:moveItem': z.tuple([id, z.number().int().min(0)]),
   'services:duplicateItem': z.tuple([id]),
+  'services:updateItem': z.tuple([id, z.object({ title: z.string().trim().min(1).max(300).optional(), data: z.record(z.string(), z.unknown()).optional() })]),
+  'services:setItems': z.tuple([id, z.array(ServiceItemInputSchema.extend({ id: id.optional() })).max(500)]),
+  'output:restart': z.tuple([]),
+  'services:export': z.tuple([id]),
+  'services:import': z.tuple([]),
+  'songs:importText': z.tuple([]),
+  'trash:list': z.tuple([]),
+  'trash:restore': z.tuple([id]),
+  'trash:purge': z.tuple([id]),
+  'templates:list': z.tuple([]),
+  'templates:save': z.tuple([TemplateConfigSchema.extend({ name: z.string().trim().min(1).max(200) }), id.optional()]),
+  'templates:remove': z.tuple([id]),
   'bibles:list': z.tuple([]),
   'bibles:import': z.tuple([]),
   'bibles:remove': z.tuple([id]),
@@ -375,6 +416,18 @@ export interface IpcResults {
   'services:removeItem': ServiceWithItems
   'services:moveItem': ServiceWithItems
   'services:duplicateItem': ServiceWithItems
+  'services:updateItem': ServiceWithItems
+  'services:setItems': ServiceWithItems
+  'output:restart': OutputStatus
+  'services:export': string | null
+  'services:import': { service: ServiceWithItems; warnings: string[] } | null
+  'songs:importText': { added: number; skipped: string[] } | null
+  'trash:list': TrashItem[]
+  'trash:restore': { kind: 'song' | 'service'; id: string }
+  'trash:purge': void
+  'templates:list': TextTemplate[]
+  'templates:save': TextTemplate
+  'templates:remove': void
   'bibles:list': BibleInfo[]
   'bibles:import': BibleImportResult | null
   'bibles:remove': void

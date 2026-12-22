@@ -138,7 +138,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
       {scale > 0 && (
         <div
           className={`sv-stage ${style} mode-${mode} bv-${presentation?.look?.variant ?? 'sombra'} pos-${presentation?.look?.pos ?? 'center'}`}
-          style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, ['--ref-scale' as string]: presentation?.look?.refScale ?? 0.82, fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
+          style={{ width: STAGE.width, height: stageH, transform: `scale(${scale})`, ['--ref-scale' as string]: presentation?.look?.refScale ?? 0.82, ...(style === 'song' && presentation?.look?.color ? { color: presentation.look.color } : {}), ...(style === 'song' && presentation?.look?.upper ? { textTransform: 'uppercase' as const } : {}), fontFamily: `"${presentation?.font ?? 'Tahoma'}", Tahoma, sans-serif` }}
         >
           <Fade k={bgKey} ms={transition}>{bgNode}</Fade>
           <Fade k={contentKey} ms={transition}>{contentNode}</Fade>
@@ -255,6 +255,8 @@ function FeedContent({ src, active, audio }: { src: FeedSource; active: boolean;
 }
 
 function creditsOf(p: Presentation): string | undefined {
+  // las diapositivas de texto, sus vistas previas y el mensaje de emergencia no llevan pie con el título
+  if (/^(text:|tp-preview|emergency:)/.test(p.key)) return undefined
   return [p.title, p.copyright].filter(Boolean).join(' · ') || undefined
 }
 

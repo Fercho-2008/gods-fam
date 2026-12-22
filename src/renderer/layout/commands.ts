@@ -5,6 +5,8 @@ import { useApp } from '../state/AppState'
 import { emit } from '../utils/events'
 import { projection } from '../state/projection'
 import { LAYOUT_KEYS } from './Workspace'
+import { takeRedo, takeUndo } from '../state/undo'
+import { lookOf } from '@shared/slides'
 
 export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check' | 'sunday' | 'update'
 
@@ -20,6 +22,16 @@ export interface Commands {
   focusSearch(): void
   duplicateItem(): void
   removeItem(): void
+  undo(): void
+  redo(): void
+  trash(): void
+  exportService(): void
+  panic(): void
+  searchAll(): void
+  emergencyMessage(): void
+  restartOutput(): void
+  importService(): void
+  importSongs(): void
   toggleFullscreen(): void
   resetLayout(): void
   reload(): void
@@ -76,6 +88,56 @@ export function useCommands(): Commands {
         void run(async () => {
           setService(await api('services:removeItem', selectedItemId))
           selectItem(null)
+        }),
+      undo: () => {
+        const s = service && takeUndo(service)
+        if (!service || !s) return notify('No hay nada que deshacer en el servicio', 'info')
+        void run(async () => setService(await api('services:setItems', service.id, s), true), 'Deshecho')
+      },
+      redo: () => {
+        const s = service && takeRedo(service)
+        if (!service || !s) return notify('No hay nada que rehacer', 'info')
+        void run(async () => setService(await api('services:setItems', service.id, s), true), 'Rehecho')
+      },
+      trash: () => setDialog('trash'),
+      searchAll: () => setDialog('search'),
+      panic: () => {
+        projection.panic()
+        notify('EMERGENCIA: pantalla en negro. Pulsa Negro (B) para volver a mostrar lo de antes.', 'info')
+      },
+      emergencyMessage: () => {
+        const p = app.settings?.projection
+        projection.emergencyMessage(app.settings?.emergency.text ?? 'Volvemos en un momento', p ? lookOf(p) : undefined, p?.songFont)
+        notify('Mensaje de emergencia en pantalla', 'info')
+      },
+      restartOutput: () =>
+        void run(async () => {
+          await api('output:restart')
+        }, 'Proyección reiniciada'),
+      exportService: () =>
+        service &&
+        void run(async () => {
+          const f = await api('services:export', service.id)
+          if (f) notify(`Servicio exportado: ${f}`)
+        }),
+      importService: () =>
+        void run(async () => {
+          const r = await api('services:import')
+          if (!r) return
+          setService(r.service)
+          selectItem(null)
+          app.bumpSongs()
+          notify(`Servicio importado: ${r.service.name}`)
+          if (r.warnings.length) alert(`Servicio importado con avisos:\n\n• ${r.warnings.join('\n• ')}`)
+        }),
+      importSongs: () =>
+        void run(async () => {
+          const r = await api('songs:importText')
+          if (!r) return
+          app.bumpSongs()
+          app.setLibraryTab('songs')
+          notify(r.added === 1 ? '1 canción importada' : `${r.added} canciones importadas`)
+          if (r.skipped.length) alert(`No se han podido importar:\n\n• ${r.skipped.join('\n• ')}`)
         }),
       toggleFullscreen: () => void run(() => api('app:toggleFullscreen')),
       resetLayout: () => {

@@ -244,6 +244,12 @@ if (!app.requestSingleInstanceLock()) {
     })
 
     installBibles(data, paths.bibles, log)
+    try {
+      const purged = data.trash.purgeOld()
+      if (purged) log.info(`Papelera: ${purged} elementos de hace más de 60 días quitados`)
+    } catch (e) {
+      log.warn(`Papelera: ${e instanceof Error ? e.message : e}`)
+    }
     control = createControlWindow(icon, splash ? { win: splash, since } : undefined)
     // Proyectar al abrir el programa (ajuste «Proyectar al abrir», activado por defecto; solo con segunda pantalla).
     control.webContents.once('did-finish-load', () => {

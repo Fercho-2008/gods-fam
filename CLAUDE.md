@@ -63,8 +63,20 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
-**Versión 0.2.0 (primera con GOD'S FAM UPDATE; aún sin Release publicada) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
-- ✅ 147 pruebas unitarias · ✅ 31 pasos e2e sobre Electron real (22-12-2026, esquema v12).
+**Versión 0.3.0 (22-12-2026: diapositiva de texto, plantillas, deshacer, papelera, exportar/importar, emergencia, ensayo, perfiles, buscar en todo) — Fase 1 (núcleo funcional) muy avanzada: proyección, Biblia y editor hechos (ver PUNTO DE CONTINUACIÓN).**
+- ✅ 157 pruebas unitarias · ✅ 39 pasos e2e sobre Electron real (22-12-2026, esquema v13).
+- ✅ **0.3.0** (22-12-2026, petición «haz lo que queda del punto 1 y 2, más fluido y publica»): migración v13 (templates, trash,
+  songs.template_id). Plantillas: TemplatesRepo (ConfigItemsRepo), applyTemplate/textPresentation en slides.ts, TextLook.color/upper
+  (SlideView: color y uppercase solo en style song), modules/templates/* (TemplatesDialog, TextSlideDialog; estado en state/templates.ts).
+  Deshacer: state/undo.ts (instantáneas de la lista; AppState.setService(s, replaying) las registra; services:setItems conserva ids).
+  Ctrl+Z/Y en campos de texto NO pasan al servicio (useShortcuts). Papelera: TrashRepo (copia JSON de las filas; restaura solo columnas
+  existentes), songs:remove/services:remove van a la papelera, purgeOld 60 días al arrancar. src/main/transfer.ts (.gfservicio,
+  importar canciones .txt; sin Electron para poder probarlo). Emergencia: projection.panic/emergencyMessage, F9/Mayús+F9, EmergencyButton
+  (.sos) en OutputPanels, output:restart, OutputManager.restart + render-process-gone/unresponsive, Guard en output.tsx. Ensayo:
+  projection.setRehearsal (no envía a output:update; al salir restaura OUT_KEYS). Perfiles: ajuste displayProfiles. Buscar en todo:
+  modules/search/UniversalSearch.tsx (Ctrl+Espacio, dialog 'search'). Fluidez: NO usar useProjection en hooks de Shell (usar
+  subscribeProjection), content-visibility en .vr y filas de diapositivas, sin backdrop-filter. OJO: una línea que solo dice «Coro»
+  en la letra cuenta como etiqueta de sección.
 - ✅ **Alertas, Reloj y Presentaciones** (22-12-2026, el usuario eligió: PowerPoint+PDF, reloj de esquina, alertas que pasan o fijas):
   capa encima de lo proyectado `components/OverlayLayer.tsx` (+overlay.css) dentro del lienzo de SlideView (props `alert`, `clock`;
   solo transform/opacidad). Reglas puras `src/shared/overlay.ts` (clockText, alertDurationMs: la duración se calcula sin medir,

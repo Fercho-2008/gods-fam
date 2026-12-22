@@ -5,6 +5,13 @@ import { api } from '../../api'
 import { useApp } from '../../state/AppState'
 import { listen } from '../../utils/events'
 import { isServiceDrag, readServiceDrag } from '../../utils/serviceDrag'
+import { openTextSlide } from '../../state/templates'
+import type { ServiceItem } from '@shared/types'
+
+const editText = (it: ServiceItem): void => {
+  const d = it.data as { text?: unknown; templateId?: unknown }
+  openTextSlide({ itemId: it.id, title: it.title, text: typeof d.text === 'string' ? d.text : '', templateId: typeof d.templateId === 'string' ? d.templateId : null })
+}
 
 export const KIND_ICON: Record<ServiceItemKind, JSX.Element> = {
   song: <Music size={15} />, bible: <BookOpen size={15} />, text: <Type size={15} />, image: <Image size={15} />,
@@ -117,7 +124,8 @@ export function ServicePanel(): JSX.Element {
         {items.length === 0 && (
           <div className="empty">
             <h4>Servicio vacío</h4>
-            Arrastra aquí canciones, pasajes de la Biblia, imágenes, vídeos, fuentes o temporizadores, o haz doble clic en una canción.
+            Arrastra aquí canciones, pasajes de la Biblia, imágenes, vídeos, presentaciones, fuentes o temporizadores, o haz doble clic en una canción.
+            <button className="ts-add" onClick={() => openTextSlide()}><Type size={14} /> Añadir una diapositiva de texto</button>
           </div>
         )}
         {items.map((it, i) => (
@@ -130,6 +138,7 @@ export function ServicePanel(): JSX.Element {
             draggable
             tabIndex={0}
             onClick={() => selectItem(it.id)}
+            onDoubleClick={() => it.kind === 'text' && editText(it)}
             onKeyDown={(e) => e.key === 'Enter' && selectItem(it.id)}
             onDragStart={(e) => {
               setDragId(it.id)
@@ -162,6 +171,14 @@ export function ServicePanel(): JSX.Element {
               <small>{KIND_NAME[it.kind]}</small>
             </div>
             <span className="acts">
+              {it.kind === 'text' && (
+                <button className="ghost icon" title="Editar el texto" onClick={(e) => {
+                  e.stopPropagation()
+                  editText(it)
+                }}>
+                  <Pencil size={13} />
+                </button>
+              )}
               <button className="ghost icon" title="Duplicar (Ctrl+D)" onClick={(e) => {
                 e.stopPropagation()
                 void run(async () => setService(await api('services:duplicateItem', it.id)))

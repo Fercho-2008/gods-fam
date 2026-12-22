@@ -6,7 +6,7 @@
  *  - Una línea en blanco = nueva diapositiva.
  *  - Una etiqueta en su propia línea empieza una sección: «[Coro]», «[Verso 2]» o simplemente «Coro», «Verso 2», «Puente»…
  */
-import type { Feed, Timer, PresentationFile, BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
+import type { Feed, Timer, PresentationFile, TemplateConfig, BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -171,6 +171,27 @@ export function mediaPresentation(m: { id: string; name: string; kind: 'image' |
 export function timerPresentation(t: Timer): Presentation {
   const { id, name, createdAt: _c, ...cfg } = t
   return { key: `timer:${id}`, title: name, style: 'timer', font: cfg.font, slides: [{ id: 't0', label: 'Temporizador', text: name, timer: cfg }] }
+}
+
+/**
+ * Diapositiva de texto libre (anuncios, una frase…): cada bloque separado por una línea en blanco es una diapositiva.
+ * Se ve con el mismo estilo que las canciones.
+ */
+export function textPresentation(key: string, title: string, text: string, font: string, look?: TextLook): Presentation {
+  const blocks = text.replace(/\r\n/g, '\n').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean)
+  const slides: Slide[] = (blocks.length ? blocks : ['']).map((b, i) => ({ id: `t${i}`, label: blocks.length > 1 ? `Diapositiva ${i + 1}` : 'Texto', text: b }))
+  return { key, title, style: 'song', font, look, slides }
+}
+
+/** Aplica una plantilla de texto (letra, aspecto, tamaño, posición, color, mayúsculas). Sin plantilla, no cambia nada. */
+export function applyTemplate(p: Presentation, t?: TemplateConfig | null): Presentation {
+  if (!t) return p
+  const base: TextLook = p.look ?? { variant: 'sombra', max: 110, refScale: 0.82, pos: 'center' }
+  return {
+    ...p,
+    font: t.font,
+    look: { ...base, variant: t.variant, max: t.max, pos: t.pos, color: t.color.toLowerCase() === '#ffffff' ? undefined : t.color, upper: t.upper || undefined }
+  }
 }
 
 /** Presentación importada (PowerPoint o PDF): una diapositiva por imagen, entera sobre negro. */

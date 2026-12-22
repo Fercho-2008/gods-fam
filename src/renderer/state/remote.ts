@@ -7,7 +7,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { RemoteStatus } from '@shared/remote'
 import { api } from '../api'
 import { useApp } from './AppState'
-import { projection, useProjection } from './projection'
+import { projection, subscribeProjection } from './projection'
 import { buildSundayState, runSundayAction } from './sunday'
 
 let status: RemoteStatus | null = null
@@ -21,7 +21,6 @@ export const useRemote = (): RemoteStatus | null => useSyncExternalStore((f) => 
 /** Montado una vez en la ventana principal. */
 export function useRemoteBridge(): void {
   const { service, selectItem } = useApp()
-  const p = useProjection()
   const remote = useRemote()
   const ctx = useRef({ service, selectItem })
   ctx.current = { service, selectItem }
@@ -46,12 +45,10 @@ export function useRemoteBridge(): void {
   const running = !!remote?.running
   const last = useRef('')
   const timer = useRef<number | null>(null)
-  useEffect(() => {
-    if (!running) {
-      last.current = ''
-      return
-    }
-    if (timer.current) return
+  // OJO: no usar useProjection aquí: haría redibujar TODO el programa en cada cambio de diapositiva
+  const schedule = useRef(() => {})
+  schedule.current = () => {
+    if (!running || timer.current) return
     timer.current = window.setTimeout(() => {
       timer.current = null
       const json = JSON.stringify(buildSundayState(ctx.current.service, projection.get()))
@@ -59,6 +56,14 @@ export function useRemoteBridge(): void {
       last.current = json
       void api('remote:state', JSON.parse(json)).catch(() => {})
     }, 100)
-  }, [running, service, p])
+  }
+  useEffect(() => {
+    if (!running) {
+      last.current = ''
+      return
+    }
+    schedule.current()
+    return subscribeProjection(() => schedule.current())
+  }, [running, service])
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 }

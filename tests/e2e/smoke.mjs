@@ -136,7 +136,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v12/)
+    assert.match(await page.textContent('.statusbar'), /correcta · esquema v13/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -1003,10 +1003,178 @@ try {
     await page.click('.lib-tab:has-text("Canciones")')
   })
 
+  const menu = async (m, item) => {
+    await page.click(`.menu-btn:has-text("${m}")`)
+    await page.click(`.dropdown .item:has-text("${item}")`)
+  }
+
+  await step('orden de estrofas: el campo «Orden al proyectar» repite el coro al proyectar', async () => {
+    await page.click('button:has-text("Nueva canción")')
+    await page.fill('#se-title', 'Orden de prueba')
+    await page.fill('.se-lyrics', '[Verso 1]\nPrimera\n\n[Coro]\nGloria\n\n[Verso 2]\nSegunda')
+    await page.waitForFunction(() => document.querySelectorAll('.se-thumbs .thumb').length === 3)
+    for (const n of ['Verso 1', 'Coro', 'Verso 2', 'Coro']) await page.click(`.se-order-chips button:has-text("${n}")`)
+    assert.equal(await page.inputValue('#se-order'), 'Verso 1, Coro, Verso 2, Coro')
+    await page.fill('#se-order', 'Verso 1, Coro, Verso 2, Coro, Final')
+    await page.waitForSelector('.se-order-warn:has-text("Final")')
+    await page.fill('#se-order', 'Verso 1, Coro, Verso 2, Coro')
+    await page.keyboard.press('Control+S')
+    await page.waitForSelector('table.grid td:has-text("Orden de prueba")')
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 4)
+    const texts = await page.$$eval('.thumbs.prep .thumb', (els) => els.map((e) => e.textContent))
+    assert.match(texts[3], /Gloria/)
+  })
+
+  await step('plantillas de texto y diapositiva de texto: crear, usar, añadir al servicio y editar', async () => {
+    await menu('Configuración', 'Plantillas de texto')
+    await page.fill('#tp-name', 'Anuncios')
+    await page.click('.tp-fields .seg button:has-text("Con franja")')
+    await page.click('.tp-sw[title="#ffe08a"]')
+    await page.check('.tp-fields input[type="checkbox"]')
+    await page.waitForSelector('.tp-screen [style*="uppercase"]')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'plantillas.png') })
+    await page.click('.dialog button:has-text("Crear plantilla")')
+    await page.waitForSelector('.tp-row:has-text("Anuncios")')
+    await page.click('.dialog button:has-text("Cerrar")')
+    // diapositiva de texto: dos bloques = dos diapositivas, con la plantilla
+    const n = await page.locator('.svc-item').count()
+    await menu('Insertar', 'Diapositiva de texto')
+    await page.fill('#ts-text', 'Bienvenidos a la Iglesia Maranatha\n\nOración el miércoles a las 19:00')
+    await page.selectOption('#ts-tpl', { label: 'Anuncios' })
+    await page.waitForFunction(() => document.querySelectorAll('.ts-pages button').length === 2)
+    await page.waitForSelector('.ts-prev [style*="uppercase"]')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'diapositiva-texto.png') })
+    await page.click('.dialog button:has-text("Añadir al servicio")')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k + 1, n)
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
+    // editar desde el servicio (lápiz)
+    await page.click('.svc-item:has-text("Bienvenidos") button[title="Editar el texto"]')
+    await page.waitForSelector('.dialog:has-text("Editar diapositiva de texto")')
+    await page.fill('#ts-text', 'Bienvenidos\n\nOración\n\nCena del Señor')
+    await page.click('.dialog button:has-text("Guardar")')
+    await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 3)
+    const svc = await page.evaluate(async () => (await window.gf.invoke('services:current')).data)
+    const it = svc.items.find((i) => i.kind === 'text')
+    assert.equal(it.data.text, 'Bienvenidos\n\nOración\n\nCena del Señor')
+    assert.ok(it.data.templateId)
+  })
+
+  await step('deshacer / rehacer en el servicio y papelera de canciones', async () => {
+    const n = await page.locator('.svc-item').count()
+    await page.click('.svc-item:has-text("Bienvenidos")')
+    await page.keyboard.press('Delete')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k - 1, n)
+    await page.keyboard.press('Control+z')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k, n)
+    await page.waitForSelector('.svc-item:has-text("Bienvenidos")')
+    await page.keyboard.press('Control+y')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k - 1, n)
+    await page.keyboard.press('Control+z')
+    await page.waitForFunction((k) => document.querySelectorAll('.svc-item').length === k, n)
+    // borrar una canción y recuperarla desde la papelera
+    const id = await page.evaluate(async () => {
+      const s = (await window.gf.invoke('songs:create', { title: 'Para la papelera', lyrics: 'Hola' })).data
+      await window.gf.invoke('songs:remove', s.id)
+      return s.id
+    })
+    await menu('Editar', 'Papelera')
+    await page.waitForSelector('.trash-row:has-text("Para la papelera")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'papelera.png') })
+    await page.click('.trash-row:has-text("Para la papelera") button:has-text("Recuperar")')
+    await page.waitForFunction(() => !document.querySelector('.trash-row'))
+    const back = await page.evaluate(async (i) => (await window.gf.invoke('songs:get', i)).ok, id)
+    assert.ok(back)
+    await page.click('.dialog button:has-text("Cerrar")')
+  })
+
+  await step('exportar el servicio a un archivo e importarlo (todo viaja dentro)', async () => {
+    const file = join(dataDir, 'culto.gfservicio')
+    await app.evaluate(({ dialog }, f) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: f })
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] })
+    }, file)
+    await menu('Archivo', 'Exportar servicio')
+    for (let i = 0; i < 50 && !existsSync(file); i++) await page.waitForTimeout(100)
+    const exp = JSON.parse(readFileSync(file, 'utf8'))
+    assert.equal(exp.format, 'godsfam-servicio')
+    assert.ok(exp.songs.length >= 2 && exp.templates.length === 1)
+    // importar sin cambiar el servicio que está abierto en pantalla
+    const r = await page.evaluate(async () => {
+      const cur = (await window.gf.invoke('services:current')).data
+      const res = (await window.gf.invoke('services:import')).data
+      await window.gf.invoke('settings:update', { service: { currentServiceId: cur.id } })
+      return { name: res.service.name, items: res.service.items.length, before: cur.items.length }
+    })
+    assert.match(r.name, /\(importado\)$/)
+    assert.equal(r.items, r.before)
+  })
+
+  await step('modo emergencia (F9 / botón) y mensaje de emergencia', async () => {
+    await page.click('.svc-item >> nth=0')
+    await page.keyboard.press('Enter')
+    await page.click('.sos-main')
+    let st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
+    assert.equal(st.mode, 'black')
+    assert.ok(st.presentation, 'lo que estaba en directo se conserva para volver')
+    await page.keyboard.press('b')
+    st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
+    assert.equal(st.mode, 'show')
+    await page.keyboard.press('F9')
+    st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
+    assert.equal(st.mode, 'black')
+    await page.keyboard.press('Shift+F9')
+    await page.waitForSelector('.monitor.live :text("Volvemos en un momento")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'emergencia.png') })
+    st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
+    assert.equal(st.presentation.title, 'Mensaje de emergencia')
+    await page.keyboard.press('c')
+  })
+
+  await step('modo ensayo: se recorre el servicio sin que cambie la pantalla del público', async () => {
+    const key = async () => (await page.evaluate(async () => (await window.gf.invoke('output:get')).data)).presentation?.key ?? null
+    const before = await key()
+    await page.click('.toolbar .tb-rehearse')
+    await page.waitForSelector('.rehearsal-band')
+    await page.click('.svc-item:has-text("Bienvenidos")')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ArrowRight')
+    await page.waitForSelector('.panel.rehearsing .panel-head.live .sub:has-text("Bienvenidos")')
+    assert.equal(await key(), before)
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'ensayo.png') })
+    await page.click('.rehearsal-band button:has-text("Terminar ensayo")')
+    await page.waitForFunction(() => !document.querySelector('.rehearsal-band'))
+    assert.equal(await key(), before)
+  })
+
+  await step('buscar en todo (Ctrl+Espacio): canciones y Biblia; Intro lo lleva a Preparado', async () => {
+    await page.click('.panel-head.live')
+    await page.keyboard.press('Control+Space')
+    await page.waitForSelector('.us input')
+    await page.keyboard.type('cuan grande')
+    await page.waitForSelector('.us-hit:has-text("Cuán Grande Es Él")')
+    await page.fill('.us input', 'Juan 3:16')
+    await page.waitForSelector('.us-group .us-gh:has-text("Biblia")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'buscar-todo.png') })
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => !document.querySelector('.us'))
+    await page.waitForSelector('.panel-head:not(.live) .sub:has-text("Juan 3:16")')
+  })
+
+  await step('perfiles de pantalla: guardar la configuración actual y volver a usarla', async () => {
+    await menu('Configuración', 'Pantallas y salidas')
+    await page.fill('#prof-name', 'Culto del domingo')
+    await page.click('.profiles button:has-text("Guardar la configuración actual")')
+    await page.waitForSelector('.prof-row:has-text("Culto del domingo")')
+    await page.click('.prof-row button:has-text("Usar")')
+    const s = await page.evaluate(async () => (await window.gf.invoke('settings:get')).data)
+    assert.equal(s.displayProfiles[0].name, 'Culto del domingo')
+    await page.click('.dialog button:has-text("Cerrar")')
+  })
+
   await step('menús desplegables', async () => {
     await page.click('.menu-btn:has-text("Archivo")')
     await page.waitForSelector('.dropdown .item:has-text("Nuevo servicio")')
-    assert.ok(await page.isDisabled('.dropdown .item:has-text("Importar")'))
+    assert.ok(!(await page.isDisabled('.dropdown .item:has-text("Exportar servicio")')))
     if (shotDir) await page.screenshot({ path: join(shotDir, 'menu.png') })
     await page.keyboard.press('Escape')
   })
@@ -1048,8 +1216,8 @@ try {
     await page.waitForSelector('.bcol.chapters .ch')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'bible-caps.png') })
     await page.click('.lib-tab:has-text("Canciones")')
-    // 2 canciones, el pasaje bíblico, los 2 de INSIGHT, el vídeo, la cámara, el temporizador y (en Windows) la presentación
-    await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n, process.platform === 'win32' ? 9 : 8)
+    // 2 canciones, el pasaje bíblico, los 2 de INSIGHT, el vídeo, la cámara, el temporizador, la diapositiva de texto y (en Windows) la presentación
+    await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n, process.platform === 'win32' ? 10 : 9)
     if (process.platform === 'win32') {
       // la presentación del servicio vuelve a cargarse tras reiniciar
       await page.click('.svc-item:has-text("anuncios")')

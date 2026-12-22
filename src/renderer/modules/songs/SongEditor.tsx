@@ -1,7 +1,7 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Scissors, SplitSquareVertical, Tag } from 'lucide-react'
-import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit, sectionNames, unknownOrderParts, arrangeSlides } from '@shared/slides'
+import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit, sectionNames, unknownOrderParts, arrangeSlides, applyTemplate } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
 import { useProjection } from '../../state/projection'
@@ -11,6 +11,7 @@ import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
 import { SlideView } from '../../components/SlideView'
 import { useApp } from '../../state/AppState'
+import { useTemplates } from '../../state/templates'
 
 const SECTIONS = ['Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final'] as const
 
@@ -28,7 +29,7 @@ function slideAtCaret(lyrics: string, pos: number, total: number): number {
  * a la derecha la vista previa grande y la lista de diapositivas resultante. Ctrl+S guarda.
  */
 export function SongEditor(props: { song: Song | null; onClose: () => void; onSaved: (s: Song) => void }): JSX.Element {
-  const { run, settings } = useApp()
+  const { run, settings, setDialog } = useApp()
   const s = props.song
   const [tab, setTab] = useState<'lyrics' | 'data'>('lyrics')
   const [title, setTitle] = useState(s?.title ?? '')
@@ -40,6 +41,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const [notes, setNotes] = useState(s?.notes ?? '')
   // Orden al proyectar por secciones («Verso 1, Coro, Verso 2, Coro»); vacío = como está escrita la letra.
   const [order, setOrder] = useState(s?.order ?? '')
+  const [tpl, setTpl] = useState<string | null>(s?.templateId ?? null)
+  const templates = useTemplates()
   const [every, setEvery] = useState(2)
   const [cur, setCur] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -55,8 +58,8 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   // texto y vista previa: el reparto se cambia arrastrando la junta y se recuerda
   const split = useDefaultLayout({ id: 'gf-song-editor', storage: localStorage })
   const pres = useMemo(
-    () => songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)),
-    [s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
+    () => applyTemplate(songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)), templates.find((t) => t.id === tpl)),
+    [tpl, templates, s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
   )
   const total = pres.slides.length
   const sections = useMemo(() => sectionNames(lyrics), [lyrics])
@@ -204,6 +207,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
       notes,
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       order: order.trim(),
+      templateId: tpl,
       backgrounds: { song: bgs.song, slides: Object.fromEntries(Object.entries(bgs.slides).filter(([k]) => Number(k) < total)) }
     }
     const saved = await run(() => (s ? api('songs:update', s.id, input) : api('songs:create', input)), s ? 'Canción guardada' : 'Canción creada')
@@ -214,7 +218,7 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
   const dirty =
     title !== (s?.title ?? '') || lyrics !== (s?.lyrics ?? '') || notes !== (s?.notes ?? '') || author !== (s?.author ?? '') ||
     copyright !== (s?.copyright ?? '') || ccli !== (s?.ccli ?? '') || tags !== (s?.tags ?? []).join(', ') ||
-    JSON.stringify(bgs) !== JSON.stringify(origBgs) || order.trim() !== (s?.order ?? '')
+    JSON.stringify(bgs) !== JSON.stringify(origBgs) || order.trim() !== (s?.order ?? '') || tpl !== (s?.templateId ?? null)
   const close = (): void => {
     if (!dirty || confirm('Hay cambios sin guardar. ¿Cerrar el editor y descartarlos?')) props.onClose()
   }
@@ -404,6 +408,14 @@ export function SongEditor(props: { song: Song | null; onClose: () => void; onSa
                   )}
                   {unknown.length > 0 && <span className="se-order-warn">No existe en la letra: {unknown.join(', ')}</span>}
                 </div>
+              </div>
+              <div className="se-order se-tpl">
+                <label htmlFor="se-tpl">Plantilla</label>
+                <select id="se-tpl" value={tpl ?? ''} onChange={(e) => setTpl(e.target.value || null)}>
+                  <option value="">General (Ajustes)</option>
+                  {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+                <button onClick={() => setDialog('templates')} title="Crear o cambiar plantillas">Plantillas…</button>
               </div>
               <div className="se-help muted">Línea en blanco = diapositiva nueva · Al pegar una letra larga se divide sola · Las etiquetas como [Coro] no se proyectan.</div>
             </Panel>

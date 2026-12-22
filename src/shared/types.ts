@@ -72,6 +72,8 @@ export interface Song {
   backgrounds: SongBackgrounds
   /** Orden de proyección por secciones («Verso 1, Coro, Verso 2, Coro»); vacío = el orden de la letra. */
   order: string
+  /** Plantilla de texto propia (null = la general de Ajustes). */
+  templateId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -144,6 +146,8 @@ export interface Settings {
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   clock: ClockConfig
+  emergency: { text: string }
+  displayProfiles: DisplayProfile[]
   ui: { thumbSize: number; look: UiLook; lookV: number; mode: 'produccion' | 'sunday' }
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
@@ -296,6 +300,45 @@ export interface TextLook {
   refScale: number
   /** Dónde va el texto: arriba (si algo tapa la parte baja de la pantalla), centro o abajo. */
   pos?: TextPos
+  /** Color de la letra (plantillas). Sin él, blanco. */
+  color?: string
+  /** Todo en mayúsculas (plantillas). */
+  upper?: boolean
+}
+
+/** Plantilla de texto: cómo se ve la letra de una canción o una diapositiva de texto. */
+export interface TemplateConfig {
+  font: string
+  variant: BibleStyle
+  max: number
+  pos: TextPos
+  color: string
+  upper: boolean
+}
+export interface TextTemplate extends TemplateConfig {
+  id: string
+  name: string
+  createdAt: string
+}
+
+/** Elemento de la papelera: canción o servicio borrado (se puede recuperar). */
+export interface DisplayProfile {
+  name: string
+  projectionDisplayId: number | null
+  /** Nombre de la pantalla (por si Windows le cambia el número). */
+  projectionLabel: string
+  textMax: number
+  textPos: 'top' | 'center' | 'bottom'
+  bibleStyle: 'sombra' | 'contorno' | 'limpio' | 'franja'
+  songFont: string
+  bibleFont: string
+}
+
+export interface TrashItem {
+  id: string
+  kind: 'song' | 'service'
+  title: string
+  deletedAt: string
 }
 
 export type TextPos = 'top' | 'center' | 'bottom'

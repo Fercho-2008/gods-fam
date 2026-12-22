@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, MonitorOff, Pause, Play, Repeat, RotateCcw, Square, SquareDashed, Volume2, VolumeX } from 'lucide-react'
+import { ChevronDown, TriangleAlert, ChevronLeft, ChevronRight, MonitorOff, Pause, Play, Repeat, RotateCcw, Square, SquareDashed, Volume2, VolumeX } from 'lucide-react'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import type { Presentation } from '@shared/types'
 import { sectionKind } from '@shared/slides'
@@ -7,6 +7,30 @@ import logo from '../../assets/logo-256.png'
 import { SlideView } from '../../components/SlideView'
 import { useApp } from '../../state/AppState'
 import { backgroundPending, projection, useProjection } from '../../state/projection'
+import { ContextMenu } from '../media/MediaTile'
+import { useCommands } from '../../layout/commands'
+
+/** Modo emergencia: un clic = negro seguro al instante; la flecha abre las demás opciones. */
+function EmergencyButton(): JSX.Element {
+  const cmd = useCommands()
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  return (
+    <div className="sos">
+      <button className="sos-main" onClick={cmd.panic} title="Emergencia: negro al instante, sin vídeo ni alerta (F9)"><TriangleAlert size={13} /> Emergencia</button>
+      <button className="sos-more" title="Más opciones de emergencia" onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        setAt({ x: r.left, y: r.bottom + 2 })
+      }}><ChevronDown size={13} /></button>
+      {at && (
+        <ContextMenu at={at} onClose={() => setAt(null)} items={[
+          { label: 'Negro al instante (F9)', onClick: cmd.panic },
+          { label: 'Mostrar mensaje de emergencia (Mayús+F9)', onClick: cmd.emergencyMessage },
+          { label: 'Reiniciar la ventana de proyección', onClick: cmd.restartOutput }
+        ]} />
+      )}
+    </div>
+  )
+}
 
 /**
  * Paneles Preparado / En directo (distribución clásica):
@@ -84,13 +108,19 @@ export function LivePanel(): JSX.Element {
   const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
   const layout = useDefaultLayout({ id: 'gf-live-split', storage: localStorage })
   return (
-    <section className="panel">
+    <section className={'panel' + (ps.rehearsal ? ' rehearsing' : '')}>
       <div className="panel-head live">
-        <h2>En directo</h2>
+        <h2>{ps.rehearsal ? 'Ensayo' : 'En directo'}</h2>
         <span className="sub">{live?.title ?? ''}</span>
         <span className="spacer" />
         <span className={on ? 'live-state on' : 'live-state'}>{on ? `Proyectando en ${where}` : 'Proyección apagada'}</span>
       </div>
+      {ps.rehearsal && (
+        <div className="rehearsal-band" role="status">
+          <span><b>Modo ensayo.</b> El público no ve nada de esto: la pantalla sigue como estaba.</span>
+          <button onClick={() => projection.setRehearsal(false)}>Terminar ensayo</button>
+        </div>
+      )}
       <Group orientation="vertical" className="out-split" id="gf-live-split" defaultLayout={layout.defaultLayout} onLayoutChanged={layout.onLayoutChanged}>
         <Panel id="list" defaultSize="64" minSize="20" className="out-list">
           {live ? (
@@ -124,6 +154,7 @@ export function LivePanel(): JSX.Element {
             {liveVideo && mode === 'show' && <VideoControls />}
             {liveTimer && <TimerControls countdown={liveTimer.kind === 'countdown'} clock={liveTimer.kind === 'clock'} />}
             <span className="spacer" />
+            <EmergencyButton />
             <div className="out-nav">
               <button className="icon" disabled={!live || liveIndex === 0} onClick={projection.prev} title="Diapositiva anterior (←)"><ChevronLeft size={16} /></button>
               <button className="icon" disabled={!live || liveIndex >= live.slides.length - 1} onClick={projection.next} title="Diapositiva siguiente (→ o Espacio)"><ChevronRight size={16} /></button>

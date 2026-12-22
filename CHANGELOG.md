@@ -4,7 +4,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-22
+
 ### Añadido
+- **Diapositiva de texto** (Insertar → Diapositiva de texto…, o el botón del servicio vacío): anuncios, lemas o una frase;
+  cada bloque separado por una línea en blanco es una diapositiva. Se añade al servicio o se proyecta al momento, y se edita
+  con el lápiz del servicio.
+- **Plantillas de texto** (Configuración → Plantillas de texto…): letra, aspecto, tamaño, posición, color y mayúsculas, con vista
+  previa. Se eligen en cada canción (editor) o diapositiva de texto; sin plantilla se usa el aspecto general.
+- **Deshacer y rehacer** los cambios del servicio (Ctrl+Z / Ctrl+Y y menú Editar). En los campos de texto Ctrl+Z sigue deshaciendo el texto.
+- **Papelera** (Editar → Papelera): las canciones y servicios borrados se guardan 60 días y se recuperan tal como estaban.
+- **Exportar e importar servicios** (Archivo): un solo archivo `.gfservicio` con el orden del culto y lo que necesita (canciones,
+  plantillas, temporizadores, fuentes y presentaciones con sus imágenes). Importar solo añade; no duplica canciones idénticas;
+  avisa si falta una Biblia o un vídeo en el otro ordenador.
+- **Importar canciones desde archivos .txt** (Archivo), también los guardados en ANSI por el Bloc de notas antiguo.
+- **Modo emergencia**: botón «Emergencia» en En directo y tecla **F9** = negro al instante sin vídeo ni alerta (lo de antes se
+  conserva: B lo vuelve a mostrar); **Mayús+F9** = mensaje de emergencia (se cambia en Ajustes); «Reiniciar la ventana de proyección».
+  Si la ventana de proyección se cae o se queda colgada se vuelve a abrir sola con lo último; si vuelve a conectarse la pantalla
+  elegida, la proyección regresa a ella; si falla al dibujar una diapositiva se ve negro, nunca un error.
+- **Modo ensayo** (botón «Ensayo»): se recorre el servicio con normalidad, pero la pantalla del público no cambia; al terminar todo vuelve a como estaba.
+- **Perfiles de pantalla** (Ajustes → Pantallas y salidas): guardan la pantalla de proyección y el aspecto del texto para cambiar con un clic.
+- **Buscar en todo** (botón «Buscar» o **Ctrl+Espacio**): canciones, versículos (cita o palabras), presentaciones, vídeos, imágenes,
+  temporizadores, fuentes y alertas. Intro = a Preparado, Mayús+Intro = al servicio, Ctrl+Intro = proyectar.
+- Migración v13 (tablas `templates` y `trash`, columna `songs.template_id`).
+
+### Mejorado
+- **Más fluido**: el programa ya no se vuelve a dibujar entero en cada cambio de diapositiva (el puente del móvil lo provocaba);
+  las listas largas de versículos y diapositivas solo dibujan lo que se ve; menús sin desenfoque (pesado en tarjetas modestas).
+- Elegir otra pantalla de proyección (o un perfil) mueve la proyección a ella al momento.
 - **Alertas** (pestaña y botón de la barra): avisos encima de lo proyectado sin quitarlo. Pasan por la pantalla (N veces)
   o franja fija (N segundos), arriba o abajo, tres tamaños y colores. Se guardan con nombre y se lanzan con un clic desde la barra;
   «Quitar de la pantalla» en cualquier momento. Vista previa en directo mientras se escribe.
@@ -14,7 +41,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   de Windows, sin instalar nada). Cada diapositiva se convierte en una imagen de 1920 px en `%APPDATA%\GodsFam\presentations`;
   se proyecta en cualquier PC, se añade al servicio y se arrastra. Las diapositivas ocultas no se importan.
 - Migración v12 (tablas `alerts` y `presentations`). Menús Insertar y Herramientas conectados (versículo, imagen/vídeo,
-  presentación, cámara, temporizador, alerta, reloj).- **GOD'S FAM UPDATE**: Ajustes → Actualizaciones. GOD'S FAM busca versiones nuevas (al abrir y cada 12 horas, nunca
+  presentación, cámara, temporizador, alerta, reloj).
+- **GOD'S FAM UPDATE**: Ajustes → Actualizaciones. GOD'S FAM busca versiones nuevas (al abrir y cada 12 horas, nunca
   mientras se proyecta; sin Internet no pasa nada), avisa con una tarjeta discreta, descarga con progreso (se puede pausar
   y continúa donde se quedó) y comprueba que la versión es auténtica (firma) y está completa antes de instalarla.
   Antes de instalar hace una copia de seguridad; luego GOD'S FAM se cierra y se vuelve a abrir solo con todo igual.

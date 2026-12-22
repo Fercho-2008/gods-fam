@@ -511,6 +511,12 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .out-modes { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
 .out-modes button { justify-content: flex-start; height: 23px; }
 .out-modes button.active { background: #4a2525; border-color: var(--live); color: #fff; }
+/* Modo emergencia: siempre a mano en En directo */
+.sos { display: flex; align-self: flex-end; margin-right: 6px; }
+.sos button { height: 24px; border-color: #7a2a26; background: #3a2222; color: #ffd6d3; font-weight: 700; }
+.sos button:hover { background: #5a2723; color: #fff; }
+.sos .sos-main { gap: 5px; padding: 0 8px; border-right: none; }
+.sos .sos-more { width: 20px; min-width: 0; padding: 0; justify-content: center; }
 .out-info { overflow: hidden; }
 /* Biblia: botón lupa (buscar palabras) / Biblia (volver a citas) junto al cuadro */
 .bible-mode { margin-left: 3px; }
@@ -765,3 +771,18 @@ label.row.chk { text-transform: none; letter-spacing: 0; font-weight: 400; font-
 /* botón Sunday de la barra (al lado de Check): el sol dorado se ilumina al pasar por encima */
 .tb-sunday .sunday-icon { transition: filter 0.15s; }
 .tb-sunday:hover .sunday-icon { filter: drop-shadow(0 0 5px rgba(255, 196, 80, 0.75)); }
+/* Modo ensayo: el panel En directo cambia a ámbar para que nadie lo confunda con lo que ve el público */
+.panel.rehearsing .panel-head.live { background: #4a3a14; }
+.panel.rehearsing .panel-head.live h2 { color: #ffd36b; }
+.rehearsal-band { display: flex; align-items: center; gap: 10px; padding: 5px 8px; background: #3a2f12; border-bottom: 1px solid #6b5420; color: #ffe2a0; font-size: 12.5px; }
+.rehearsal-band span { flex: 1; min-width: 0; }
+.rehearsal-band button { height: 23px; flex: none; }
+.tb-btn.tb-rehearse.active { background: #4a3a14; border-color: #b08a2e; color: #ffd36b; }
+.profiles { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--seam); }
+.prof-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--panel-2); border: 1px solid var(--seam); }
+.prof-row .muted { font-size: 12px; }
+
+/* Fluidez: el navegador no dibuja las filas que no se ven (listas largas de canciones, versículos y diapositivas) */
+.vr { content-visibility: auto; contain-intrinsic-size: auto 42px; }
+.thumbs.slist .thumb.srow { content-visibility: auto; contain-intrinsic-size: auto 64px; }
+.us-hit, .trash-row { contain: content; }

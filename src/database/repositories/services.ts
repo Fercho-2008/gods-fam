@@ -158,6 +158,33 @@ export class ServicesRepo {
     })
   }
 
+  /** Cambia el título o los datos de un elemento (p. ej. el texto de una diapositiva de texto). */
+  updateItem(itemId: string, patch: { title?: string; data?: Record<string, unknown> }): ServiceWithItems {
+    return this.db.tx(() => {
+      const sid = this.itemService(itemId)
+      const it = this.get(sid).items.find((x) => x.id === itemId)!
+      this.db.run('UPDATE service_items SET title = ?, data = ? WHERE id = ?', [(patch.title ?? it.title).trim(), JSON.stringify(patch.data ?? it.data), itemId])
+      this.touch(sid)
+      return this.get(sid)
+    })
+  }
+
+  /** Pone exactamente esta lista de elementos (deshacer / rehacer). Conserva los ids para no perder la selección. */
+  setItems(serviceId: string, items: (ServiceItemInput & { id?: string })[]): ServiceWithItems {
+    return this.db.tx(() => {
+      if (!this.exists(serviceId)) throw new Error('El servicio no existe')
+      this.db.run('DELETE FROM service_items WHERE service_id = ?', [serviceId])
+      items.forEach((it, i) => {
+        const id = it.id && !this.db.get('SELECT 1 AS x FROM service_items WHERE id = ?', [it.id]) ? it.id : randomUUID()
+        this.db.run('INSERT INTO service_items (id, service_id, position, kind, ref_id, title, data) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+          id, serviceId, i, it.kind, it.refId ?? null, it.title, JSON.stringify(it.data ?? {})
+        ])
+      })
+      this.touch(serviceId)
+      return this.get(serviceId)
+    })
+  }
+
   duplicateItem(itemId: string): ServiceWithItems {
     return this.db.tx(() => {
       const sid = this.itemService(itemId)

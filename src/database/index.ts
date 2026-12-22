@@ -13,6 +13,8 @@ import { FeedsRepo } from './repositories/feeds'
 import { TimersRepo } from './repositories/timers'
 import { AlertsRepo } from './repositories/alerts'
 import { PresentationsRepo } from './repositories/presentations'
+import { TemplatesRepo } from './repositories/templates'
+import { TrashRepo } from './repositories/trash'
 
 export interface Database {
   db: Db
@@ -25,6 +27,8 @@ export interface Database {
   timers: TimersRepo
   alerts: AlertsRepo
   presentations: PresentationsRepo
+  templates: TemplatesRepo
+  trash: TrashRepo
   status(): DbStatus
   integrity: { ok: boolean; detail: string }
   applied: number[]
@@ -69,6 +73,8 @@ export function openDatabase(path: string, backupDir: string, log: (m: string) =
     timers: new TimersRepo(db),
     alerts: new AlertsRepo(db),
     presentations: new PresentationsRepo(db),
+    templates: new TemplatesRepo(db),
+    trash: new TrashRepo(db),
     status: () => ({
       path,
       schemaVersion: db.userVersion,

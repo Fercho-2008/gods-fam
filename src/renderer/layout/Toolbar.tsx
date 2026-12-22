@@ -1,4 +1,4 @@
-import { FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
+import { Search, Theater, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
 import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
@@ -39,6 +39,10 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         Copia
       </button>
       <span className="sep" />
+      <button className="tb-btn tb-search" onClick={cmd.searchAll} title="Buscar en todo: canciones, versículos, medios, presentaciones… (Ctrl+Espacio)">
+        <Search {...ic} />
+        Buscar
+      </button>
       <button className="tb-btn tb-check" onClick={cmd.check} title="GOD'S FAM CHECK: comprueba que todo está preparado antes del culto (Ctrl+K)">
         <ShieldCheck {...ic} />
         Check
@@ -46,6 +50,10 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
       <button className="tb-btn tb-sunday" onClick={() => setDialog('sunday')} title="GOD'S FAM SUNDAY: controla la proyección desde el móvil (escanea el código QR)">
         <SundayIcon />
         Sunday
+      </button>
+      <button className={'tb-btn tb-rehearse' + (ps.rehearsal ? ' active' : '')} onClick={() => projection.setRehearsal(!ps.rehearsal)} title={ps.rehearsal ? 'Terminar el ensayo: la pantalla vuelve a responder' : 'Ensayo: recorre el servicio sin que el público lo vea (la pantalla no cambia)'}>
+        <Theater {...ic} />
+        {ps.rehearsal ? 'Terminar' : 'Ensayo'}
       </button>
       </div>
       <button className={'tb-golive' + (pending ? ' pending' : '')} disabled={!canGoLive} onClick={() => projection.goLive()} title="Envía la diapositiva elegida en Preparado a la pantalla (Intro)">

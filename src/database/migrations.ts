@@ -259,6 +259,28 @@ export const migrations: Migration[] = [
           created_at TEXT NOT NULL
         );
       `)
+  },
+  {
+    version: 13,
+    name: 'Plantillas de texto, plantilla por canción y papelera (canciones y servicios borrados se pueden recuperar)',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE templates (
+          id         TEXT PRIMARY KEY,
+          name       TEXT NOT NULL,
+          config     TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL
+        );
+        ALTER TABLE songs ADD COLUMN template_id TEXT;
+        CREATE TABLE trash (
+          id         TEXT PRIMARY KEY,
+          kind       TEXT NOT NULL CHECK (kind IN ('song', 'service')),
+          title      TEXT NOT NULL,
+          data       TEXT NOT NULL,
+          deleted_at TEXT NOT NULL
+        );
+        CREATE INDEX trash_deleted ON trash(deleted_at);
+      `)
   }
 ]
 

@@ -7,9 +7,10 @@ import { useApp } from '../state/AppState'
 import type { Commands } from './commands'
 import { projection } from '../state/projection'
 import { emit } from '../utils/events'
+import { openTextSlide } from '../state/templates'
 
 export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
-  const { info, service, settings, setLibraryTab } = useApp()
+  const { info, service, settings, setLibraryTab, setDialog } = useApp()
   /** Abre una pestaña de la biblioteca (y en Medios, su apartado). */
   const tab = (t: string, side?: string) => (): void => {
     if (side) localStorage.setItem('gf.media.kind', side)
@@ -30,8 +31,9 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Duplicar servicio actual', action: cmd.duplicateService },
         { label: 'Renombrar servicio…', shortcut: 'F2', action: cmd.renameService },
         { sep: true },
-        { label: 'Importar…', phase: 'Fase 2' },
-        { label: 'Exportar servicio…', phase: 'Fase 2' },
+        { label: 'Importar servicio…', action: cmd.importService },
+        { label: 'Exportar servicio…', action: cmd.exportService },
+        { label: 'Importar canciones (archivos .txt)…', action: cmd.importSongs },
         { sep: true },
         { label: 'Crear copia de seguridad ahora', shortcut: 'Ctrl+Shift+B', action: cmd.backupNow },
         { label: 'Abrir carpeta de datos', action: cmd.openDataFolder },
@@ -45,7 +47,12 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Duplicar elemento del servicio', shortcut: 'Ctrl+D', action: cmd.duplicateItem },
         { label: 'Quitar elemento del servicio', shortcut: 'Supr', action: cmd.removeItem },
         { sep: true },
-        { label: 'Deshacer', phase: 'Fase 2' }
+        { label: 'Deshacer (servicio)', shortcut: 'Ctrl+Z', action: cmd.undo },
+        { label: 'Rehacer', shortcut: 'Ctrl+Y', action: cmd.redo },
+        { sep: true },
+        { label: 'Papelera (recuperar lo borrado)…', action: cmd.trash },
+        { sep: true },
+        { label: 'Buscar en todo…', shortcut: 'Ctrl+Espacio', action: cmd.searchAll }
       ],
       Ver: [
         { label: 'Pantalla completa', shortcut: 'F11', action: cmd.toggleFullscreen },
@@ -64,7 +71,7 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Temporizador…', action: tab('media', 'timers') },
         { label: 'Alerta…', action: writeAlert },
         { sep: true },
-        { label: 'Diapositiva de texto…', phase: 'Fase 1' }
+        { label: 'Diapositiva de texto…', action: () => openTextSlide() }
       ],
       Herramientas: [
         { label: "GOD'S FAM CHECK (comprobar antes del culto)…", shortcut: 'Ctrl+K', action: cmd.check },
@@ -82,7 +89,7 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Pantallas y salidas…', action: () => cmd.settings('displays') },
         { label: 'Copias de seguridad…', action: () => cmd.settings('backups') },
         { label: 'Comprobación y avisos…', action: () => cmd.settings('check') },
-        { label: 'Plantillas', phase: 'Fase 2' },
+        { label: 'Plantillas de texto…', action: () => setDialog('templates') },
         { label: 'Atajos de teclado', action: cmd.shortcuts }
       ],
       Ayuda: [

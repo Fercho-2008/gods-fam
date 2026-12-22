@@ -1,7 +1,7 @@
 import { UpdateSettings } from './UpdateSettings'
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import type { BackupInfo, UiLook } from '@shared/types'
+import type { BackupInfo, DisplayProfile, UiLook } from '@shared/types'
 import { DEFAULT_CAPS } from '@shared/autocaps'
 import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
@@ -228,6 +228,10 @@ function General(): JSX.Element {
             {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
+        <div className="field">
+          <label htmlFor="set-emerg">Mensaje de emergencia (Mayús+F9 o botón Emergencia)</label>
+          <input id="set-emerg" maxLength={300} defaultValue={s.emergency.text} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== s.emergency.text && void updateSettings({ emergency: { text: e.target.value.trim() } })} />
+        </div>
       </div>
       <div className="field">
         <label>Idioma</label>
@@ -292,7 +296,60 @@ function Displays(): JSX.Element {
         </div>
       </div>
       {displays.length < 2 && <span style={{ color: 'var(--warn)' }}>Solo hay una pantalla conectada. Para proyectar necesitas un segundo monitor, TV o proyector.</span>}
+      <Profiles />
     </>
+  )
+}
+
+/** Perfiles de pantalla: guardan la pantalla de proyección y el aspecto del texto para cambiar de uno a otro con un clic. */
+function Profiles(): JSX.Element {
+  const { settings, displays, updateSettings, notify } = useApp()
+  const s = settings!
+  const [name, setName] = useState('')
+  const list = s.displayProfiles
+  const label = (id: number | null): string => displays.find((d) => d.id === id)?.label ?? ''
+  const save = (): void => {
+    const n = name.trim()
+    if (!n) return
+    const p = s.projection
+    const prof: DisplayProfile = {
+      name: n, projectionDisplayId: s.outputs.projectionDisplayId, projectionLabel: label(s.outputs.projectionDisplayId),
+      textMax: p.textMax, textPos: p.textPos ?? 'center', bibleStyle: p.bibleStyle, songFont: p.songFont, bibleFont: p.bibleFont
+    }
+    void updateSettings({ displayProfiles: [...list.filter((x) => x.name !== n), prof] })
+    setName('')
+    notify(`Perfil guardado: ${n}`)
+  }
+  const use = (p: DisplayProfile): void => {
+    // si Windows cambió el número de la pantalla, se busca por su nombre
+    const id = displays.some((d) => d.id === p.projectionDisplayId) ? p.projectionDisplayId : displays.find((d) => p.projectionLabel && d.label === p.projectionLabel)?.id ?? p.projectionDisplayId
+    void updateSettings({
+      outputs: { projectionDisplayId: id },
+      projection: { textMax: p.textMax, textPos: p.textPos, bibleStyle: p.bibleStyle, songFont: p.songFont, bibleFont: p.bibleFont }
+    })
+    notify(`Perfil en uso: ${p.name}`)
+  }
+  const remove = (p: DisplayProfile): void => {
+    if (confirm(`¿Quitar el perfil «${p.name}»?`)) void updateSettings({ displayProfiles: list.filter((x) => x !== p) })
+  }
+  return (
+    <div className="field profiles">
+      <label>Perfiles de pantalla</label>
+      <span className="muted">Guarda la pantalla de proyección y el aspecto del texto (letra, tamaño, posición, estilo) para cambiar de uno a otro con un clic.</span>
+      {list.map((p) => (
+        <div key={p.name} className="prof-row">
+          <b>{p.name}</b>
+          <span className="muted">{p.projectionLabel || 'Pantalla automática'} · {p.songFont} {p.textMax}</span>
+          <span className="spacer" />
+          <button className="primary" onClick={() => use(p)}>Usar</button>
+          <button className="ghost" onClick={() => remove(p)}>Quitar</button>
+        </div>
+      ))}
+      <div className="row" style={{ gap: 6 }}>
+        <input id="prof-name" maxLength={80} placeholder="Nombre, p. ej. Culto del domingo" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} style={{ flex: 1 }} />
+        <button disabled={!name.trim()} onClick={save}>Guardar la configuración actual</button>
+      </div>
+    </div>
   )
 }
 
@@ -353,7 +410,7 @@ function Backups(): JSX.Element {
   )
 }
 
-const FONTS = ['Tahoma', 'Arial', 'Verdana', 'Segoe UI', 'Calibri', 'Trebuchet MS', 'Georgia', 'Times New Roman', 'Century Gothic', 'Impact']
+export const FONTS = ['Tahoma', 'Arial', 'Verdana', 'Segoe UI', 'Calibri', 'Trebuchet MS', 'Georgia', 'Times New Roman', 'Century Gothic', 'Impact']
 
 function FontField(props: { label: string; value: string; onChange: (v: string) => void }): JSX.Element {
   return (

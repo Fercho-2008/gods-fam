@@ -21,6 +21,7 @@ import { APP_VERSION } from '../version'
 import type { Logger } from '../logger'
 import type { Paths } from '../paths'
 import { PDF_EXT, PPT_EXT, importPresentation, removePresentation } from '../presentations'
+import { SERVICE_EXT, buildServiceExport, importServiceFile, importSongTexts, writeServiceExport } from '../transfer'
 
 const STARTED = Date.now()
 
@@ -112,7 +113,11 @@ export function registerIpc(ctx: IpcContext): void {
   handle('settings:update', (_e, patch) => {
     const s = data.settings.update(patch)
     // la forma de las vistas previas sigue a la pantalla de proyección elegida
-    if (patch && typeof patch === 'object' && 'outputs' in patch) output.notify()
+    if (patch && typeof patch === 'object' && 'outputs' in patch) {
+      // si se proyecta y se elige otra pantalla (o un perfil), la proyección se mueve a ella
+      output.displaysChanged()
+      output.notify()
+    }
     return s
   })
   handle('displays:list', () => listDisplays())
@@ -122,7 +127,8 @@ export function registerIpc(ctx: IpcContext): void {
   handle('songs:get', (_e, id) => data.songs.get(id))
   handle('songs:create', (_e, input) => data.songs.create(input))
   handle('songs:update', (_e, id, patch) => data.songs.update(id, patch))
-  handle('songs:remove', (_e, id) => data.songs.remove(id))
+  // borrar = a la papelera (se puede recuperar durante 60 días)
+  handle('songs:remove', (_e, id) => data.trash.trashSong(id))
   handle('songs:setFavorite', (_e, id, fav) => data.songs.setFavorite(id, fav))
 
   // --- servicios
@@ -143,12 +149,48 @@ export function registerIpc(ctx: IpcContext): void {
   handle('services:rename', (_e, id, name) => data.services.rename(id, name))
   handle('services:duplicate', (_e, id) => setCurrent(data.services.duplicate(id)))
   handle('services:remove', (_e, id) => {
-    data.services.remove(id)
+    data.trash.trashService(id)
     return current()
   })
   handle('services:addItem', (_e, sid, item, index) => data.services.addItem(sid, item, index))
   handle('services:removeItem', (_e, itemId) => data.services.removeItem(itemId))
   handle('services:moveItem', (_e, itemId, to) => data.services.moveItem(itemId, to))
+  handle('services:updateItem', (_e, itemId, patch) => data.services.updateItem(itemId, patch))
+  handle('services:setItems', (_e, sid, items) => data.services.setItems(sid, items))
+  handle('services:export', async (e, sid) => {
+    const w = win(e)
+    const svc = data.services.get(sid)
+    const safe = svc.name.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'servicio'
+    const opts: Electron.SaveDialogOptions = { title: 'Exportar servicio', defaultPath: `${safe}.${SERVICE_EXT}`, buttonLabel: 'Exportar', filters: [{ name: "Servicio de GOD'S FAM", extensions: [SERVICE_EXT] }] }
+    const r = w ? await dialog.showSaveDialog(w, opts) : await dialog.showSaveDialog(opts)
+    if (r.canceled || !r.filePath) return null
+    writeServiceExport(r.filePath, buildServiceExport(data, sid, APP_VERSION, paths.presentations))
+    log.info('Servicio exportado')
+    return r.filePath
+  })
+  handle('services:import', async (e) => {
+    const w = win(e)
+    const opts: Electron.OpenDialogOptions = { title: 'Importar servicio', buttonLabel: 'Importar', properties: ['openFile'], filters: [{ name: "Servicio de GOD'S FAM", extensions: [SERVICE_EXT] }] }
+    const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
+    if (r.canceled || !r.filePaths[0]) return null
+    const res = importServiceFile(data, r.filePaths[0], paths.presentations)
+    data.settings.update({ service: { currentServiceId: res.service.id } })
+    log.info(`Servicio importado (${res.service.items.length} elementos, ${res.warnings.length} avisos)`)
+    return res
+  })
+  handle('songs:importText', async (e) => {
+    const w = win(e)
+    const opts: Electron.OpenDialogOptions = { title: 'Importar canciones (archivos de texto)', buttonLabel: 'Importar', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Texto', extensions: ['txt'] }] }
+    const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
+    if (r.canceled || !r.filePaths.length) return null
+    return importSongTexts(data, r.filePaths)
+  })
+  handle('trash:list', () => data.trash.list())
+  handle('trash:restore', (_e, tid) => data.trash.restore(tid))
+  handle('trash:purge', (_e, tid) => data.trash.purge(tid))
+  handle('templates:list', () => data.templates.list())
+  handle('templates:save', (_e, input, id) => data.templates.save(input, id))
+  handle('templates:remove', (_e, id) => data.templates.remove(id))
   handle('services:duplicateItem', (_e, itemId) => data.services.duplicateItem(itemId))
 
   // --- Biblias (se importan desde archivos .ewb del usuario a la base de datos local)
@@ -193,6 +235,10 @@ export function registerIpc(ctx: IpcContext): void {
   // --- proyección
   handle('output:open', () => output.open())
   handle('output:close', () => output.close())
+  handle('output:restart', () => {
+    log.warn('Proyección reiniciada a mano (modo emergencia)')
+    return output.restart()
+  })
   handle('output:status', () => output.status())
   handle('output:update', (_e, state) => output.setState(state))
   handle('output:get', () => output.getState())

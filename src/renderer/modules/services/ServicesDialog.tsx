@@ -32,7 +32,7 @@ export function ServicesDialog(): JSX.Element {
                   <button className="ghost icon" title="Abrir" onClick={() => open(s.id)}><FolderOpen size={14} /></button>
                   <button className="ghost icon" title="Duplicar" onClick={() => void run(async () => { setService(await api('services:duplicate', s.id)); load() }, 'Servicio duplicado')}><Copy size={14} /></button>
                   <button className="ghost icon danger" title="Eliminar" onClick={() => {
-                    if (!confirm(`¿Eliminar el servicio «${s.name}»?`)) return
+                    if (!confirm(`¿Eliminar el servicio «${s.name}»?\nSe puede recuperar desde Editar → Papelera.`)) return
                     void run(async () => { setService(await api('services:remove', s.id)); load() }, 'Servicio eliminado')
                   }}><Trash2 size={14} /></button>
                 </td>

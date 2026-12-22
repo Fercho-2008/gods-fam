@@ -223,7 +223,7 @@ html[data-look='mac'] {
 
 /* menús translúcidos (pequeños: el desenfoque apenas cuesta) */
 [data-look='mac'] .dropdown,
-[data-look='mac'] .ctxmenu { background: rgba(40, 40, 44, 0.86); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 11px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); }
+[data-look='mac'] .ctxmenu { background: #2b2b30; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 11px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); }
 [data-look='mac'] .dropdown .item:hover,
 [data-look='mac'] .ctxmenu button:hover { background: #0a7af0; color: #fff; }
 

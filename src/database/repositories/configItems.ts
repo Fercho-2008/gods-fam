@@ -10,7 +10,7 @@ interface Row { id: string; name: string; config: string; created_at: string }
 export class ConfigItemsRepo<C extends object> {
   constructor(
     protected db: Db,
-    private table: 'feeds' | 'timers' | 'alerts',
+    private table: 'feeds' | 'timers' | 'alerts' | 'templates',
     private defaults: C,
     private msg: { noName: string; missing: string }
   ) {}

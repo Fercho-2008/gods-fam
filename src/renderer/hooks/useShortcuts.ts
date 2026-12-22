@@ -9,6 +9,8 @@ export function useShortcuts(map: Record<string, () => void>): void {
       const t = e.target as HTMLElement | null
       const typing = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
       if (typing && !e.ctrlKey && !e.metaKey && !/^F\d+$/.test(e.key)) return
+      // en un campo de texto, Ctrl+Z / Ctrl+Y / Ctrl+A deshacen o seleccionan el TEXTO (lo normal de Windows)
+      if (typing && /^[zyaxcv]$/i.test(e.key)) return
       if (document.querySelector('[data-modal-open]') && e.key !== 'Escape') return
       const combo = [e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.shiftKey ? 'Shift' : '', e.altKey ? 'Alt' : '', normKey(e.key)]
         .filter(Boolean)

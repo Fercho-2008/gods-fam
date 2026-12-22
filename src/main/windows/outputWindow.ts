@@ -103,6 +103,21 @@ export class OutputManager {
       }
     })
     win.once('ready-to-show', () => (windowed ? win.show() : win.showInactive()))
+    // Modo emergencia: si la página de la proyección se cae o se queda colgada (un vídeo dañado, falta de memoria…),
+    // se vuelve a abrir sola con lo último que había; el programa principal no se entera de nada.
+    win.webContents.on('render-process-gone', (_e, d) => {
+      if (d.reason === 'clean-exit') return
+      this.o.log.error(`La proyección se cerró de golpe (${d.reason}); se vuelve a abrir`)
+      setTimeout(() => this.restart(), 400)
+    })
+    let hang: ReturnType<typeof setTimeout> | null = null
+    win.on('unresponsive', () => {
+      hang = setTimeout(() => {
+        this.o.log.error('La proyección no responde; se vuelve a abrir')
+        this.restart()
+      }, 4000)
+    })
+    win.on('responsive', () => hang && clearTimeout(hang))
     win.on('closed', () => {
       this.win = null
       this.display = null
@@ -136,10 +151,32 @@ export class OutputManager {
     this.win?.webContents.send('output:state', s)
   }
 
-  /** Si se desconecta el monitor de proyección, se vuelve a colocar en otro (o en ventana). */
+  /** Cierra y vuelve a abrir la ventana de proyección (botón «Reiniciar la proyección» y recuperación automática). */
+  restart(): OutputStatus {
+    const w = this.win
+    if (w) {
+      this.win = null
+      w.removeAllListeners('closed')
+      if (!w.isDestroyed()) w.destroy()
+    }
+    return this.open()
+  }
+
+  /**
+   * Si se desconecta el monitor de proyección, se vuelve a colocar en otro (o en ventana).
+   * Si vuelve a conectarse el monitor elegido mientras se proyecta en otro sitio, se vuelve a él.
+   */
   displaysChanged(): void {
     if (!this.win || !this.display) return
-    if (screen.getAllDisplays().some((d) => d.id === this.display!.id)) return
+    const all = screen.getAllDisplays()
+    if (all.some((d) => d.id === this.display!.id)) {
+      const best = this.pick()
+      if (best.display.id !== this.display.id && !best.windowed) {
+        this.o.log.info('Volvió la pantalla de proyección; se proyecta otra vez en ella')
+        this.restart()
+      }
+      return
+    }
     this.o.log.warn('Se desconectó la pantalla de proyección; se vuelve a abrir en otra')
     const w = this.win
     this.win = null

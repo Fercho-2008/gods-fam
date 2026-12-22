@@ -22,6 +22,10 @@ import { useRemoteBridge } from './state/remote'
 import { useUpdateBridge } from './state/update'
 import { UpdateNotice } from './components/UpdateNotice'
 import { SundayDialog } from './modules/settings/RemoteSettings'
+import { TemplatesDialog } from './modules/templates/TemplatesDialog'
+import { TextSlideDialog } from './modules/templates/TextSlideDialog'
+import { TrashDialog } from './modules/services/TrashDialog'
+import { UniversalSearch } from './modules/search/UniversalSearch'
 
 function Shell(): JSX.Element {
   const { ready, dialog } = useApp()
@@ -34,6 +38,10 @@ function Shell(): JSX.Element {
     'Ctrl+F': cmd.focusSearch,
     'Ctrl+D': cmd.duplicateItem,
     Delete: cmd.removeItem,
+    'Ctrl+Space': cmd.searchAll,
+    'Ctrl+Z': cmd.undo,
+    'Ctrl+Y': cmd.redo,
+    'Ctrl+Shift+Z': cmd.redo,
     'Ctrl+Shift+B': cmd.backupNow,
     'Ctrl+,': () => cmd.settings('general'),
     F11: cmd.toggleFullscreen,
@@ -54,6 +62,8 @@ function Shell(): JSX.Element {
     L: () => projection.toggleMode('logo'),
     C: () => projection.toggleMode('clear'),
     F5: cmd.toggleOutput,
+    F9: cmd.panic,
+    'Shift+F9': cmd.emergencyMessage,
     'Ctrl+K': cmd.check
   })
   useEffect(() => initProjection(), [])
@@ -93,6 +103,10 @@ function Shell(): JSX.Element {
       {dialog === 'services' && <ServicesDialog />}
       {dialog === 'check' && <CheckDialog />}
       {dialog === 'sunday' && <SundayDialog />}
+      {dialog === 'templates' && <TemplatesDialog />}
+      {dialog === 'trash' && <TrashDialog />}
+      {dialog === 'search' && <UniversalSearch />}
+      <TextSlideDialog />
       <SideAlerts />
       <SongsAssistant />
       <UpdateNotice />

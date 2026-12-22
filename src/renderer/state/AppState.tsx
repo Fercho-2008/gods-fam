@@ -1,11 +1,12 @@
 import { defaultServiceName, serviceDayAction } from '@shared/serviceDay'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AppInfo, DbStatus, DisplayInfo, ServiceWithItems, Settings } from '@shared/types'
 import { api, errMsg } from '../api'
+import { recordService } from './undo'
 
 export type ToastKind = 'ok' | 'error' | 'info'
 export interface Toast { id: number; kind: ToastKind; text: string }
-export type DialogName = 'settings' | 'about' | 'shortcuts' | 'services' | 'check' | 'sunday' | null
+export type DialogName = 'settings' | 'about' | 'shortcuts' | 'services' | 'check' | 'sunday' | 'templates' | 'trash' | 'search' | null
 
 interface AppState {
   ready: boolean
@@ -24,7 +25,7 @@ interface AppState {
   selectItem(id: string | null): void
   notify(text: string, kind?: ToastKind): void
   run<T>(fn: () => Promise<T>, ok?: string): Promise<T | undefined>
-  setService(s: ServiceWithItems): void
+  setService(s: ServiceWithItems, replaying?: boolean): void
   updateSettings(patch: Record<string, unknown>): Promise<void>
   refreshDb(): Promise<void>
   bumpSongs(): void
@@ -51,7 +52,14 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
     document.documentElement.dataset.look = look
   }, [look])
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
-  const [service, setService] = useState<ServiceWithItems | null>(null)
+  const [service, setServiceRaw] = useState<ServiceWithItems | null>(null)
+  // cada cambio del servicio queda en el historial de deshacer
+  const svcRef = useRef<ServiceWithItems | null>(null)
+  const setService = useCallback((s: ServiceWithItems, replaying = false) => {
+    recordService(svcRef.current, s, replaying)
+    svcRef.current = s
+    setServiceRaw(s)
+  }, [])
   const [selectedItemId, selectItem] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DialogName>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -129,7 +137,7 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
       setLibraryTab, setDialog, selectItem, notify, run, setService, updateSettings, refreshDb,
       bumpSongs: () => setSongsRevision((n) => n + 1)
     }),
-    [ready, info, db, settings, displays, service, selectedItemId, dialog, toasts, libraryTab, songsRevision, notify, run, updateSettings, refreshDb]
+    [ready, info, db, settings, displays, service, selectedItemId, dialog, toasts, libraryTab, songsRevision, notify, run, setService, updateSettings, refreshDb]
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

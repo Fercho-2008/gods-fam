@@ -15,6 +15,7 @@ interface Row {
   favorite: number
   backgrounds: string
   song_order: string
+  template_id: string | null
   created_at: string
   updated_at: string
 }
@@ -50,6 +51,7 @@ const toSong = (r: Row): Song => ({
   favorite: !!r.favorite,
   backgrounds: parseBackgrounds(r.backgrounds),
   order: r.song_order ?? '',
+  templateId: r.template_id ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at
 })
@@ -122,8 +124,8 @@ export class SongsRepo {
     const id = randomUUID()
     const t = nowIso()
     this.db.run(
-      `INSERT INTO songs (id, title, author, copyright, ccli, lyrics, tags, notes, folder_id, favorite, backgrounds, song_order, created_at, updated_at)
-       VALUES (:id, :title, :author, :copyright, :ccli, :lyrics, :tags, :notes, :folder, :fav, :bgs, :ord, :t, :t)`,
+      `INSERT INTO songs (id, title, author, copyright, ccli, lyrics, tags, notes, folder_id, favorite, backgrounds, song_order, template_id, created_at, updated_at)
+       VALUES (:id, :title, :author, :copyright, :ccli, :lyrics, :tags, :notes, :folder, :fav, :bgs, :ord, :tpl, :t, :t)`,
       {
         id,
         title: input.title.trim(),
@@ -137,6 +139,7 @@ export class SongsRepo {
         fav: input.favorite ?? false,
         bgs: JSON.stringify(input.backgrounds ?? { song: null, slides: {} }),
         ord: (input.order ?? '').trim(),
+        tpl: input.templateId ?? null,
         t
       }
     )
@@ -148,7 +151,7 @@ export class SongsRepo {
     const next = { ...cur, ...patch }
     this.db.run(
       `UPDATE songs SET title=:title, author=:author, copyright=:copyright, ccli=:ccli, lyrics=:lyrics,
-       tags=:tags, notes=:notes, folder_id=:folder, favorite=:fav, backgrounds=:bgs, song_order=:ord, updated_at=:t WHERE id=:id`,
+       tags=:tags, notes=:notes, folder_id=:folder, favorite=:fav, backgrounds=:bgs, song_order=:ord, template_id=:tpl, updated_at=:t WHERE id=:id`,
       {
         id,
         title: next.title.trim(),
@@ -162,6 +165,7 @@ export class SongsRepo {
         fav: next.favorite,
         bgs: JSON.stringify(next.backgrounds),
         ord: (next.order ?? '').trim(),
+        tpl: next.templateId ?? null,
         t: nowIso()
       }
     )

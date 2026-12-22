@@ -66,7 +66,7 @@ export function SongsLibrary(): JSX.Element {
     })
   const edit = (id: string): void => void run(async () => setEditor(await api('songs:get', id)))
   const remove = (s: SongSummary): void => {
-    if (!confirm(`¿Eliminar la canción «${s.title}»? Esta acción no se puede deshacer (queda en las copias de seguridad).`)) return
+    if (!confirm(`¿Eliminar la canción «${s.title}»? Se puede recuperar desde Editar → Papelera.`)) return
     void run(async () => {
       await api('songs:remove', s.id)
       if (projection.get().preview?.key === `song:${s.id}`) projection.setPreview(null)

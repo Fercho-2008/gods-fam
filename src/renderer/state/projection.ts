@@ -9,6 +9,8 @@ import { api } from '../api'
 import { alertDurationMs, type AlertConfig, type AlertRun, type ClockConfig } from '@shared/overlay'
 
 export interface ProjectionState {
+  /** Modo ensayo: lo que se hace no llega a la pantalla del público. */
+  rehearsal: boolean
   preview: Presentation | null
   previewIndex: number
   /** Elemento del servicio que está en Preparado (si viene del servicio). */
@@ -53,21 +55,33 @@ let state: ProjectionState = {
   video: { paused: false, volume: savedVolume(), loop: false, restart: 0 },
   timer: { startedAt: Date.now(), pausedAt: null },
   alert: null,
-  clock: null
+  clock: null,
+  rehearsal: false
 }
 const subs = new Set<() => void>()
 let alertTimer: ReturnType<typeof setTimeout> | undefined
 
+/** Lo que había en la pantalla al empezar el ensayo (se recupera al terminar). */
+let beforeRehearsal: Partial<ProjectionState> | null = null
+const OUT_KEYS = ['live', 'liveIndex', 'liveItemId', 'mode', 'liveBackgrounds', 'video', 'timer', 'alert', 'clock'] as const
+
 function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
-  if (push) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video, timer: state.timer, alert: state.alert, clock: state.clock }).catch(() => {})
+  // en modo ensayo nada llega a la pantalla del público
+  if (push && !state.rehearsal) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video, timer: state.timer, alert: state.alert, clock: state.clock }).catch(() => {})
 }
 
 /** ¿Hay un fondo elegido que todavía no está en la pantalla? */
 export function backgroundPending(s: ProjectionState = state): boolean {
   const id = (b: DefaultBackgrounds['song']): string | null => b?.mediaId ?? null
   return id(s.backgrounds.song) !== id(s.liveBackgrounds.song) || id(s.backgrounds.bible) !== id(s.liveBackgrounds.bible) || id(s.backgrounds.timer ?? null) !== id(s.liveBackgrounds.timer ?? null)
+}
+
+/** Avisa de cada cambio sin volver a dibujar ningún componente (para puentes como el del móvil). */
+export function subscribeProjection(f: () => void): () => void {
+  subs.add(f)
+  return () => void subs.delete(f)
 }
 
 export function useProjection(): ProjectionState {
@@ -83,6 +97,21 @@ export function useProjection(): ProjectionState {
 export const projection = {
   get: (): ProjectionState => state,
 
+  /**
+   * MODO ENSAYO: se recorre el servicio con normalidad (Preparado, En directo, flechas…) pero la pantalla del público
+   * se queda como estaba. Al terminar, todo vuelve a lo que había en la pantalla.
+   */
+  setRehearsal(on: boolean): void {
+    if (on === state.rehearsal) return
+    if (on) {
+      beforeRehearsal = Object.fromEntries(OUT_KEYS.map((k) => [k, state[k]])) as Partial<ProjectionState>
+      set({ rehearsal: true })
+    } else {
+      const back = beforeRehearsal ?? {}
+      beforeRehearsal = null
+      set({ ...back, rehearsal: false }, true)
+    }
+  },
   setPreview(p: Presentation | null, itemId: string | null = null, index = 0): void {
     set({ preview: p, previewItemId: itemId, previewIndex: Math.max(0, Math.min(index, (p?.slides.length ?? 1) - 1)) })
   },
@@ -162,6 +191,22 @@ export const projection = {
     alertTimer = setTimeout(() => {
       if (state.alert?.run === run.run) set({ alert: null }, true)
     }, alertDurationMs(a) + 400)
+  },
+  /**
+   * MODO EMERGENCIA (F9): pantalla en negro al instante, sin alerta y sin vídeo (el negro quita el vídeo).
+   * Lo que estaba en directo se conserva: pulsar Negro (B) otra vez lo vuelve a mostrar.
+   */
+  panic(): void {
+    clearTimeout(alertTimer)
+    if (state.rehearsal) projection.setRehearsal(false)
+    set({ mode: 'black', alert: null, video: { ...state.video, paused: true } }, true)
+  },
+  /** Mensaje de emergencia a pantalla completa («Volvemos en un momento»). */
+  emergencyMessage(text: string, look?: Presentation['look'], font = 'Tahoma'): void {
+    clearTimeout(alertTimer)
+    if (state.rehearsal) projection.setRehearsal(false)
+    const p: Presentation = { key: `emergency:${Date.now()}`, title: 'Mensaje de emergencia', style: 'song', font, look, slides: [{ id: 'e0', label: 'Emergencia', text }] }
+    set({ preview: p, previewIndex: 0, previewItemId: null, live: p, liveItemId: null, liveIndex: 0, mode: 'show', alert: null }, true)
   },
   clearAlert(): void {
     clearTimeout(alertTimer)
