@@ -134,7 +134,9 @@ export const SettingsSchema = z.object({
     .object({
       enabled: z.boolean().default(false),
       port: z.number().int().min(1024).max(65535).default(8765),
-      pin: z.string().regex(/^(\d{6})?$/).default('')
+      pin: z.string().regex(/^(\d{6})?$/).default(''),
+      /** Qué aparece en el móvil. */
+      layout: z.object(Object.fromEntries(['live', 'preview', 'service', 'next', 'golive', 'arrows', 'black', 'white', 'logo', 'clear', 'media'].map((k) => [k, z.boolean().default(true)])) as Record<'live' | 'preview' | 'service' | 'next' | 'golive' | 'arrows' | 'black' | 'white' | 'logo' | 'clear' | 'media', z.ZodDefault<z.ZodBoolean>>).prefault({})
     })
     .prefault({})
 })
@@ -276,7 +278,8 @@ export const ipcSchemas = {
   'remote:setPort': z.tuple([z.number().int().min(1024).max(65535)]),
   'remote:kick': z.tuple([z.string().min(1).max(64)]),
   'remote:perms': z.tuple([z.string().min(1).max(64), z.object({ project: z.boolean(), navigate: z.boolean(), media: z.boolean() })]),
-  'remote:state': z.tuple([z.record(z.string(), z.unknown())])
+  'remote:state': z.tuple([z.record(z.string(), z.unknown())]),
+  'remote:layout': z.tuple([z.record(z.string(), z.boolean())])
 } satisfies Record<InvokeChannel, z.ZodTuple>
 
 export type IpcArgs<C extends InvokeChannel> = z.input<(typeof ipcSchemas)[C]>
@@ -349,4 +352,5 @@ export interface IpcResults {
   'remote:kick': void
   'remote:perms': void
   'remote:state': void
+  'remote:layout': RemoteStatus
 }

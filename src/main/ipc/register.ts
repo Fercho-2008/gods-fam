@@ -228,6 +228,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('remote:kick', (_e, id) => remote.kick(id))
   handle('remote:perms', (_e, id, perms) => remote.setPerms(id, perms))
   handle('remote:state', (_e, s) => remote.setState(s as unknown as SundayState))
+  handle('remote:layout', (_e, l) => remote.setLayout(l))
   handle('media:setLibrary', (_e, id, lib, on) => data.media.setLibrary(id, lib, on))
   // Quitar de una biblioteca (de las dos si no se indica). Al salir de Fondos deja de ser fondo por defecto.
   handle('media:remove', (_e, id, lib) => {

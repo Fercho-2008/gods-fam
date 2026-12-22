@@ -19,7 +19,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { networkInterfaces } from 'node:os'
 import { basename, extname, join } from 'node:path'
 import { SundayActionSchema, type SundayAction, type SundayState } from '@shared/sunday'
-import { DEFAULT_PERMS, isLocalAddress, isValidPin, permFor, PIN_LENGTH, type RemoteDevice, type RemotePerms, type RemoteStatus } from '@shared/remote'
+import { DEFAULT_LAYOUT, DEFAULT_PERMS, isLocalAddress, isValidPin, layoutFor, permFor, PIN_LENGTH, type RemoteDevice, type RemoteLayout, type RemotePerms, type RemoteStatus } from '@shared/remote'
 
 interface Session extends RemoteDevice {
   token: string
@@ -37,6 +37,8 @@ export interface RemoteDeps {
   onStatus(s: RemoteStatus): void
   getPin(): string
   getPort(): number
+  /** Qué aparece en el móvil (lo quitado tampoco se acepta). */
+  getLayout?(): RemoteLayout
 }
 
 const COOKIE = 'gf_s'
@@ -83,6 +85,7 @@ export class RemoteServer {
 
   status(enabled: boolean): RemoteStatus {
     return {
+      layout: this.layout(),
       enabled,
       running: this.running,
       error: this.error,
@@ -170,6 +173,16 @@ export class RemoteServer {
     for (const s of [...this.sessions.values()]) this.kick(s.id, reason)
   }
 
+  private layout(): RemoteLayout {
+    return this.deps.getLayout?.() ?? DEFAULT_LAYOUT
+  }
+
+  /** Se ha cambiado lo que aparece en el móvil: todos los dispositivos lo reciben al momento. */
+  layoutChanged(): void {
+    for (const s of this.sessions.values()) for (const r of s.streams) this.sse(r, 'me', this.me(s))
+    this.emit()
+  }
+
   setPerms(id: string, perms: RemotePerms): void {
     const s = [...this.sessions.values()].find((x) => x.id === id)
     if (!s) return
@@ -236,8 +249,8 @@ export class RemoteServer {
     return s
   }
 
-  private me(s: Session): { id: string; name: string; perms: RemotePerms } {
-    return { id: s.id, name: s.name, perms: s.perms }
+  private me(s: Session): { id: string; name: string; perms: RemotePerms; layout: RemoteLayout } {
+    return { id: s.id, name: s.name, perms: s.perms, layout: this.layout() }
   }
 
   private async login(req: IncomingMessage, res: ServerResponse, ip: string): Promise<void> {
@@ -303,7 +316,7 @@ export class RemoteServer {
     if (s.seen.has(id)) return this.send(res, s.seen.get(id)!, { ok: true, repeated: true })
     const parsed = SundayActionSchema.safeParse(body?.action)
     if (!parsed.success) return this.send(res, 400, { error: 'Orden no válida' })
-    if (!s.perms[permFor(parsed.data)]) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
+    if (!s.perms[permFor(parsed.data)] || !this.layout()[layoutFor(parsed.data)]) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
     const ok = this.deps.onAction(parsed.data)
     const code = ok ? 200 : 503
     s.seen.set(id, code)

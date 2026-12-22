@@ -5,6 +5,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- **Sunday más sencillo**: el botón «Sunday» abre una ventana con el **código QR** y el PIN (se enciende solo). Ya no hay
+  una pantalla Sunday aparte en el ordenador. En la misma ventana se elige **qué aparece en el móvil** (configuraciones
+  rápidas «Solo pasar diapositivas», «Culto», «Completo», o cada botón por separado) con una vista previa del móvil en
+  directo. Lo que se quita tampoco se puede hacer desde el móvil.
 - **Estilo Mac por defecto** y más distinto: fondo de escritorio con degradado, el servicio como barra lateral con iconos,
   cápsulas de color en «Preparado» y «En directo», filas más amplias. Se aplica una vez a quien ya tenía otro diseño;
   si después se elige otro en Ajustes, se respeta.

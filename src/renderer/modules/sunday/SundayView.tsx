@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { BookOpen, Camera, ChevronLeft, ChevronRight, Film, Image, ListVideo, MonitorOff, Music, Pause, Play, SkipForward, Square, SquareDashed, Timer, Type, Volume2, VolumeX } from 'lucide-react'
 import { MODE_LABEL, type SundayAction, type SundayPres, type SundayState } from '@shared/sunday'
 import type { ServiceItemKind } from '@shared/types'
+import { DEFAULT_LAYOUT, type RemoteLayout } from '@shared/remote'
 import './sunday.css'
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   disabled?: boolean
   /** Permisos del dispositivo (el ordenador los tiene todos). */
   can?: { project: boolean; navigate: boolean; media: boolean }
+  /** Qué partes se ven (se personaliza en el ordenador). */
+  show?: RemoteLayout
 }
 
 const ALL = { project: true, navigate: true, media: true }
@@ -28,21 +31,25 @@ const KIND_ICON: Record<ServiceItemKind, typeof Music> = {
   song: Music, bible: BookOpen, image: Image, video: Film, camera: Camera, timer: Timer, text: Type, presentation: ListVideo, alert: Type
 }
 
-export function SundayView({ state, act, screen, top, disabled, can = ALL }: Props): JSX.Element {
+export function SundayView({ state, act, screen, top, disabled, can = ALL, show = DEFAULT_LAYOUT }: Props): JSX.Element {
   const { live, preview, mode } = state
   const items = state.service?.items ?? []
   const next = items.find((i) => i.id === state.nextItemId)
   const off = (perm: boolean): boolean => !!disabled || !perm
-  const modeBtn = (m: 'black' | 'white' | 'logo' | 'clear', icon: ReactNode): JSX.Element => (
+  const anyMode = show.black || show.white || show.logo || show.clear
+  const modeBtn = (m: 'black' | 'white' | 'logo' | 'clear', icon: ReactNode): JSX.Element | null => !show[m] ? null : (
     <button className={'sd-mode' + (mode === m ? ' on' : '')} disabled={off(can.project)} onClick={() => act({ type: 'mode', mode: m })} aria-pressed={mode === m}>
       {icon}
       <span>{MODE_LABEL[m]}</span>
     </button>
   )
   return (
-    <div className="sunday">
+    <div className="sd-wrap">
+    <div className={'sunday' + (!show.service && !show.next ? ' no-svc' : '')}>
       {top}
+      {(show.service || show.next) && (
       <aside className="sd-service" aria-label="Servicio">
+        {show.service && (<>
         <div className="sd-svc-head">
           <span className="sd-kicker">Servicio</span>
           <b>{state.service?.name ?? 'Sin servicio'}</b>
@@ -64,8 +71,10 @@ export function SundayView({ state, act, screen, top, disabled, can = ALL }: Pro
               </li>
             )
           })}
-          {!items.length && <li className="sd-empty">El servicio está vacío. Añade las canciones en el modo Producción.</li>}
+          {!items.length && <li className="sd-empty">El servicio está vacío: añade las canciones en el ordenador.</li>}
         </ol>
+        </>)}
+        {show.next && (
         <div className="sd-next">
           <span className="sd-kicker">Siguiente</span>
           <span className="sd-next-title">{next?.title ?? '—'}</span>
@@ -73,34 +82,46 @@ export function SundayView({ state, act, screen, top, disabled, can = ALL }: Pro
             <SkipForward size={20} /> Preparar el siguiente
           </button>
         </div>
+        )}
       </aside>
+      )}
 
       <section className="sd-main">
-        <div className="sd-screens">
-          <Screen which="preview" p={preview} screen={screen} onPick={off(can.project) ? undefined : (i) => act({ type: 'previewSlide', index: i })} />
-          <Screen which="live" p={live} mode={mode} open={state.projectionOpen} screen={screen} onPick={off(can.project) ? undefined : (i) => act({ type: 'gotoLive', index: i })} />
+        {(show.preview || show.live) && (
+        <div className={'sd-screens' + (show.preview && show.live ? '' : ' one')}>
+          {show.preview && <Screen which="preview" p={preview} screen={screen} onPick={off(can.project) ? undefined : (i) => act({ type: 'previewSlide', index: i })} />}
+          {show.live && <Screen which="live" p={live} mode={mode} open={state.projectionOpen} screen={screen} onPick={off(can.project) ? undefined : (i) => act({ type: 'gotoLive', index: i })} />}
         </div>
+        )}
 
-        <div className="sd-nav">
+        {(show.arrows || show.golive) && (
+        <div className={'sd-nav' + (show.arrows && show.golive ? '' : show.arrows ? ' arrows-only' : ' golive-only')}>
+          {show.arrows && (
           <button className="sd-big sd-arrow" disabled={off(can.project) || !live || live.index === 0} onClick={() => act({ type: 'prev' })}>
             <ChevronLeft size={30} /> Anterior
           </button>
+          )}
+          {show.golive && (
           <button className="sd-big sd-golive" disabled={off(can.project) || !preview?.slides.length} onClick={() => act({ type: 'goLive' })}>
             <Play size={26} fill="currentColor" /> Enviar a directo
           </button>
+          )}
+          {show.arrows && (
           <button className="sd-big sd-arrow" disabled={off(can.project) || !live || live.index >= live.slides.length - 1} onClick={() => act({ type: 'next' })}>
             Siguiente <ChevronRight size={30} />
           </button>
+          )}
         </div>
+        )}
 
         <div className="sd-bottom">
-          <div className="sd-modes">
+          {anyMode && <div className="sd-modes">
             {modeBtn('black', <Square size={22} fill="#000" />)}
             {modeBtn('white', <SquareDashed size={22} />)}
             {modeBtn('logo', <span className="sd-logo-ico">GF</span>)}
             {modeBtn('clear', <MonitorOff size={22} />)}
-          </div>
-          {state.video.active && (
+          </div>}
+          {show.media && state.video.active && (
             <div className="sd-media" aria-label="Vídeo">
               <button className="sd-mode" disabled={off(can.media)} onClick={() => act({ type: 'videoPlayPause' })}>
                 {state.video.paused ? <Play size={22} /> : <Pause size={22} />}
@@ -113,7 +134,7 @@ export function SundayView({ state, act, screen, top, disabled, can = ALL }: Pro
                 onChange={(e) => act({ type: 'videoVolume', volume: Number(e.target.value) / 100 })} />
             </div>
           )}
-          {state.timer.active && (
+          {show.media && state.timer.active && (
             <div className="sd-media" aria-label="Temporizador">
               <button className="sd-mode" disabled={off(can.media)} onClick={() => act({ type: 'timerPlayPause' })}>
                 {state.timer.paused ? <Play size={22} /> : <Pause size={22} />}
@@ -123,6 +144,7 @@ export function SundayView({ state, act, screen, top, disabled, can = ALL }: Pro
           )}
         </div>
       </section>
+    </div>
     </div>
   )
 }

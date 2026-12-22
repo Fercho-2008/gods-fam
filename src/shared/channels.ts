@@ -69,7 +69,8 @@ export const INVOKE_CHANNELS = [
   'remote:setPort',
   'remote:kick',
   'remote:perms',
-  'remote:state'
+  'remote:state',
+  'remote:layout'
 ] as const
 
 export const EVENT_CHANNELS = ['displays:changed', 'app:notice', 'output:status', 'output:state', 'monitor:update', 'remote:status', 'remote:action'] as const

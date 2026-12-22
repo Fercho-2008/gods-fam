@@ -6,14 +6,14 @@
 import { StrictMode, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { LogOut, Wifi, WifiOff } from 'lucide-react'
-import type { RemotePerms } from '@shared/remote'
+import type { RemoteLayout, RemotePerms } from '@shared/remote'
 import type { SundayAction, SundayState } from '@shared/sunday'
 import { SundayView } from './modules/sunday/SundayView'
 import { SundayIcon } from './components/SundayIcon'
 import logo from './assets/logo-256.png'
 import './remote.css'
 
-type Me = { id: string; name: string; perms: RemotePerms }
+type Me = { id: string; name: string; perms: RemotePerms; layout?: RemoteLayout }
 type Conn = 'checking' | 'login' | 'online' | 'reconnecting'
 
 const NAME_KEY = 'gf.remote.name'
@@ -179,7 +179,7 @@ function Remote(): JSX.Element {
   return (
     <>
       {state ? (
-        <SundayView state={state} act={act} top={top} disabled={!online} can={me.perms} />
+        <SundayView state={state} act={act} top={top} disabled={!online} can={me.perms} show={me.layout} />
       ) : (
         <Splash text="Esperando al ordenador…" />
       )}

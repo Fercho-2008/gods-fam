@@ -4,13 +4,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { RemoteServer, newPin } from '../../src/main/remote/server'
-import { isLocalAddress, permFor } from '../../src/shared/remote'
+import { DEFAULT_LAYOUT, isLocalAddress, layoutFor, LAYOUT_PRESETS, permFor, type RemoteLayout } from '../../src/shared/remote'
 import type { SundayAction, SundayState } from '../../src/shared/sunday'
 
 const PORT = 18000 + Math.floor(Math.random() * 2000)
 const PIN = '482915'
 const actions: SundayAction[] = []
 let ready = true
+let layout: RemoteLayout = { ...DEFAULT_LAYOUT }
 
 const dir = mkdtempSync(join(tmpdir(), 'gf-remote-'))
 mkdirSync(join(dir, 'assets'))
@@ -19,7 +20,7 @@ writeFileSync(join(dir, 'assets', 'app.js'), 'console.log(1)')
 writeFileSync(join(dir, 'secreto.txt'), 'no')
 
 const quiet = { info() {}, warn() {}, error() {} }
-const server = new RemoteServer({ log: quiet, rendererDir: dir, onAction: (a) => (ready ? (actions.push(a), true) : false), onStatus() {}, getPin: () => PIN, getPort: () => PORT })
+const server = new RemoteServer({ log: quiet, rendererDir: dir, onAction: (a) => (ready ? (actions.push(a), true) : false), onStatus() {}, getPin: () => PIN, getPort: () => PORT, getLayout: () => layout })
 
 interface Res { status: number; body: string; json: Record<string, unknown>; cookie?: string }
 function call(method: string, path: string, opt: { body?: unknown; cookie?: string; host?: string; origin?: string | null } = {}): Promise<Res> {
@@ -174,6 +175,24 @@ describe('GOD\'S FAM SUNDAY: servidor local', () => {
     server.kick(dev.id)
     await until(() => sse.got.some((e) => e.event === 'bye'))
     expect((await call('GET', '/api/me', { cookie })).status).toBe(401)
+    sse.close()
+  })
+
+  it('lo que se quita del móvil no se ve y tampoco se acepta', async () => {
+    expect(layoutFor({ type: 'mode', mode: 'white' })).toBe('white')
+    expect(layoutFor({ type: 'next' })).toBe('arrows')
+    const solo = LAYOUT_PRESETS.find((p) => p.id === 'pasar')!.layout
+    expect(solo.arrows && solo.live && !solo.service && !solo.white).toBe(true)
+    const cookie = await login('Móvil del pastor')
+    const sse = events(cookie)
+    await until(() => sse.got.some((e) => e.event === 'me'))
+    layout = { ...DEFAULT_LAYOUT, white: false }
+    server.layoutChanged()
+    await until(() => sse.got.some((e) => e.event === 'me' && (e.data as { layout: RemoteLayout }).layout.white === false))
+    expect((await call('POST', '/api/action', { body: { id: 'capa-0001', action: { type: 'mode', mode: 'white' } }, cookie })).status).toBe(403)
+    expect((await call('POST', '/api/action', { body: { id: 'capa-0002', action: { type: 'mode', mode: 'black' } }, cookie })).status).toBe(200)
+    layout = { ...DEFAULT_LAYOUT }
+    server.kickAll()
     sse.close()
   })
 

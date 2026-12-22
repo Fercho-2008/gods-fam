@@ -19,7 +19,7 @@ import { initMonitor, runCheck } from './state/check'
 import { AppProvider, useApp } from './state/AppState'
 import { useServicePreview } from './state/useServicePreview'
 import { useRemoteBridge } from './state/remote'
-import { SundayDesk } from './modules/sunday/SundayDesk'
+import { SundayDialog } from './modules/settings/RemoteSettings'
 
 function Shell(): JSX.Element {
   const { ready, dialog } = useApp()
@@ -69,7 +69,6 @@ function Shell(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
 
-  const sunday = settings?.ui.mode === 'sunday'
   if (!ready)
     return (
       <div className="splash">
@@ -80,22 +79,17 @@ function Shell(): JSX.Element {
     )
 
   return (
-    <div className={'app' + (sunday ? ' is-sunday' : '')}>
+    <div className="app">
       <TitleBar cmd={cmd} />
-      {sunday ? (
-        <SundayDesk toggleOutput={cmd.toggleOutput} />
-      ) : (
-        <>
-          <Toolbar cmd={cmd} />
-          <Workspace />
-        </>
-      )}
+      <Toolbar cmd={cmd} />
+      <Workspace />
       <StatusBar />
       {dialog === 'settings' && <SettingsDialog />}
       {dialog === 'about' && <AboutDialog />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
       {dialog === 'services' && <ServicesDialog />}
       {dialog === 'check' && <CheckDialog />}
+      {dialog === 'sunday' && <SundayDialog />}
       <SideAlerts />
       <SongsAssistant />
       <Toasts />

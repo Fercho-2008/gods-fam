@@ -5,7 +5,7 @@ import { api, errMsg } from '../api'
 
 export type ToastKind = 'ok' | 'error' | 'info'
 export interface Toast { id: number; kind: ToastKind; text: string }
-export type DialogName = 'settings' | 'about' | 'shortcuts' | 'services' | 'check' | null
+export type DialogName = 'settings' | 'about' | 'shortcuts' | 'services' | 'check' | 'sunday' | null
 
 interface AppState {
   ready: boolean

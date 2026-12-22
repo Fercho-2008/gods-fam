@@ -798,65 +798,49 @@ try {
     await page.keyboard.press('Escape')
   })
 
-  await step('GOD\'S FAM SUNDAY: modo sencillo con el mismo motor que Producción', async () => {
-    const items = await page.evaluate(async () => (await window.gf.invoke('services:current')).data.items)
-    const idx = items.findIndex((i) => i.title === 'Cuán Grande Es Él')
-    assert.ok(idx >= 0, 'el servicio debería tener «Cuán Grande Es Él»')
+  await step('GOD\'S FAM SUNDAY: el botón Sunday abre la ventana con el QR (y lo enciende) y se elige qué sale en el móvil', async () => {
+    const port = 19000 + Math.floor(Math.random() * 3000)
+    globalThis.gfPort = port
+    await page.evaluate((p) => window.gf.invoke('remote:setPort', p), port)
+    await page.click('.svc-item:has-text("Cuán Grande Es Él")')
+    await page.waitForSelector('.thumbs.prep .thumb')
+    await page.click('.toolbar .tb-golive')
+    await page.waitForFunction(() => document.querySelector('.panel-head.live .sub')?.textContent === 'Cuán Grande Es Él')
+    assert.equal(await page.locator('.sunday:not(.sun-phone .sunday)').count(), 0, 'ya no hay pantalla Sunday aparte')
     await page.click('.toolbar .tb-sunday')
-    await page.waitForSelector('.sunday')
-    assert.equal(await page.locator('.toolbar').count(), 0, 'en Sunday no se ve la barra de Producción')
-    await page.click(`.sd-item >> nth=${idx}`)
-    await page.waitForFunction((t) => document.querySelector('.sd-screen.preview .sd-screen-title')?.textContent === t, items[idx].title)
-    assert.ok(await page.locator(`.sd-item >> nth=${idx}`).evaluate((e) => e.classList.contains('prep')))
-    await page.click('.sd-golive')
-    await page.waitForFunction((t) => document.querySelector('.sd-screen.live .sd-screen-title')?.textContent === t, items[idx].title)
-    assert.ok(await page.locator(`.sd-item >> nth=${idx}`).evaluate((e) => e.classList.contains('live')))
-    const total = await page.locator('.sd-screen.live .sd-chip').count()
-    if (total > 1) {
-      await page.click('.sd-arrow:has-text("Siguiente")')
-      await page.waitForFunction(() => document.querySelector('.sd-screen.live .sd-chip.cur b')?.textContent === '2')
-      await page.click('.sd-arrow:has-text("Anterior")')
-      await page.waitForFunction(() => document.querySelector('.sd-screen.live .sd-chip.cur b')?.textContent === '1')
-    }
-    await page.click('.sd-mode:has-text("Negro")')
-    await page.waitForSelector('.sd-mode.on:has-text("Negro")')
-    await page.waitForSelector('.sd-screen.live .sd-state:has-text("Negro")')
-    await page.click('.sd-mode:has-text("Negro")')
-    await page.waitForSelector('.sd-mode.on', { state: 'detached' })
-    if (shotDir) await page.screenshot({ path: join(shotDir, 'sunday.png') })
-    // se recuerda y al volver a Producción se ve lo mismo en directo
-    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.mode === 'sunday')
-    await page.click('.sd-back')
-    await page.waitForSelector('.toolbar')
-    await page.waitForFunction((t) => document.querySelector('.panel-head.live .sub')?.textContent === t, items[idx].title)
-    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.mode === 'produccion')
+    await page.waitForSelector('.sun-dialog')
+    await page.waitForFunction(async () => (await window.gf.invoke('remote:status')).data.running)
+    // vista previa del móvil con lo que hay en directo
+    await page.screenshot({ path: 'C:/Users/82sev/AppData/Local/Temp/claude/s/107279671581/scratchpad/ck/e2e-sun.png' })
+    await page.waitForSelector('.sun-phone .sd-screen.live .sd-screen-title:has-text("Cuán Grande Es Él")')
+    // configuración rápida «Solo pasar diapositivas»: el móvil se queda con lo justo
+    await page.click('.sun-presets button:has-text("Solo pasar")')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.remote.layout.white === false)
+    assert.equal(await page.locator('.sun-phone .sd-mode:has-text("Blanco")').count(), 0)
+    assert.equal(await page.locator('.sun-phone .sd-service').count(), 0)
+    assert.ok(await page.locator('.sun-phone .sd-arrow').count())
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'sunday-ventana.png') })
+    await page.click('.sun-presets button:has-text("Completo")')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.remote.layout.white === true)
+    await page.keyboard.press('Escape')
   })
 
-  await step('GOD\'S FAM SUNDAY remoto: encender en Ajustes, PIN, entrar desde «el móvil», órdenes reales, estado en tiempo real, desconectar y apagar', async () => {
-    const port = 19000 + Math.floor(Math.random() * 3000)
-    await page.evaluate((p) => window.gf.invoke('remote:setPort', p), port)
-    await page.keyboard.press('Control+,')
-    await page.click('.tabs-h button:has-text("Sunday")')
-    await page.click('#set-remote')
-    const hasNet = await page.waitForSelector('#remote-pin', { timeout: 8000 }).then(() => true, () => false)
-    const pin = hasNet ? (await page.textContent('#remote-pin')).replace(/\D/g, '') : await page.evaluate(async () => (await window.gf.invoke('settings:get')).data.remote.pin)
+  await step('GOD\'S FAM SUNDAY remoto: PIN, entrar desde «el móvil», órdenes reales, estado en tiempo real, lo quitado no se acepta, desconectar y apagar', async () => {
+    const port = globalThis.gfPort
+    const pin = await page.evaluate(async () => (await window.gf.invoke('settings:get')).data.remote.pin)
     assert.match(pin, /^\d{6}$/)
-    // la página del móvil
     const home = await http(port, 'GET', '/')
     assert.equal(home.status, 200)
     assert.match(home.text, /GOD'S FAM SUNDAY/)
-    // PIN incorrecto
     assert.equal((await http(port, 'POST', '/api/login', { body: { pin: pin === '000000' ? '111111' : '000000', name: 'Intruso' } })).status, 401)
-    // PIN correcto
     const login = await http(port, 'POST', '/api/login', { body: { pin, name: 'Prueba e2e' } })
     assert.equal(login.status, 200)
     const ev = sse(port, login.cookie)
     await waitFor(() => ev.got.some((e) => e.event === 'state' && e.data.live?.title === 'Cuán Grande Es Él'), 'estado con la canción en directo')
-    // el ordenador ve el dispositivo
+    await page.click('.toolbar .tb-sunday')
     await page.waitForSelector('.rs-dev.on:has-text("Prueba e2e")')
     if (shotDir) await page.screenshot({ path: join(shotDir, 'sunday-remoto-ajustes.png') })
     await page.keyboard.press('Escape')
-    // orden desde el móvil → la ejecuta la ventana principal → el estado vuelve al móvil
     let n = 0
     const act = (action) => http(port, 'POST', '/api/action', { body: { id: 'e2e-orden-' + ++n, action }, cookie: login.cookie })
     assert.equal((await act({ type: 'mode', mode: 'black' })).status, 200)
@@ -864,16 +848,21 @@ try {
     await page.waitForSelector('.toolbar .tb-btn.active:has-text("Negro")')
     assert.equal((await act({ type: 'mode', mode: 'black' })).status, 200)
     await waitFor(() => ev.got.at(-1)?.data.mode === 'show', 'volver a mostrar')
-    const slides = ev.got.at(-1).data.live.slides.length
+    const slides = ev.got.filter((e) => e.event === 'state').at(-1).data.live.slides.length
     if (slides > 1) {
       assert.equal((await act({ type: 'next' })).status, 200)
-      await waitFor(() => ev.got.at(-1)?.data.live?.index === 1, 'diapositiva siguiente')
+      await waitFor(() => ev.got.filter((e) => e.event === 'state').at(-1)?.data.live?.index === 1, 'diapositiva siguiente')
       await act({ type: 'prev' })
-      await waitFor(() => ev.got.at(-1)?.data.live?.index === 0, 'diapositiva anterior')
+      await waitFor(() => ev.got.filter((e) => e.event === 'state').at(-1)?.data.live?.index === 0, 'diapositiva anterior')
     }
+    // quitar «Negro» del móvil: el móvil lo sabe al momento y el ordenador ya no lo acepta
+    await page.click('.toolbar .tb-sunday')
+    await page.click('.sun-toggles input[data-layout="black"]')
+    await waitFor(() => ev.got.some((e) => e.event === 'me' && e.data.layout?.black === false), 'el móvil recibe el cambio')
+    assert.equal((await act({ type: 'mode', mode: 'black' })).status, 403)
+    await page.click('.sun-toggles input[data-layout="black"]')
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.remote.layout.black === true)
     // desconectar desde el ordenador
-    await page.keyboard.press('Control+,')
-    await page.click('.tabs-h button:has-text("Sunday")')
     await page.click('.rs-dev button:has-text("Desconectar")')
     await waitFor(() => ev.got.some((e) => e.event === 'bye'), 'aviso de desconexión')
     assert.equal((await http(port, 'GET', '/api/me', { cookie: login.cookie })).status, 401)

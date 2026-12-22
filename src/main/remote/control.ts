@@ -1,7 +1,7 @@
 /**
  * GOD'S FAM SUNDAY — enciende/apaga el servidor local según los ajustes y guarda el PIN y el puerto.
  */
-import type { RemotePerms, RemoteStatus } from '@shared/remote'
+import { DEFAULT_LAYOUT, type RemoteLayout, type RemotePerms, type RemoteStatus } from '@shared/remote'
 import type { SundayAction, SundayState } from '@shared/sunday'
 import type { Database } from '@database/index'
 import { newPin, RemoteServer } from './server'
@@ -24,11 +24,12 @@ export class RemoteControl {
       onAction: deps.onAction,
       onStatus: () => deps.onStatus(this.status()),
       getPin: () => this.cfg().pin,
-      getPort: () => this.cfg().port
+      getPort: () => this.cfg().port,
+      getLayout: () => ({ ...DEFAULT_LAYOUT, ...this.deps.data.settings.get().remote.layout })
     })
   }
 
-  private cfg(): { enabled: boolean; port: number; pin: string } {
+  private cfg(): { enabled: boolean; port: number; pin: string; layout: RemoteLayout } {
     return this.deps.data.settings.get().remote
   }
 
@@ -70,6 +71,12 @@ export class RemoteControl {
       await this.server.stop()
       await this.start()
     }
+    return this.status()
+  }
+
+  setLayout(patch: Partial<RemoteLayout>): RemoteStatus {
+    this.deps.data.settings.update({ remote: { layout: patch } })
+    this.server.layoutChanged()
     return this.status()
   }
 

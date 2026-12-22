@@ -3,7 +3,7 @@
 html, body, #root { height: 100%; margin: 0; }
 body { background: #1f2228; color: #e6e8ec; font-family: Arial, Helvetica, sans-serif; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 #root { display: flex; flex-direction: column; }
-#root > .sunday { flex: 1; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
+#root > .sd-wrap { flex: 1; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* barra superior del móvil */

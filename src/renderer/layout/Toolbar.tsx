@@ -11,7 +11,7 @@ import { useApp } from '../state/AppState'
  */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
   const ps = useProjection()
-  const { updateSettings } = useApp()
+  const { setDialog } = useApp()
   const { mode, status, preview } = ps
   const pending = backgroundPending(ps)
   const canGoLive = (!!preview && preview.slides.length > 0) || pending
@@ -42,7 +42,7 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <ShieldCheck {...ic} />
         Check
       </button>
-      <button className="tb-btn tb-sunday" onClick={() => void updateSettings({ ui: { mode: 'sunday' } })} title="GOD'S FAM SUNDAY: pantalla sencilla con botones grandes, y control desde el móvil">
+      <button className="tb-btn tb-sunday" onClick={() => setDialog('sunday')} title="GOD'S FAM SUNDAY: controla la proyección desde el móvil (escanea el código QR)">
         <SundayIcon />
         Sunday
       </button>

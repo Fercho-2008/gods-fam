@@ -1,21 +1,47 @@
-/* Ajustes → Sunday */
-.rs { display: flex; flex-direction: column; gap: 10px; }
+/* GOD'S FAM SUNDAY en el ordenador (ventana del botón «Sunday» y Ajustes → Sunday (móvil)) */
+.dialog.sun-dialog { width: min(1180px, 96vw); max-width: none; }
+.sun-dialog .dialog-body { max-height: min(760px, 86vh); }
+.sun { display: grid; grid-template-columns: minmax(300px, 1.05fr) minmax(250px, 0.9fr) 280px; gap: 18px; align-items: start; }
+.sun-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sun-power { font-size: 14px; }
+.sun-qr { align-self: flex-start; padding: 10px; background: #fff; border-radius: 6px; }
+.rs-qr { display: block; }
 .rs-err { padding: 8px 10px; background: #3a1d1d; border-left: 3px solid #ff453a; color: #ffd6d2; }
-.rs-connect { display: flex; gap: 18px; align-items: center; padding: 12px; background: var(--panel-2, #2e333a); border: 1px solid var(--line, #3a4049); }
-.rs-qr { flex: none; display: block; }
-.rs-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; line-height: 1.35; }
-.rs-url, .rs-pin { display: block; margin-top: 3px; color: #fff; font-weight: 700; user-select: all; }
-.rs-url { font-size: 18px; }
-.rs-pin { font-size: 28px; letter-spacing: 0.12em; }
-.rs-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-.rs-tools button { display: inline-flex; align-items: center; gap: 6px; }
-.rs-note { margin: 0; line-height: 1.4; }
-.rs-h { margin: 6px 0 0; font-size: 13px; }
+.rs-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.35; }
+.rs-url { color: #fff; font-weight: 700; user-select: all; }
+.rs-pin { display: block; margin-top: 2px; color: #fff; font-weight: 700; font-size: 30px; letter-spacing: 0.12em; user-select: all; }
+.rs-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.rs-tools button, .rs-dev button, .rs-all { display: inline-flex; align-items: center; gap: 6px; }
+.rs-note { margin: 0; line-height: 1.4; font-size: 12px; }
+.rs-h { margin: 4px 0 0; font-size: 13px; }
+.sun-wait { margin: 0; }
 .rs-devs { display: flex; flex-direction: column; border: 1px solid var(--line, #3a4049); }
-.rs-dev { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--line, #3a4049); color: var(--muted, #858c97); }
+.rs-dev { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--line, #3a4049); color: var(--muted, #858c97); }
 .rs-dev:last-of-type { border-bottom: 0; }
 .rs-dev.on > svg { color: #8fd6a2; }
-.rs-dev-name { display: flex; flex-direction: column; min-width: 120px; flex: 1; color: var(--text, #e6e8ec); }
-.rs-perms { display: flex; gap: 10px; color: var(--text, #e6e8ec); }
-.rs-dev button, .rs-all { display: inline-flex; align-items: center; gap: 6px; color: var(--text, #e6e8ec); }
+.rs-dev-name { display: flex; flex-direction: column; min-width: 0; flex: 1; color: var(--text, #e6e8ec); }
+.rs-dev button, .rs-all { color: var(--text, #e6e8ec); }
 .rs-all { align-self: flex-start; margin: 8px 10px; }
+
+/* qué aparece en el móvil */
+.sun-presets { display: flex; gap: 2px; padding: 2px; background: var(--bg-deep, #1b1e23); border: 1px solid var(--line, #3a4049); border-radius: 4px; }
+.sun-presets button { flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 6px; font-size: 12px; font-weight: 700; background: transparent; border: none; box-shadow: none; color: var(--text-2, #b4bac4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sun-presets button.on { background: var(--prep, #3d8bfd); color: #fff; }
+.sun-hint { margin: 0; font-size: 12px; line-height: 1.4; }
+.sun-toggles { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line, #3a4049); }
+.sun-toggles li + li { border-top: 1px solid var(--line, #3a4049); }
+.sun-toggles label { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; }
+.sun-toggles label > span { display: flex; flex-direction: column; min-width: 0; }
+.sun-toggles small { font-size: 11px; }
+
+/* el móvil en pequeño */
+.sun-phone { width: 262px; height: 540px; padding: 10px 8px; background: #0d0e10; border: 2px solid #3a3f47; border-radius: 30px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.sun-phone-screen { width: 375px; height: 774px; zoom: 0.65; overflow: hidden; border-radius: 30px; pointer-events: none; background: #1f2228; display: flex; flex-direction: column; }
+.sun-phone-screen > .sd-wrap { flex: 1; }
+
+/* en Ajustes (ventana más estrecha) la vista previa no cabe */
+.dialog-body:has(.sun) { container: sun / inline-size; }
+@container sun (max-width: 1000px) {
+  .sun { grid-template-columns: minmax(280px, 1fr) minmax(240px, 1fr); }
+  .sun-preview { display: none; }
+}
