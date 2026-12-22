@@ -44,7 +44,16 @@ sin tocar la arquitectura (un único sitio con el nombre y la palabra de activac
 - Decisiones del 22-12-2026 (cont.): los asistentes **responden según lo que hacen y pueden preguntar**. Tras una
   pregunta («Lo tengo. ¿Quiere que lo proyecte?») el micrófono **se reabre unos segundos sin decir «oye…»** para la
   respuesta (sí / proyecta / no / otra orden). Siempre tratan al usuario **de usted**.
+- Decisión del 22-12-2026: los ajustes del asistente **no van en Configuración**, sino en **un icono propio** de la
+  barra de herramientas con el **logotipo de la marca** (se puede adaptar un poco, p. ej. con ondas de voz).
 - ▶ Paso 4: motor de voz dentro de GOD'S FAM.
+  - ✅ ajustes `sion.*` (desactivado por defecto), `src/shared/sion/assistants.ts` (nombres, voces, variantes,
+    colores, gramática del detector), `scripts/sion-modelo.mjs` (descarga única con huella SHA-256 →
+    `resources/sion/modelo-es.tar.gz`, fuera de git), `gfmedia://sion/modelo-es.tar.gz`, CSP con
+    `'wasm-unsafe-eval'` y `worker-src blob:`, `src/main/sion/tts.ts` (voz WinRT en un PowerShell aparte),
+    canales `sion:voices/speak/stop`.
+  - ✅ `src/renderer/sion/engine.ts` (micrófono elegido → detector → orden; sin grabar nada).
+  - ⏳ salida por los cascos, intérprete, ejecutor, esfera, icono y panel propio.
 - (antiguo) Paso 3: diseño de la esfera (preguntar al usuario) y motor de voz.
 
 ## Inspección (PC de desarrollo, Windows 10)

@@ -36,7 +36,8 @@ El usuario escribe en español: responde y escribe toda la interfaz y la documen
   **Aplazados expresamente: subtítulos/traducción en directo** (no preparar nada para ellos).
   **JARVIS (control por voz): el usuario lo pidió el 22-12-2026** como versión aparte: se trabaja en la rama `jarvis` (`main` queda
   intacta y publicable); si sale bien, se une a `main` con un apartado en Configuración para activarlo/desactivarlo, editarlo y personalizarlo
-  (desactivado por defecto). Spec: la pegará el usuario en la conversación.
+  (desactivado por defecto). En la rama `jarvis` se llama **SION** (asistentes SION/SHALOM/EDÉN): estado, decisiones y
+  registro paso a paso en `docs/SION.md` (LEERLO antes de seguir). Ajustes del asistente en un icono propio con el logo, NO en Configuración.
 - El usuario quiere que Claude **trabaje solo** y use las skills del proyecto (`.claude/`, ver `.claude/README.md`):
   `gods-fam-project` (normas), `gods-fam-qa` (pruebas), `gods-fam-review` (revisión), `frontend-design` y `/feature-dev` (oficiales).
 
