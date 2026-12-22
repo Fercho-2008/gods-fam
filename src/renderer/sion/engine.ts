@@ -7,7 +7,7 @@
  * - La orden se reconoce solo tras «Oye …», el botón o una pregunta del asistente, con tiempo límite.
  * - Nada se graba: el audio vive en memoria lo que dura una frase y se descarta.
  */
-import { isWakeCall, stripWake, wakeGrammar, wakeMinConf } from '@shared/sion/assistants'
+import { isWakeCall, stripWake, stripWakeLoose, wakeGrammar, wakeMinConf } from '@shared/sion/assistants'
 import { interpret, textAgreement } from '@shared/sion/interpret'
 
 type VoskModule = typeof import('vosk-browser')
@@ -31,6 +31,9 @@ const MAX_UTTER = RATE * 10
 const COMMAND_MS = 12000
 /** Mientras se está hablando, margen extra tras la última palabra oída. */
 const SPEAKING_MS = 3500
+
+/** Trozo suelto que no es una orden (1–2 palabras sin sentido): se ignora y se sigue escuchando la orden. */
+const isScrap = (text: string): boolean => text.split(' ').length <= 2 && interpret(text).kind === 'unknown'
 
 interface ResultMsg {
   result: { text?: string; partial?: string; result?: { word: string; conf: number }[] }
@@ -273,8 +276,10 @@ export class SionEngine {
     this.heard = {}
     const rec = new this.model.KaldiRecognizer(RATE)
     rec.on('result', (m) => {
-      const text = stripWake((m as unknown as ResultMsg).result.text ?? '')
+      const text = stripWakeLoose((m as unknown as ResultMsg).result.text ?? '')
       if (!text || text === '[unk]' || this.cmdRec !== rec) return // solo dijo el nombre: sigue escuchando
+      // tras «Oye SION» y una pausita, el nombre mal oído llega como frase suelta («oyes cien»): no es la orden, se sigue escuchando
+      if (isScrap(text)) return
       this.heard.free = text
       this.decide()
     })
@@ -286,8 +291,8 @@ export class SionEngine {
           const r = (m as unknown as ResultMsg).result
           const words = (r.result ?? []).filter((w) => w.word !== '[unk]')
           const all = r.result?.length ?? 0
-          const text = stripWake(words.map((w) => w.word).join(' '))
-          if (!text || this.guideRec !== g) return
+          const text = stripWakeLoose(words.map((w) => w.word).join(' '))
+          if (!text || this.guideRec !== g || isScrap(text)) return
           const conf = words.reduce((s, w) => s + w.conf, 0) / words.length
           // fiable: confianza alta, casi sin palabras desconocidas, y forma una orden que se entiende
           this.heard.guide = text
@@ -303,7 +308,7 @@ export class SionEngine {
     }
     // si está hablando, no se le corta: cada palabra oída da más margen
     rec.on('partialresult', (m) => {
-      const p = stripWake((m as unknown as ResultMsg).result.partial ?? '')
+      const p = stripWakeLoose((m as unknown as ResultMsg).result.partial ?? '')
       if (p && this.cmdRec === rec && this.mode === 'command') this.armTimeout(SPEAKING_MS)
     })
     this.cmdRec = rec

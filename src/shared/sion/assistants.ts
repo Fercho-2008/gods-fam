@@ -57,5 +57,19 @@ export function stripWake(text: string): string {
   return t
 }
 
+/** «oye» tal como lo confunde a veces el reconocedor al hablar rápido. */
+const OYE_LIKE = /^(oye|oyes|oyen|oyé|hoy|olle|oie|oí|oe|oyé)$/
+
+/**
+ * Como stripWake, pero también quita «oye» + el nombre mal oído («oyes cien proyecta…» → «proyecta…»).
+ * Devuelve '' si solo era la llamada.
+ */
+export function stripWakeLoose(text: string): string {
+  const t = stripWake(text)
+  const w = t.split(' ').filter(Boolean)
+  if (w.length && OYE_LIKE.test(w[0])) return w.slice(2).join(' ')
+  return t
+}
+
 /** Confianza mínima por palabra según la sensibilidad (1 tolerante … 5 exigente). */
 export const wakeMinConf = (sensitivity: number): number => [0.35, 0.5, 0.62, 0.74, 0.85][Math.min(5, Math.max(1, sensitivity)) - 1]
