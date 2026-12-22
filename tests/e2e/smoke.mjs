@@ -29,7 +29,7 @@ async function launch() {
   const app = await electron.launch({
     args: [join(root, 'out/main/index.js'), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     cwd: root,
-    env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '' }
+    env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '', GF_NO_SPLASH: '1' }
   })
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1600, height: 900 }).catch(() => {})

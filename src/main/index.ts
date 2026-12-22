@@ -7,6 +7,7 @@ import { Logger } from './logger'
 import { applySecurity } from './security'
 import { watchDisplays } from './displays'
 import { createControlWindow } from './windows/controlWindow'
+import { createSplashWindow } from './windows/splashWindow'
 import { OutputManager } from './windows/outputWindow'
 import { registerIpc } from './ipc/register'
 import { installBibles } from './bibles'
@@ -50,10 +51,20 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null)
     applySecurity(log)
     handleMediaProtocol(() => data, log)
+    const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
+    // pantalla de inicio (las pruebas automáticas la desactivan con GF_NO_SPLASH)
+    let splash: BrowserWindow | null = null
+    try {
+      if (!process.env.GF_NO_SPLASH) splash = createSplashWindow(icon)
+    } catch (e) {
+      log.warn(`Sin pantalla de inicio: ${e instanceof Error ? e.message : e}`)
+    }
+    const since = Date.now()
 
     try {
       data = openDatabase(paths.db, paths.backups, log.info)
     } catch (e) {
+      splash?.destroy()
       log.error('No se pudo abrir la base de datos', e)
       dialog.showErrorBox(
         "GOD'S FAM — Error en la base de datos",
@@ -82,7 +93,6 @@ if (!app.requestSingleInstanceLock()) {
       }
     }
 
-    const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
     const output = new OutputManager({
       iconPath: icon,
       log,
@@ -103,7 +113,7 @@ if (!app.requestSingleInstanceLock()) {
     })
 
     installBibles(data, paths.bibles, log)
-    control = createControlWindow(icon)
+    control = createControlWindow(icon, splash ? { win: splash, since } : undefined)
     // Proyectar al abrir el programa (ajuste «Proyectar al abrir», activado por defecto; solo con segunda pantalla).
     control.webContents.once('did-finish-load', () => {
       if (data!.settings.get().outputs.openOnStartup) output.openIfSecondScreen()

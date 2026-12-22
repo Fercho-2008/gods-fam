@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { FeedConfig } from '@shared/types'
-import { openFeed } from '../state/feeds'
+import { acquireFeed, releaseFeed } from '../state/feeds'
 import './slideview.css'
 
 /**
@@ -15,22 +15,20 @@ export function FeedVideo({ src, audio = false, onError }: { src: FeedConfig; au
   const key = `${src.videoDeviceId}|${src.videoLabel}|${src.audioDeviceId}|${src.width}|${src.height}|${src.fps}|${audio}`
 
   useEffect(() => {
-    let stream: MediaStream | null = null
     let alive = true
+    const cfg = src
     onError?.(null)
-    openFeed(src, audio)
+    acquireFeed(cfg, audio)
       .then((s) => {
-        if (!alive) return s.getTracks().forEach((t) => t.stop())
-        stream = s
-        if (video.current) {
-          video.current.srcObject = s
-          void video.current.play().catch(() => {})
-        }
+        if (!alive || !video.current) return
+        video.current.srcObject = s
+        void video.current.play().catch(() => {})
       })
       .catch((e: Error) => alive && onError?.(e.message))
     return () => {
       alive = false
-      stream?.getTracks().forEach((t) => t.stop())
+      if (video.current) video.current.srcObject = null
+      releaseFeed(cfg, audio)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])

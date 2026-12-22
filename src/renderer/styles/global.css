@@ -90,7 +90,9 @@ kbd {
 .row { display: flex; align-items: center; gap: 6px; }
 
 /* ---------- estructura ---------- */
-.app { display: grid; grid-template-rows: 32px 56px 1fr 24px; height: 100vh; }
+.app { display: grid; grid-template-rows: 32px 56px 1fr 24px; grid-template-columns: minmax(0, 1fr); height: 100vh; }
+.app > * { min-width: 0; }
+.app > .titlebar, .app > .workspace, .app > .statusbar { overflow: hidden; }
 
 /* barra de título + menús (zona arrastrable de la ventana) */
 .titlebar {
@@ -590,3 +592,15 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .feed-help { margin: 0; font-size: 11px; line-height: 1.4; }
 .feed-err { margin: 0; color: var(--warn); }
 .feed-ico { position: relative; overflow: hidden; }
+
+/* ventana estrecha: la barra se compacta y nada se monta encima de «Enviar a directo» */
+@media (max-width: 1200px) {
+  .tb-btn { min-width: 46px; padding: 0 4px; }
+  .tb-golive { padding: 0 12px; margin: 0 6px; font-size: 13px; }
+}
+@media (max-width: 860px) {
+  .tb-btn { font-size: 0; gap: 0; min-width: 34px; }
+  .tb-golive { font-size: 12px; height: 38px; }
+}
+.titlebar, .titlebar * { white-space: nowrap; }
+@media (max-width: 1000px) { .tb-btn.soon, .tb-btn.soon + .tb-btn.soon + .sep { display: none; } }

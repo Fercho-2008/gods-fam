@@ -160,6 +160,9 @@ por diapositivas. y arregla para que se pueda proyectar en otra pantalla». **He
   **Petición del usuario: por defecto TODO llena la pantalla sin deformar (`DEFAULT_FIT = 'cover'` en MediaLibrary.tsx)**, en medios,
   fondos y fuentes; se cambia con el clic derecho. `components/FeedVideo.tsx` calcula el ajuste (también con forma 4:3/16:9 forzada).
   La cámara se ve en vivo en Preparado (prop `live` de SlideView) y en la miniatura seleccionada; las demás miniaturas, en negro.
+  Pantalla de inicio: `src/main/windows/splashWindow.ts` (HTML en data: URL, sin JS; `GF_NO_SPLASH=1` la desactiva: lo usan las e2e).
+  Ventana mínima 640×400 (petición del usuario); `.app` con `grid-template-columns: minmax(0,1fr)` para que nada la ensanche.
+  Cámara: `acquireFeed/releaseFeed` (grupo de flujos por ventana) y SlideView espera a `feedIsReady` antes del fundido.
   OJO PowerShell: `Get-Content -Raw` + `Set-Content` estropea los acentos (lee en ANSI); usar `[IO.File]` con UTF-8.
 - ✅ Posición del texto (22-12-2026): `projection.textPos` top/center/bottom en Ajustes → General (`#set-tpos`); arriba = texto en el 58 % superior.
 - Conocido: importar 8 Biblias bloquea ~7 s el proceso principal. ✅ Resuelto: las vistas previas siguen la forma del proyector (`--out-ar`).

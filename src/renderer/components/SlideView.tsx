@@ -11,6 +11,7 @@ import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
 import type { Background, DefaultBackgrounds, FeedSource, OutputMode, Presentation, Slide, TextLook, VideoControl } from '@shared/types'
 import logo from '../assets/logo-256.png'
 import { FeedVideo } from './FeedVideo'
+import { acquireFeed, feedIsReady, feedKey, releaseFeed } from '../state/feeds'
 import './slideview.css'
 
 interface Props {
@@ -36,9 +37,34 @@ interface Props {
   live?: boolean
 }
 
-export const SlideView = memo(function SlideView({ presentation, index, mode = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
+
+  // Al pasar a una cámara se sigue viendo lo anterior hasta que la cámara da imagen (como mucho 3 s)
+  // y entonces se hace el fundido: así la transición no pasa por negro mientras se abre el dispositivo.
+  const target = { presentation: pIn, index: iIn, mode: mIn }
+  const tFeed = mIn === 'show' && pIn?.style === 'media' ? pIn.slides[iIn]?.feed : undefined
+  const camKey = tFeed ? feedKey(tFeed, !!audio) : ''
+  const [gaveUp, setGaveUp] = useState('')
+  const [, bump] = useState(0)
+  const waiting = !!tFeed && !thumb && (!!motion || !!live) && !feedIsReady(tFeed, !!audio) && gaveUp !== camKey
+  useEffect(() => {
+    if (!waiting || !tFeed) return
+    let alive = true
+    const a = !!audio
+    acquireFeed(tFeed, a).then(() => alive && bump((n) => n + 1)).catch(() => alive && setGaveUp(camKey))
+    const t = setTimeout(() => alive && setGaveUp(camKey), 3000)
+    return () => {
+      alive = false
+      clearTimeout(t)
+      releaseFeed(tFeed, a)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, camKey])
+  const shown = useRef(target)
+  if (!waiting) shown.current = target
+  const { presentation, index, mode } = shown.current
 
   useLayoutEffect(() => {
     const el = outer.current

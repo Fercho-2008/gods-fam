@@ -40,11 +40,11 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <span>Enviar a directo</span>
       </button>
       <div className="tb-side right">
-      <button className="tb-btn" disabled title="Llegará pronto">
+      <button className="tb-btn soon" disabled title="Llegará pronto">
         <Bell {...ic} />
         Alertas
       </button>
-      <button className="tb-btn" disabled title="Llegará pronto">
+      <button className="tb-btn soon" disabled title="Llegará pronto">
         <Clock {...ic} />
         Reloj
       </button>

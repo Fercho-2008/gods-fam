@@ -63,3 +63,43 @@ export async function openFeed(cfg: FeedConfig, withAudio: boolean): Promise<Med
     audio: aud ? { deviceId: { exact: aud }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false
   })
 }
+
+// ---------------- Imagen compartida de cada fuente ----------------
+// Varias vistas de la misma ventana (Preparado, En directo, miniatura) comparten el mismo flujo de la cámara:
+// así pasar a directo es instantáneo, y la cámara se suelta unos segundos después de dejar de usarse.
+interface PoolEntry { p: Promise<MediaStream>; n: number; ready: boolean; timer?: ReturnType<typeof setTimeout> }
+const pool = new Map<string, PoolEntry>()
+const RELEASE_MS = 4000
+
+export const feedKey = (c: FeedConfig, audio: boolean): string =>
+  [c.videoDeviceId, c.videoLabel, audio ? c.audioDeviceId : '-', c.width, c.height, c.fps].join('|')
+
+export function acquireFeed(c: FeedConfig, audio: boolean): Promise<MediaStream> {
+  const k = feedKey(c, audio)
+  let e = pool.get(k)
+  if (!e) {
+    const entry: PoolEntry = { p: openFeed(c, audio), n: 0, ready: false }
+    entry.p.then(() => (entry.ready = true)).catch(() => pool.get(k) === entry && pool.delete(k))
+    pool.set(k, entry)
+    e = entry
+  }
+  clearTimeout(e.timer)
+  e.n++
+  return e.p
+}
+
+export function releaseFeed(c: FeedConfig, audio: boolean): void {
+  const k = feedKey(c, audio)
+  const e = pool.get(k)
+  if (!e) return
+  e.n--
+  if (e.n > 0) return
+  e.timer = setTimeout(() => {
+    if (pool.get(k) !== e || e.n > 0) return
+    pool.delete(k)
+    void e.p.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {})
+  }, RELEASE_MS)
+}
+
+/** ¿La cámara ya está abierta y dando imagen en esta ventana? */
+export const feedIsReady = (c: FeedConfig, audio: boolean): boolean => !!pool.get(feedKey(c, audio))?.ready
