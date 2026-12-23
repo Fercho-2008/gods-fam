@@ -229,6 +229,8 @@ Conclusiones:
 |---|---|---|
 | 1 | Cerebro aparte (llama.cpp), perfiles por PC, descarga con aviso, cierre al apagar y por inactividad, prioridad baja | ✅ probado (tests/lab/cerebro.mjs) |
 | 2 | Conversación: chat en la ventana de SION + voz, contexto, «usted», personalidades. **El cerebro entiende la frase entera** (transcripción de Vosk) en vez de buscar palabras clave: «proyecta», «ponme», «saca», etc. | ⏳ siguiente |
+| 2b | **Oídos mejores** (petición del usuario, 23-12-2026: «que no se te olvide»): Whisper local (whisper.cpp, modelo small/base en español) para el modo avanzado; Vosk se queda para «Oye SION» y las órdenes exactas. Medir en la 940M antes de elegir modelo; misma regla de recursos (proceso aparte, 0 MB apagado). | ⏳ justo después de la 2 |
+| 2c | **Estética del SION clásico** (petición del usuario): el chat y los estados del modo avanzado usan la esfera, colores y nombres de SION / SHALOM / EDÉN tal como en el modo clásico. | ⏳ con la 2 y al final |
 | 3 | Herramientas con permisos: INSIGHT, Biblia, canciones, servicio, preparar/proyectar, fondos, CHECK | ⏳ |
 | 4 | Memoria duradera (ver, corregir, borrar) | ⏳ |
 | Después | Voz libre mejor (Whisper) y voces naturales, preparación del culto, avisos, asistencia guiada | ⏳ |
