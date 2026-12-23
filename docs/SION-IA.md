@@ -227,8 +227,8 @@ Conclusiones:
 
 | Paso | Qué | Estado |
 |---|---|---|
-| 1 | Cerebro aparte (llama.cpp), perfiles por PC, descarga con aviso, cierre al apagar y por inactividad, prioridad baja | ⏳ |
-| 2 | Conversación: chat en la ventana de SION + voz, contexto, «usted», personalidades | ⏳ |
+| 1 | Cerebro aparte (llama.cpp), perfiles por PC, descarga con aviso, cierre al apagar y por inactividad, prioridad baja | ✅ probado (tests/lab/cerebro.mjs) |
+| 2 | Conversación: chat en la ventana de SION + voz, contexto, «usted», personalidades. **El cerebro entiende la frase entera** (transcripción de Vosk) en vez de buscar palabras clave: «proyecta», «ponme», «saca», etc. | ⏳ siguiente |
 | 3 | Herramientas con permisos: INSIGHT, Biblia, canciones, servicio, preparar/proyectar, fondos, CHECK | ⏳ |
 | 4 | Memoria duradera (ver, corregir, borrar) | ⏳ |
 | Después | Voz libre mejor (Whisper) y voces naturales, preparación del culto, avisos, asistencia guiada | ⏳ |
@@ -238,3 +238,14 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 ## 6. Registro
 
 - 23-12-2026: documento maestro recibido; auditoría inicial, respuestas del usuario y reglas de recursos apuntadas. Sin código aún.
+- 23-12-2026: **Pieza 1 hecha** (rama jarvis, commits bc213cb…). Punto de recuperación: etiqueta `punto-antes-sion-ia`.
+  `src/shared/sion/brain.ts` (catálogo con huellas SHA-256, perfil por PC), `src/main/sion/brain.ts` (SionBrain: descarga
+  comprobada solo desde GitHub/Hugging Face, llama-server en 127.0.0.1 y puerto libre, prioridad baja, cierre al apagar,
+  a los 5 min sin uso y al salir), canales `sion:brain/brainDownload/brainChat/brainStop` + evento `sion:brain`, ajuste
+  `sion.advanced` (apagado), apartado «Modo avanzado» en el panel de SION (`BrainPanel.tsx`).
+  Prueba real en el PC de la 940M (`node tests/lab/cerebro.mjs`): 10/10. Detecta «Tarjeta modesta (NVIDIA GeForce 940M)» →
+  Qwen3 1.7B; primera respuesta 5,3 s con arranque, siguiente 0,8 s; 2294 MB cargado; al apagar el modo, apagar SION o
+  cerrar GOD'S FAM no queda ningún proceso. **Visto**: con un aviso de sistema simple tutea («¿Cómo puedo ayudarte?»):
+  la pieza 2 debe forzar «usted» (ficha de personalidad con ejemplos y corrección del texto si se escapa).
+  Petición del usuario: el modo clásico entiende mal («proyecta» no lo pilla); el cerebro debe entender casi todo y
+  acceder a TODOS los apartados de GOD'S FAM (herramientas en la pieza 3).

@@ -251,7 +251,7 @@ function memoryOf(pid: number): Promise<number | undefined> {
   return new Promise((ok) =>
     execFile('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { timeout: 4000, windowsHide: true }, (e, so) => {
       if (e) return ok(undefined)
-      const m = /"([\d.,\s]+)\s*K"/.exec(so)
+      const m = /"([\d.,\s ]+)\s*KB?"/i.exec(so)
       ok(m ? Math.round(Number(m[1].replace(/[^\d]/g, '')) / 1024) : undefined)
     })
   )
