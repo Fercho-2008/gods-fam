@@ -321,3 +321,14 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
        (corrección del usuario, 23-12-2026: no va en el clásico).
      - **Modo silencio**: responde solo con texto en pantalla, sin voz (momentos de oración). Puede ir con el botón del punto 3.
      - **Recordatorios amables**: «Señor, faltan 5 minutos para empezar y la proyección no está abierta».
+- 23-12-2026: **Ideas nuevas: decisión del usuario**
+  - ✅ **Canción desde letra pegada** (modo avanzado): la divide en estrofas/coro/puente, quita repeticiones, mayúsculas, y **corrige
+    faltas de ortografía** mostrando cada cambio subrayado para aceptarlo o editarlo (como el corrector del teclado). Nada se guarda
+    sin revisión del usuario.
+  - ✅ **Buscar canciones por lo que dicen** (modo avanzado): «la que habla de un río», «una de adoración lenta».
+  - ✅ **Explicar los errores de CHECK** en palabras sencillas (modo avanzado).
+  - ✅ **Volver atrás por voz**: «vuelve atrás» / «la anterior» = devolver la pantalla a lo de antes (como Ctrl+Z de lo proyectado).
+  - ✅ **Favoritos por voz**: «pon el fondo de siempre», «el aviso de la ofrenda» (se guardan una vez con un nombre).
+  - ✅ **Deshacer y rehacer por voz**: «deshaz eso» (Ctrl+Z) y «rehaz» / «vuelve a hacerlo» (Ctrl+Mayús+Z) de lo último que hizo SION.
+  - ✅ **Registro «lo que hizo SION hoy»**.
+  - ❌ Descartadas: resumen de sermón a versículos, traducción de avisos, cuenta atrás al escenario, versículo del día, pulsar-y-hablar.
