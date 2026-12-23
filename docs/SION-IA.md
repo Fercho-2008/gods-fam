@@ -100,7 +100,12 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
 - **Kokoro**: descartado de momento. Con sherpa-onnx su español no funciona tal cual (solo trae diccionario inglés y chino;
   se saltaba las palabras españolas). Necesitaría convertir el texto a fonemas por nuestra cuenta; además pesa 334 MB.
 - Hay voces de Piper más nuevas (reentrenadas) que piden Piper 1.5, que es GPL: no se usan mientras no se decida otra cosa.
-- Pendiente: que el usuario elija las tres voces escuchando la página (en España hay pocas voces de mujer: sharvard mujer es
+- **Elegidas por el usuario (23-12-2026)**: SION = **sharvard hombre** (speaker 0); SHALOM = **sharvard mujer** (speaker 1).
+  Las dos van en el mismo archivo (`es_ES-sharvard-medium`, 73 MB, CC BY 3.0 → citar autoría en «Acerca de»).
+  **Descartadas**: mls 10246 y mls 9972 («reproducen cosas raras»). EDÉN: opciones en `sion-voces-prueba\eden.html`
+  (A sharvard mujer más viva, B sharvard mujer más aguda —se sube el tono cambiando la frecuencia del audio—, C daniela
+  de Argentina, D claude de México).
+- (Antes) Pendiente: que el usuario elija las tres voces escuchando la página (en España hay pocas voces de mujer: sharvard mujer es
   la principal; si hacen falta dos distintas, se diferencia una con velocidad y tono).
 
 ### Regla de oro con la Biblia
