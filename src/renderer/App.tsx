@@ -90,6 +90,11 @@ function Shell(): JSX.Element {
     if (settings?.check.onStartup) setTimeout(() => void runCheck(true).catch(() => {}), 4000)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
+  // GOD'S FAM MOTION: lo global de Configuración llega a la proyección (nunca cambia lo guardado en las canciones)
+  const mo = settings?.motion
+  useEffect(() => {
+    if (mo) projection.setMotion({ on: mo.enabled, loop: mo.continuous, max: mo.maxMs })
+  }, [mo?.enabled, mo?.continuous, mo?.maxMs])
 
   if (!ready)
     return (

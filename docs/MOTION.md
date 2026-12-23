@@ -1,4 +1,4 @@
-# GOD'S FAM MOTION — animaciones tipográficas (pendiente, empezar el 23-12-2026)
+# GOD'S FAM MOTION — animaciones tipográficas (✅ hecho el 23-12-2026, falta probarlo en el proyector real)
 
 Especificación pegada por el usuario el 22-12-2026. Resumen fiel; los puntos marcados como «IMPORTANTE» son literales en intención.
 
@@ -72,3 +72,30 @@ si se interrumpe una animación.
 ## 14. Informe final
 Qué se hizo, qué animaciones funcionan, parámetros, cómo se guardan, integración con la proyección, pruebas, rendimiento,
 problemas, pendientes. Separar pruebas automáticas de pruebas en el ordenador y en un proyector real.
+
+## Estado (23-12-2026)
+Preferencias del usuario: botón en la barra del editor + clic derecho · panel junto a la vista previa · intensidad sutil por
+defecto · Pulso/Agitación/Brillo 2 veces y quietos · varias frases una tras otra · se reproduce cada vez que sale la diapositiva.
+
+Cómo está hecho (sin sistema paralelo):
+- Reglas puras `src/shared/motion.ts` (formato `SongMotion {slides:{"n":[MotionMark]}}` con zod, `parseMotion` limpia lo guardado o
+  importado, `lyricsSelection` pasa la selección del cuadro de la letra a diapositiva+posición, `remapMotion` sigue al fragmento al
+  editar —diapositiva movida, editada o copiada— y lo quita si ya no existe, `plan` reparte los tiempos con el máximo de Configuración).
+  Pruebas `tests/unit/motion.test.ts` (14).
+- BD: migración v14 `songs.motion` (JSON). SongsRepo lo limpia al leer y al guardar. `.gfservicio` lo trae limpio.
+- `songPresentation` pone `Slide.motion` (solo marcas que siguen coincidiendo con el texto) antes del orden de estrofas: las repeticiones
+  también se animan. `OutputStateSchema` valida `slide.motion` y `motion` (encendido, continuo, máximo).
+- Motor: `components/MotionText.tsx` + `motion.css` dentro de `SlideText` (SlideView). Solo anima con la prop `animate`: la ventana de
+  proyección (output.tsx) y la vista previa del editor. Monitor, miniaturas y Preparado: texto normal. Palabras en inline-block
+  (transform/opacidad; el brillo es un drop-shadow corto). Al medir el tamaño de letra se quitan las animaciones (`.mo-measure`).
+  `MotionGuard`: si falla, texto normal. Es independiente del Fade (capa de contenido).
+- Editor: botón «Animar texto» (`.se-motion-btn`), clic derecho (Cortar/Copiar/Pegar/Animar), panel `modules/songs/MotionPanel.tsx`
+  (8 efectos, velocidad, intensidad, dirección, letra/palabra, espera), fragmentos subrayados en dorado en la letra, Reproducir /
+  Sin animar bajo la vista previa. Cursor dentro de un fragmento + botón = cambiarlo.
+- Configuración → General: bloque MOTION (`settings.motion`: enabled, defaultFx, continuous, maxMs, Restaurar valores).
+
+Pruebas en el programa real: `tests/lab/motion.mjs` (todas en verde): una palabra, frase, varios fragmentos con efectos distintos,
+modificar, eliminar, guardar y reabrir, editar texto y copiar diapositiva, proyección con fundido, 14 cambios rápidos de diapositiva
+(una sola capa, texto completo), desactivación global (no borra nada), datos inválidos rechazados, 60 fps en este PC.
+Pendiente: probarlo en el proyector y la GeForce 940M de la iglesia; con un vídeo de fondo real (no hay vídeos en las pruebas);
+«duplicar canción» no existe en el programa (duplicar el elemento del servicio sí conserva la animación: es la misma canción).

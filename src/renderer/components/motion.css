@@ -1,0 +1,45 @@
+/* GOD'S FAM MOTION — solo transform/opacidad (el brillo, un filtro corto). Sin .play el texto es normal. */
+.mo-w { display: inline-block; }
+.mo-c { display: inline; }
+
+/* mientras se calcula el tamaño de la letra: sin animaciones (no cuentan los desplazamientos) */
+.mo-measure .mo * { animation: none !important; }
+
+.mo.play.mo-type .mo-c,
+.mo.play.mo-type .mo-w[style] { animation: gfm-on 1ms linear var(--d) both; }
+.mo.play.mo-float .mo-w { animation: gfm-float var(--t) cubic-bezier(0.2, 0.7, 0.2, 1) var(--d) both; }
+.mo.play.mo-words .mo-w { animation: gfm-float var(--t) cubic-bezier(0.2, 0.7, 0.2, 1) var(--d) both; }
+.mo.play.mo-zoom .mo-w { animation: gfm-zoom var(--t) cubic-bezier(0.2, 0.7, 0.2, 1) var(--d) both; }
+.mo.play.mo-reveal .mo-w { animation: gfm-reveal-r var(--t) ease-out var(--d) both; }
+.mo.play.mo-reveal.mo-r-left .mo-w { animation-name: gfm-reveal-l; }
+.mo.play.mo-reveal.mo-r-down .mo-w { animation-name: gfm-reveal-d; }
+.mo.play.mo-reveal.mo-r-up .mo-w { animation-name: gfm-reveal-u; }
+/* los que se repiten: el texto se ve desde el principio y al terminar queda quieto */
+.mo.play.mo-shake .mo-w { animation: gfm-shake var(--t) ease-in-out var(--d) var(--n); }
+.mo.play.mo-pulse .mo-w { animation: gfm-pulse var(--t) ease-in-out var(--d) var(--n); }
+.mo.play.mo-shine .mo-w { animation: gfm-shine var(--t) ease-in-out var(--d) var(--n); }
+
+@keyframes gfm-on { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gfm-float { from { opacity: 0; transform: translate(var(--x), var(--y)); } to { opacity: 1; transform: none; } }
+@keyframes gfm-zoom { from { opacity: 0; transform: scale(var(--s)); } to { opacity: 1; transform: none; } }
+/* el recorte final es más grande que la palabra: no corta la sombra ni el contorno de la letra */
+@keyframes gfm-reveal-r { from { clip-path: inset(-30% 100% -30% -30%); } to { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes gfm-reveal-l { from { clip-path: inset(-30% -30% -30% 100%); } to { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes gfm-reveal-d { from { clip-path: inset(-30% -30% 100% -30%); } to { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes gfm-reveal-u { from { clip-path: inset(100% -30% -30% -30%); } to { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes gfm-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(calc(var(--a) * -1)); }
+  40% { transform: translateX(var(--a)); }
+  60% { transform: translateX(calc(var(--a) * -0.5)); }
+  80% { transform: translateX(calc(var(--a) * 0.5)); }
+}
+@keyframes gfm-pulse { 0%, 100% { transform: none; } 50% { transform: scale(var(--s)); } }
+@keyframes gfm-shine {
+  0%, 100% { filter: none; }
+  50% { filter: drop-shadow(0 0 var(--a) rgba(255, 255, 255, 0.85)) brightness(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mo.play .mo-w, .mo.play .mo-c { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}

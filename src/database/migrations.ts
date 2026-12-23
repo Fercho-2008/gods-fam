@@ -281,6 +281,11 @@ export const migrations: Migration[] = [
         );
         CREATE INDEX trash_deleted ON trash(deleted_at);
       `)
+  },
+  {
+    version: 14,
+    name: "GOD'S FAM MOTION: animaciones de fragmentos de las canciones",
+    up: (db) => db.exec(`ALTER TABLE songs ADD COLUMN motion TEXT NOT NULL DEFAULT '{}';`)
   }
 ]
 

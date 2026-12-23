@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Song, SongBackgrounds, SongInput, SongQuery, SongSummary } from '@shared/types'
+import { parseMotion } from '@shared/motion'
 import { type Db, nowIso } from '../db'
 
 interface Row {
@@ -16,6 +17,7 @@ interface Row {
   backgrounds: string
   song_order: string
   template_id: string | null
+  motion: string | null
   created_at: string
   updated_at: string
 }
@@ -52,6 +54,7 @@ const toSong = (r: Row): Song => ({
   backgrounds: parseBackgrounds(r.backgrounds),
   order: r.song_order ?? '',
   templateId: r.template_id ?? null,
+  motion: parseMotion(r.motion ?? '{}'),
   createdAt: r.created_at,
   updatedAt: r.updated_at
 })
@@ -124,8 +127,8 @@ export class SongsRepo {
     const id = randomUUID()
     const t = nowIso()
     this.db.run(
-      `INSERT INTO songs (id, title, author, copyright, ccli, lyrics, tags, notes, folder_id, favorite, backgrounds, song_order, template_id, created_at, updated_at)
-       VALUES (:id, :title, :author, :copyright, :ccli, :lyrics, :tags, :notes, :folder, :fav, :bgs, :ord, :tpl, :t, :t)`,
+      `INSERT INTO songs (id, title, author, copyright, ccli, lyrics, tags, notes, folder_id, favorite, backgrounds, song_order, template_id, motion, created_at, updated_at)
+       VALUES (:id, :title, :author, :copyright, :ccli, :lyrics, :tags, :notes, :folder, :fav, :bgs, :ord, :tpl, :mo, :t, :t)`,
       {
         id,
         title: input.title.trim(),
@@ -140,6 +143,7 @@ export class SongsRepo {
         bgs: JSON.stringify(input.backgrounds ?? { song: null, slides: {} }),
         ord: (input.order ?? '').trim(),
         tpl: input.templateId ?? null,
+        mo: JSON.stringify(parseMotion(input.motion ?? {})),
         t
       }
     )
@@ -151,7 +155,7 @@ export class SongsRepo {
     const next = { ...cur, ...patch }
     this.db.run(
       `UPDATE songs SET title=:title, author=:author, copyright=:copyright, ccli=:ccli, lyrics=:lyrics,
-       tags=:tags, notes=:notes, folder_id=:folder, favorite=:fav, backgrounds=:bgs, song_order=:ord, template_id=:tpl, updated_at=:t WHERE id=:id`,
+       tags=:tags, notes=:notes, folder_id=:folder, favorite=:fav, backgrounds=:bgs, song_order=:ord, template_id=:tpl, motion=:mo, updated_at=:t WHERE id=:id`,
       {
         id,
         title: next.title.trim(),
@@ -166,6 +170,7 @@ export class SongsRepo {
         bgs: JSON.stringify(next.backgrounds),
         ord: (next.order ?? '').trim(),
         tpl: next.templateId ?? null,
+        mo: JSON.stringify(parseMotion(next.motion ?? {})),
         t: nowIso()
       }
     )

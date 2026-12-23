@@ -800,3 +800,7 @@ label.row.chk { text-transform: none; letter-spacing: 0; font-weight: 400; font-
 .vr { content-visibility: auto; contain-intrinsic-size: auto 42px; }
 .thumbs.slist .thumb.srow { content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .us-hit, .trash-row { contain: content; }
+
+/* Configuración → General: bloque de GOD'S FAM MOTION */
+.set-motion { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; padding: 8px 12px 12px; border: 1px solid #14171b; border-top: 2px solid #d8b25a; background: #23272d; }
+.set-motion legend { padding: 0 6px; color: #e8d29c; font-weight: bold; }

@@ -1,6 +1,9 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Scissors, SplitSquareVertical, Tag } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Play, Scissors, Sparkles, SplitSquareVertical, Square, Tag } from 'lucide-react'
+import { lyricsRanges, lyricsSelection, newMark, putMark, remapMotion, type MotionMark, type SongMotion } from '@shared/motion'
+import { MotionPanel, type MotionDraft } from './MotionPanel'
+import { ContextMenu } from '../media/MediaTile'
 import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit, sectionNames, unknownOrderParts, arrangeSlides, applyTemplate } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
@@ -55,11 +58,28 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
   const { backgrounds: defaults } = useProjection()
   const resolve = useMemo(() => resolverFor(new Map(media.map((m) => [m.id, m]))), [media])
 
+  // GOD'S FAM MOTION: animaciones de fragmentos (la letra no se toca); el borrador del panel se ve en la vista previa
+  const origMotion = s?.motion ?? { slides: {} }
+  const [motion, setMotion] = useState<SongMotion>(origMotion)
+  const [draft, setDraft] = useState<MotionDraft | null>(null)
+  const [motionOpen, setMotionOpen] = useState(false)
+  const [motionMsg, setMotionMsg] = useState('')
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  // vista previa animada: se repite al cambiar algo del panel o al pulsar «Reproducir»
+  const [playKey, setPlayKey] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const shownMotion = useMemo<SongMotion>(() => {
+    if (!draft) return motion
+    const k = String(draft.slide)
+    const base = (motion.slides[k] ?? []).filter((x) => x !== draft.editing)
+    return { slides: { ...motion.slides, [k]: putMark(base, draft.mark) } }
+  }, [motion, draft])
+
   // texto y vista previa: el reparto se cambia arrastrando la junta y se recuerda
   const split = useDefaultLayout({ id: 'gf-song-editor', storage: localStorage })
   const pres = useMemo(
-    () => applyTemplate(songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)), templates.find((t) => t.id === tpl)),
-    [tpl, templates, s?.id, title, lyrics, author, copyright, bgs, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
+    () => applyTemplate(songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs, motion: shownMotion }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)), templates.find((t) => t.id === tpl)),
+    [tpl, templates, s?.id, title, lyrics, author, copyright, bgs, shownMotion, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
   )
   const total = pres.slides.length
   const sections = useMemo(() => sectionNames(lyrics), [lyrics])
@@ -75,8 +95,11 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
     prevTexts.current = texts
     if (texts.length === old.length && texts.every((t, i) => t === old[i])) return
     if (Object.keys(bgs.slides).length) setBgs((b) => ({ ...b, slides: remapSlideBackgrounds(b.slides, old, texts) }))
+    // las animaciones siguen a su fragmento; si el fragmento ya no existe, se quitan (nunca quedan rotas)
+    if (Object.keys(motion.slides).length) setMotion((m) => remapMotion(m, old, texts))
+    if (draft) setDraft(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pres])
+  }, [pres.slides.map((x) => x.text).join('\u0000')])
   const setSlideBg = (i: number, id: string | null): void =>
     setBgs((b) => {
       const slides = { ...b.slides }
@@ -192,6 +215,78 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
     apply(before + '\n\n' + after, before.length + 2)
   }
 
+  // ------------------------------------------------------------------ GOD'S FAM MOTION
+  const slideTexts = pres.slides.map((x) => x.text)
+  const replay = (): void => {
+    setPlaying(true)
+    setPlayKey((k) => k + 1)
+  }
+  /** Animación ya puesta donde está el cursor (para cambiarla sin volver a seleccionar). */
+  const markAtCaret = (pos: number): { slide: number; mark: MotionMark } | null => {
+    for (const [k, marks] of Object.entries(motion.slides))
+      for (const mk of marks) {
+        const r = lyricsRanges(lyrics, { slides: { [k]: [mk] } })
+        if (r.some((x) => pos >= x.from && pos <= x.to)) return { slide: Number(k), mark: mk }
+      }
+    return null
+  }
+  const openMotion = (): void => {
+    setMenu(null)
+    const el = ta.current
+    const a = el?.selectionStart ?? 0
+    const b = el?.selectionEnd ?? 0
+    setMotionMsg('')
+    if (a === b) {
+      const hit = markAtCaret(a)
+      if (hit) {
+        setCur(hit.slide)
+        setDraft({ slide: hit.slide, mark: hit.mark, editing: hit.mark })
+        setMotionOpen(true)
+        replay()
+        return
+      }
+      // sin selección: se enseñan las animaciones de la diapositiva (si tiene) y se explica qué hacer
+      setDraft(null)
+      setMotionOpen(true)
+      setMotionMsg('Selecciona con el ratón la palabra o la frase que quieres animar y pulsa otra vez «Animar texto».')
+      return
+    }
+    const r = lyricsSelection(lyrics, a, b, (i) => slideTexts[i])
+    if ('error' in r) {
+      setDraft(null)
+      setMotionOpen(true)
+      setMotionMsg(r.error === 'several' ? 'Lo seleccionado está en varias diapositivas. Selecciona texto de una sola.' : 'Selecciona letra de la canción (las etiquetas como [Coro] no se pueden animar).')
+      return
+    }
+    // si ya hay una animación justo en ese fragmento, se cambia esa
+    const same = (motion.slides[String(r.slide)] ?? []).find((x) => x.start === r.start && x.end === r.end) ?? null
+    setCur(r.slide)
+    setDraft({ slide: r.slide, mark: same ?? newMark(settings?.motion.defaultFx ?? 'float', r), editing: same })
+    setMotionOpen(true)
+    replay()
+  }
+  const applyDraft = (): void => {
+    if (!draft) return
+    const k = String(draft.slide)
+    setMotion((m) => ({ slides: { ...m.slides, [k]: putMark((m.slides[k] ?? []).filter((x) => x !== draft.editing), draft.mark) } }))
+    setDraft(null)
+    replay()
+  }
+  const removeMark = (mk: MotionMark): void => {
+    const k = String(draft?.slide ?? shown)
+    setMotion((m) => {
+      const list = (m.slides[k] ?? []).filter((x) => x !== mk)
+      const slides = { ...m.slides }
+      if (list.length) slides[k] = list
+      else delete slides[k]
+      return { slides }
+    })
+    if (draft?.editing === mk) setDraft(null)
+  }
+  const motionRanges = useMemo(() => lyricsRanges(lyrics, motion), [lyrics, motion])
+  const previewAnim = playing && settings ? { on: true, loop: settings.motion.continuous, max: settings.motion.maxMs } : null
+  const curMarks = motion.slides[String(draft?.slide ?? shown)] ?? []
+
   const save = async (): Promise<void> => {
     if (!title.trim() || busy) {
       if (!title.trim()) setTab('data')
@@ -208,7 +303,8 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       order: order.trim(),
       templateId: tpl,
-      backgrounds: { song: bgs.song, slides: Object.fromEntries(Object.entries(bgs.slides).filter(([k]) => Number(k) < total)) }
+      backgrounds: { song: bgs.song, slides: Object.fromEntries(Object.entries(bgs.slides).filter(([k]) => Number(k) < total)) },
+      motion: { slides: Object.fromEntries(Object.entries(motion.slides).filter(([k]) => Number(k) < total)) }
     }
     const saved = await run(() => (s ? api('songs:update', s.id, input) : api('songs:create', input)), s ? 'Canción guardada' : 'Canción creada')
     setBusy(false)
@@ -218,7 +314,8 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
   const dirty =
     title !== (s?.title ?? '') || lyrics !== (s?.lyrics ?? '') || notes !== (s?.notes ?? '') || author !== (s?.author ?? '') ||
     copyright !== (s?.copyright ?? '') || ccli !== (s?.ccli ?? '') || tags !== (s?.tags ?? []).join(', ') ||
-    JSON.stringify(bgs) !== JSON.stringify(origBgs) || order.trim() !== (s?.order ?? '') || tpl !== (s?.templateId ?? null)
+    JSON.stringify(bgs) !== JSON.stringify(origBgs) || order.trim() !== (s?.order ?? '') || tpl !== (s?.templateId ?? null) ||
+    JSON.stringify(motion) !== JSON.stringify(origMotion)
   const close = (): void => {
     if (!dirty || confirm('Hay cambios sin guardar. ¿Cerrar el editor y descartarlos?')) props.onClose()
   }
@@ -283,6 +380,13 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
                 >
                   <Tag size={14} /> Función
                 </button>
+                <button
+                  className={'se-motion-btn' + (motionOpen ? ' on' : '')}
+                  onClick={openMotion}
+                  title="GOD'S FAM MOTION: selecciona una palabra o frase y pulsa aquí para animarla"
+                >
+                  <Sparkles size={14} /> Animar texto
+                </button>
                 <span className="tool-sep" />
                 <button onClick={newSlide} title="Corta la diapositiva donde está el cursor (equivale a dejar una línea en blanco)">
                   <Scissors size={14} /> Nueva diapositiva
@@ -326,16 +430,37 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
               <div className="se-lyrics-wrap">
               {/* fondo con las etiquetas [Verso 1], [Coro]… coloreadas, exactamente debajo del texto */}
               <div className="se-backdrop" ref={backdrop} aria-hidden>
-                {lyrics.split('\n').map((line, i) => {
-                  const m = /^(\s*)(\[[^\]\n]+\])(\s*)$/.exec(line)
-                  const k = m ? sectionKind(m[2].slice(1, -1)) : null
-                  return (
-                    <span key={i}>
-                      {m ? <>{m[1]}<mark className={'sec-' + k}>{m[2]}</mark>{m[3]}</> : line}
-                      {'\n'}
-                    </span>
-                  )
-                })}
+                {(() => {
+                  let pos = 0
+                  return lyrics.split('\n').map((line, i) => {
+                    const from = pos
+                    pos += line.length + 1
+                    const m = /^(\s*)(\[[^\]\n]+\])(\s*)$/.exec(line)
+                    const k = m ? sectionKind(m[2].slice(1, -1)) : null
+                    // fragmentos animados (MOTION): subrayados en el texto, sin cambiarlo
+                    const rs = m ? [] : motionRanges.filter((r) => r.to > from && r.from < from + line.length)
+                    let body: ReactNode = line
+                    if (rs.length) {
+                      const parts: ReactNode[] = []
+                      let at = 0
+                      rs.forEach((r, j) => {
+                        const a = Math.max(0, r.from - from)
+                        const b = Math.min(line.length, r.to - from)
+                        if (a > at) parts.push(line.slice(at, a))
+                        parts.push(<mark key={j} className="mo-mark">{line.slice(a, b)}</mark>)
+                        at = b
+                      })
+                      if (at < line.length) parts.push(line.slice(at))
+                      body = parts
+                    }
+                    return (
+                      <span key={i}>
+                        {m ? <>{m[1]}<mark className={'sec-' + k}>{m[2]}</mark>{m[3]}</> : body}
+                        {'\n'}
+                      </span>
+                    )
+                  })
+                })()}
                 {' '}
               </div>
               <textarea
@@ -378,11 +503,27 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
                 }}
                 onClick={syncCaret}
                 onKeyUp={syncCaret}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setMenu({ x: e.clientX, y: e.clientY })
+                }}
                 spellCheck={false}
                 placeholder={'Escribe o pega la letra.\n\nUna línea en blanco crea una diapositiva nueva.\nUsa los botones de arriba para marcar Verso, Coro, Puente…'}
                 autoFocus={!!s}
               />
               </div>
+              {menu && (
+                <ContextMenu
+                  at={menu}
+                  onClose={() => setMenu(null)}
+                  items={[
+                    { label: 'Cortar', onClick: () => { ta.current?.focus(); document.execCommand('cut') } },
+                    { label: 'Copiar', onClick: () => { ta.current?.focus(); document.execCommand('copy') } },
+                    { label: 'Pegar', onClick: () => { ta.current?.focus(); document.execCommand('paste') } },
+                    { label: '✦ Animar texto…', onClick: openMotion }
+                  ]}
+                />
+              )}
               <div className="se-order">
                 <label htmlFor="se-order">Orden al proyectar</label>
                 <input
@@ -421,13 +562,45 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
             </Panel>
             <Separator />
             <Panel id="preview" defaultSize="55" minSize="30" className="se-right">
+              {motionOpen && (
+                <>
+                  <MotionPanel
+                    draft={draft}
+                    slideMarks={curMarks}
+                    onChange={(mk) => {
+                      setDraft((d) => (d ? { ...d, mark: mk } : d))
+                      replay()
+                    }}
+                    onSave={applyDraft}
+                    onRemove={removeMark}
+                    onCancel={() => {
+                      setDraft(null)
+                      setMotionOpen(false)
+                      setMotionMsg('')
+                    }}
+                    onEdit={(mk) => {
+                      setMotionMsg('')
+                      setDraft({ slide: draft?.slide ?? shown, mark: mk, editing: mk })
+                      replay()
+                    }}
+                  />
+                  {motionMsg && <div className="mp-msg">{motionMsg}</div>}
+                </>
+              )}
               <div className="se-preview">
-                {total > 0 ? <SlideView presentation={pres} index={shown} backgrounds={defaults} /> : <div className="se-empty">La vista previa aparecerá al escribir la letra</div>}
+                {total > 0 ? <SlideView key={playKey} presentation={pres} index={shown} backgrounds={defaults} animate={previewAnim} /> : <div className="se-empty">La vista previa aparecerá al escribir la letra</div>}
               </div>
+              {(motionOpen || curMarks.length > 0) && total > 0 && (
+                <div className="se-motion-play">
+                  <button onClick={replay} title="Ver la animación otra vez"><Play size={13} /> Reproducir</button>
+                  <button onClick={() => setPlaying(false)} disabled={!playing} title="Ver la diapositiva sin animar (para comparar)"><Square size={12} /> Sin animar</button>
+                  {settings && !settings.motion.enabled && <span className="muted">MOTION está apagado en Configuración: en la proyección se verá sin animar.</span>}
+                </div>
+              )}
               <div className="se-caption">
                 {total > 0 ? <>Diapositiva {shown + 1} de {total}{pres.slides[shown]?.label ? ` · ${pres.slides[shown].label}` : ''}</> : 'Sin diapositivas'}
               </div>
-              <div className="se-bgs">
+              <div className="se-bgs" hidden={motionOpen}>
                 <BackgroundSelect
                   id="se-bg-slide"
                   label={`Fondo de la diapositiva ${total ? shown + 1 : ''}`}

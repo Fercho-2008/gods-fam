@@ -7,6 +7,7 @@
  *  - Una etiqueta en su propia línea empieza una sección: «[Coro]», «[Verso 2]» o simplemente «Coro», «Verso 2», «Puente»…
  */
 import type { Feed, Timer, PresentationFile, TemplateConfig, BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
+import { validMarks, type SongMotion } from './motion'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -118,7 +119,7 @@ export function unknownOrderParts(lyrics: string, order: string): string[] {
 }
 
 export function songPresentation(
-  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds; order?: string },
+  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds; order?: string; motion?: SongMotion },
   font: string,
   /** Convierte el id de un medio en fondo (null si ya no existe en la biblioteca). */
   resolveBg?: (mediaId: string | null | undefined) => Background | null,
@@ -131,6 +132,11 @@ export function songPresentation(
   if (resolveBg && bgs) slides.forEach((s, i) => {
     const b = resolveBg(bgs.slides[String(i)])
     if (b) s.background = b
+  })
+  // GOD'S FAM MOTION: cada diapositiva lleva sus fragmentos animados (solo los que siguen coincidiendo con el texto)
+  if (song.motion) slides.forEach((s, i) => {
+    const m = validMarks(s.text, song.motion!.slides[String(i)])
+    if (m.length) s.motion = m
   })
   return {
     key: `song:${song.id}`, title: song.title, style: 'song', look, font, copyright: credits || undefined,

@@ -1,5 +1,6 @@
 /** Tipos de dominio compartidos por proceso principal, preload y renderer. */
 import type { AlertRun, ClockConfig } from './overlay'
+import type { MotionConfig, MotionFx, MotionMark, SongMotion } from './motion'
 
 export interface AppInfo {
   name: string
@@ -74,6 +75,8 @@ export interface Song {
   order: string
   /** Plantilla de texto propia (null = la general de Ajustes). */
   templateId: string | null
+  /** GOD'S FAM MOTION: animaciones de fragmentos por diapositiva (nunca cambia la letra) */
+  motion: SongMotion
   createdAt: string
   updatedAt: string
 }
@@ -149,6 +152,8 @@ export interface Settings {
   emergency: { text: string }
   displayProfiles: DisplayProfile[]
   ui: { thumbSize: number; look: UiLook; lookV: number; light: boolean; mode: 'produccion' | 'sunday' }
+  /** GOD'S FAM MOTION (Configuración → General): lo global nunca cambia lo guardado en cada canción */
+  motion: { enabled: boolean; defaultFx: MotionFx; continuous: boolean; maxMs: number }
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
   remote: { enabled: boolean; port: number; pin: string; layout: import('./remote').RemoteLayout }
@@ -262,6 +267,8 @@ export interface Slide {
   timer?: TimerConfig
   /** Diapositiva de una presentación importada (imagen gfmedia://<id>/p/<n>). */
   pres?: { id: string; n: number }
+  /** GOD'S FAM MOTION: fragmentos animados de esta diapositiva */
+  motion?: MotionMark[]
 }
 
 export interface Presentation {
@@ -479,6 +486,8 @@ export interface OutputState {
   backgrounds?: DefaultBackgrounds
   /** Duración del fundido (ms). */
   transitionMs?: number
+  /** GOD'S FAM MOTION: encendido, movimiento continuo y duración máxima */
+  motion?: MotionConfig
   /** Control del vídeo en directo (elemento «Vídeo»). */
   video?: VideoControl
   /** Marcha del temporizador en directo. */

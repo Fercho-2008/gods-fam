@@ -53,6 +53,7 @@ function Output(): JSX.Element {
         alert={s.alert}
         clock={s.clock}
         transition={s.transitionMs ?? 500}
+        animate={s.motion ?? { on: true, loop: false, max: 4000 }}
         fill
       />
     </div>

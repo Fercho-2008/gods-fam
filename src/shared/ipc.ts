@@ -1,4 +1,5 @@
 import type { RollbackInfo, UpdateHistoryEntry, UpdateStatus } from './update'
+import { MOTION_FX, MotionConfigSchema, MotionMarkSchema, SongMotionSchema } from './motion'
 /**
  * Contrato IPC: esquemas de validación (los aplica el proceso principal)
  * y tipos de resultado (los usa el renderer).
@@ -34,7 +35,8 @@ export const SongInputSchema = z.object({
   favorite: z.boolean().optional(),
   backgrounds: z.object({ song: id.nullable().default(null), slides: z.record(z.string().regex(/^\d{1,4}$/), id).default({}) }).optional(),
   order: text(2000).optional(),
-  templateId: id.nullable().optional()
+  templateId: id.nullable().optional(),
+  motion: SongMotionSchema.optional()
 })
 
 export const SongQuerySchema = z
@@ -155,6 +157,7 @@ export const SettingsSchema = z.object({
    * look = diseño del programa (solo aspecto): clásico (el de siempre), moderno o estilo Mac.
    * light = modo ligero para ordenadores lentos: sin efectos en la ventana y sin vídeo repetido en el monitor «En directo».
    */
+  motion: z.object({ enabled: z.boolean().default(true), defaultFx: z.enum(MOTION_FX).default('float'), continuous: z.boolean().default(false), maxMs: z.number().int().min(1000).max(10_000).default(4000) }).prefault({}),
   ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('mac'), lookV: z.number().int().default(2), light: z.boolean().default(false), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
   /** GOD'S FAM CHECK y vigilancia del equipo. */
   check: z
@@ -283,7 +286,8 @@ const SlideSchema = z.object({
   media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional(),
   feed: FeedConfigSchema.extend({ feedId: id }).optional(),
   timer: TimerConfigSchema.optional(),
-  pres: z.object({ id, n: z.number().int().min(1).max(9999) }).optional()
+  pres: z.object({ id, n: z.number().int().min(1).max(9999) }).optional(),
+  motion: z.array(MotionMarkSchema).max(40).optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),
@@ -302,6 +306,7 @@ export const OutputStateSchema = z.object({
   index: z.number().int().min(0),
   backgrounds: z.object({ song: BgSchema.nullable(), bible: BgSchema.nullable(), timer: BgSchema.nullable().optional(), logo: BgSchema.nullable().optional() }).optional(),
   transitionMs: z.number().int().min(0).max(3000).optional(),
+  motion: MotionConfigSchema.optional(),
   video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional(),
   timer: z.object({ startedAt: z.number(), pausedAt: z.number().nullable() }).optional(),
   alert: AlertRunSchema.nullable().optional(),

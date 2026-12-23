@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { BackupInfo, DisplayProfile, UiLook } from '@shared/types'
 import { DEFAULT_CAPS } from '@shared/autocaps'
+import { FX, MOTION_DEFAULTS, MOTION_FX, type MotionFx } from '@shared/motion'
 import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
 import { settingsTabRequest, type SettingsTab } from '../../layout/commands'
@@ -243,6 +244,40 @@ function General(): JSX.Element {
           <input id="set-emerg" maxLength={300} defaultValue={s.emergency.text} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== s.emergency.text && void updateSettings({ emergency: { text: e.target.value.trim() } })} />
         </div>
       </div>
+      <fieldset className="set-motion">
+        <legend>GOD'S FAM MOTION · animaciones del texto de las canciones</legend>
+        <label className="row chk">
+          <input id="set-motion-on" type="checkbox" checked={s.motion.enabled} onChange={(e) => void updateSettings({ motion: { enabled: e.target.checked } })} />
+          Reproducir en la proyección las animaciones de las canciones
+        </label>
+        <span className="muted">Apagado, las letras salen normales. Las animaciones guardadas en cada canción no se borran.</span>
+        <div className="grid2">
+          <div className="field">
+            <label htmlFor="set-motion-fx">Animación que se propone al animar un texto</label>
+            <select id="set-motion-fx" value={s.motion.defaultFx} onChange={(e) => void updateSettings({ motion: { defaultFx: e.target.value as MotionFx } })}>
+              {MOTION_FX.map((fx) => <option key={fx} value={fx}>{FX[fx].name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="set-motion-max">Duración máxima de cada animación</label>
+            <select id="set-motion-max" value={s.motion.maxMs} onChange={(e) => void updateSettings({ motion: { maxMs: Number(e.target.value) } })}>
+              {[[2000, '2 segundos'], [3000, '3 segundos'], [4000, '4 segundos (normal)'], [6000, '6 segundos'], [8000, '8 segundos']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+        </div>
+        <label className="row chk">
+          <input id="set-motion-loop" type="checkbox" checked={s.motion.continuous} onChange={(e) => void updateSettings({ motion: { continuous: e.target.checked } })} />
+          Permitir movimiento continuo (Pulso, Agitación y Brillo siguen mientras se vea la diapositiva)
+        </label>
+        <div>
+          <button
+            id="set-motion-reset"
+            onClick={() => void updateSettings({ motion: { enabled: MOTION_DEFAULTS.enabled, defaultFx: MOTION_DEFAULTS.defaultFx, continuous: MOTION_DEFAULTS.continuous, maxMs: MOTION_DEFAULTS.maxMs } })}
+          >
+            Restaurar valores
+          </button>
+        </div>
+      </fieldset>
       <div className="field">
         <label>Idioma</label>
         <select disabled value="es"><option value="es">Español</option></select>

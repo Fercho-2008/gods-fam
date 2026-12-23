@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from 'react'
 import type { DefaultBackgrounds, OutputMode, OutputStatus, Presentation, Slide, TimerRun, VideoControl } from '@shared/types'
 import { api } from '../api'
+import type { MotionConfig } from '@shared/motion'
 import { alertDurationMs, type AlertConfig, type AlertRun, type ClockConfig } from '@shared/overlay'
 
 export interface ProjectionState {
@@ -26,6 +27,8 @@ export interface ProjectionState {
   /** Fondos que se ven en la pantalla. Un fondo nuevo se ve primero en Preparado y pasa aquí con «Enviar a directo». */
   liveBackgrounds: DefaultBackgrounds
   transitionMs: number
+  /** GOD'S FAM MOTION (Configuración) */
+  motion: MotionConfig
   /** Vídeo en directo: pausa, volumen, repetir, volver a empezar. */
   video: VideoControl
   /** Temporizador en directo: cuándo empezó y si está en pausa. */
@@ -52,6 +55,7 @@ let state: ProjectionState = {
   backgrounds: { song: null, bible: null, timer: null },
   liveBackgrounds: { song: null, bible: null, timer: null },
   transitionMs: 500,
+  motion: { on: true, loop: false, max: 4000 },
   video: { paused: false, volume: savedVolume(), loop: false, restart: 0 },
   timer: { startedAt: Date.now(), pausedAt: null },
   alert: null,
@@ -69,7 +73,7 @@ function set(patch: Partial<ProjectionState>, push = false): void {
   state = { ...state, ...patch }
   subs.forEach((f) => f())
   // en modo ensayo nada llega a la pantalla del público
-  if (push && !state.rehearsal) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, video: state.video, timer: state.timer, alert: state.alert, clock: state.clock }).catch(() => {})
+  if (push && !state.rehearsal) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, motion: state.motion, video: state.video, timer: state.timer, alert: state.alert, clock: state.clock }).catch(() => {})
 }
 
 /** ¿Hay un fondo elegido que todavía no está en la pantalla? */
@@ -218,6 +222,11 @@ export const projection = {
   },
   setTransition(ms: number): void {
     set({ transitionMs: ms }, true)
+  },
+  /** GOD'S FAM MOTION: encendido, movimiento continuo y duración máxima (se aplica a lo siguiente que salga). */
+  setMotion(m: MotionConfig): void {
+    if (m.on === state.motion.on && m.loop === state.motion.loop && m.max === state.motion.max) return
+    set({ motion: m }, true)
   },
   /** Cambia el fondo en Preparado; live = también en la pantalla (al arrancar). */
   /** Imagen propia del botón «Logo»: se aplica a la vez en Preparado y en la pantalla. */

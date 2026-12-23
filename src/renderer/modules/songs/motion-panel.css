@@ -1,0 +1,48 @@
+/* GOD'S FAM MOTION en el editor de canciones: panel junto a la vista previa (aspecto de escritorio, denso). */
+.mp {
+  --mo: #d8b25a;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 10px 9px;
+  margin-bottom: 6px;
+  background: #23272d;
+  border: 1px solid #14171b;
+  border-top: 2px solid var(--mo);
+  font-size: 12.5px;
+}
+.mp-head { display: flex; align-items: center; gap: 7px; color: var(--mo); }
+.mp-head b { flex: 1; color: #e8e9ec; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-head .icon { padding: 2px; }
+
+.mp-fx { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+.mp-fx button { padding: 3px 4px; font-size: 12px; line-height: 1.1; white-space: normal; text-align: center; min-height: 26px; }
+.mp-fx button.on { background: var(--mo); border-color: var(--mo); color: #1f2228; font-weight: bold; }
+.mp-desc { font-size: 12px; margin-top: -2px; }
+
+/* ajustes en dos columnas: el panel ocupa poco y la vista previa se ve entera */
+.mp-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 5px 14px; }
+.mp-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mp-label { width: 76px; flex: none; color: #aab0ba; }
+.mp-seg { display: flex; gap: 0; flex-wrap: wrap; }
+.mp-seg button { padding: 3px 9px; font-size: 12px; border-radius: 0; margin-left: -1px; }
+.mp-seg button:first-child { margin-left: 0; }
+.mp-seg button.on { background: #3a4150; border-color: var(--mo); color: #fff; position: relative; z-index: 1; }
+
+.mp-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.mp-remove { color: #ff9b8f; }
+.mp-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-top: 1px solid #1a1d22; padding-top: 6px; }
+.mp-chip { display: inline-flex; align-items: stretch; }
+.mp-chip button { padding: 2px 7px; font-size: 11.5px; border-radius: 0; }
+.mp-chip .mp-chip-x { padding: 2px 4px; margin-left: -1px; }
+.mp-chip.on button { border-color: var(--mo); }
+.mp-note { font-size: 11px; }
+.mp-msg { flex: none; margin: -2px 0 6px; padding: 6px 9px; background: #2e2a1f; border-left: 3px solid #d8b25a; color: #f0e2bb; font-size: 12.5px; }
+
+.se-motion-play { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 0 2px; font-size: 12px; }
+.se-motion-play button { padding: 3px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.se-tools button.se-motion-btn.on, :root[data-look] .se-tools button.se-motion-btn.on { background: #d8b25a; border-color: #d8b25a; color: #1f2228; opacity: 1; }
+
+/* fragmentos animados subrayados en el cuadro de la letra (la letra no cambia) */
+.se-backdrop mark.mo-mark { color: transparent; background: rgba(216, 178, 90, 0.16); box-shadow: inset 0 -2px 0 #d8b25a; border-radius: 0; }

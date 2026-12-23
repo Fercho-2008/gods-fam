@@ -15,6 +15,8 @@ import { TimerView } from './TimerView'
 import { OverlayLayer } from './OverlayLayer'
 import type { AlertRun, ClockConfig } from '@shared/overlay'
 import { acquireFeed, feedIsReady, feedKey, releaseFeed } from '../state/feeds'
+import type { MotionConfig } from '@shared/motion'
+import { MotionGuard, MotionText } from './MotionText'
 import './slideview.css'
 
 interface Props {
@@ -44,9 +46,14 @@ interface Props {
   alert?: AlertRun | null
   /** Reloj de esquina encima de todo. */
   clock?: ClockConfig | null
+  /**
+   * GOD'S FAM MOTION: reproduce las animaciones de los fragmentos (solo la ventana de proyección y la vista previa
+   * del editor). Sin esto, o con on = false, el texto sale normal.
+   */
+  animate?: MotionConfig | null
 }
 
-export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live, timer, alert, clock }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live, timer, alert, clock, animate }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -129,7 +136,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
       <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} />
     ) : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
-        <SlideText slide={slide} style={style} look={thumb ? { ...(presentation?.look ?? { variant: 'sombra', refScale: 0.82 }), max: 300 } : presentation?.look} credits={!thumb && index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
+        <SlideText slide={slide} style={style} animate={thumb ? null : animate} look={thumb ? { ...(presentation?.look ?? { variant: 'sombra', refScale: 0.82 }), max: 300 } : presentation?.look} credits={!thumb && index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
       </div>
     ) : null
 
@@ -260,7 +267,8 @@ function creditsOf(p: Presentation): string | undefined {
   return [p.title, p.copyright].filter(Boolean).join(' · ') || undefined
 }
 
-function SlideText({ slide, style, credits, look }: { slide: Slide; style: 'song' | 'bible'; credits?: string; look?: TextLook }): JSX.Element {
+function SlideText({ slide, style, credits, look, animate }: { slide: Slide; style: 'song' | 'bible'; credits?: string; look?: TextLook; animate?: MotionConfig | null }): JSX.Element {
+  const marks = style === 'song' && !slide.parts ? slide.motion : undefined
   const area = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<number>(FONT_LIMITS[style].max)
@@ -275,10 +283,13 @@ function SlideText({ slide, style, credits, look }: { slide: Slide; style: 'song
       t.style.fontSize = `${s}px`
       return t.scrollHeight <= a.clientHeight + 1 && t.scrollWidth <= a.clientWidth + 1
     }
+    // MOTION: los desplazamientos de las animaciones no cuentan al medir (se quitan un instante, antes de pintar)
+    t.classList.add('mo-measure')
     const best = fitFontSize(lim.min, lim.max, fits)
     t.style.fontSize = `${best}px`
+    t.classList.remove('mo-measure')
     setSize(best)
-  }, [slide.text, slide.parts, style, look?.variant, look?.max, look?.refScale, look?.pos])
+  }, [slide.text, slide.parts, style, look?.variant, look?.max, look?.refScale, look?.pos, marks])
 
   return (
     <>
@@ -292,6 +303,11 @@ function SlideText({ slide, style, credits, look }: { slide: Slide; style: 'song
                   {p.text}{' '}
                 </span>
               ))
+            : marks?.length ? (
+                <MotionGuard text={slide.text}>
+                  <MotionText text={slide.text} marks={marks} play={!!animate?.on} cfg={animate ?? { loop: false, max: 4000 }} />
+                </MotionGuard>
+              )
             : slide.text}
           {/* Biblia: cita y traducción juntas debajo, a la derecha del todo, algo más pequeñas que el versículo */}
           {style === 'bible' && slide.footer && <span className="sv-ref">{slide.footer}{slide.abbrev ? ` (${slide.abbrev})` : ''}</span>}
