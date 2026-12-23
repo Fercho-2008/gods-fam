@@ -63,6 +63,21 @@ con **OBS** y **Google Chrome** (transmisión en YouTube), que no se pueden sobr
 - En el modo clásico, cada uno tiene también sus frases propias (sin IA).
 - Las fichas son archivos de texto del programa: se pueden pulir sin tocar el código ni el modelo.
 
+### Cómo hablan (decisiones del usuario, 23-12-2026)
+
+- Tratamiento: **«señor»**, siempre de usted.
+- **Respuestas cortas** por defecto; si se le pide que lo explique, **más largas** (solo para esa pregunta / la sesión).
+- **Saludo solo la primera vez** que se le llama tras abrir GOD'S FAM. Las siguientes veces («Oye Sion» después de cerrarse la
+  conversación) **no dice nada: escucha la orden al momento** (la esfera lo muestra), para poder proyectar algo inmediatamente.
+- **Puede explicar la Biblia si se le pregunta** («¿qué significa este versículo?»), siempre con el texto sacado de las Biblias
+  instaladas (regla de oro de abajo).
+- **Humor**: sutil y ocasional por defecto, **ajustable en los ajustes de SION** (p. ej. sin humor / sutil / más).
+- **Voces**: las de Windows suenan robóticas. Quiere **voces naturales, gratis y ligeras**, y **la misma voz también en el modo
+  clásico** (la voz es independiente del cerebro: se usa con o sin IA). Las de Windows quedan como respaldo si falla.
+  Candidatos a probar en el PC de la 940M: **Piper** (motor MIT de la versión 2023; la nueva es GPL), muy ligero en el procesador,
+  voces de España (davefx, sharvard, carlfm…; licencia de cada voz por anotar) y **Kokoro** (Apache-2.0, voces en español,
+  más pesado). Se elige escuchándolas y midiendo cuánto tarda y gasta. Solo se cargan mientras habla.
+
 ### Regla de oro con la Biblia
 
 - **El modelo nunca escribe versículos de memoria** (los modelos pequeños se los inventan o los cambian). Todo texto bíblico y
