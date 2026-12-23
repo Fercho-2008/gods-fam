@@ -62,6 +62,21 @@ try {
   check(!/\b(quieres|puedes|ayudarte|te ayudo)\b/i.test(r), 'Conversación: responde sin tutear')
   r = await ask('pon la de cuan grande')
   check(/Cuán grande/i.test(r) && /Hecho/i.test(r), 'Nombre a medias → busca y prepara la canción correcta')
+  // pieza 3: herramientas
+  r = await ask('¿Qué versículos van con el arrepentimiento?')
+  check(/arrepentimiento/i.test(r) && /\d+:\d+/.test(r) && /Preparo alguno/.test(r), 'INSIGHT: 3 principales en voz y lista por escrito')
+  const items = async () => (await inv(page, 'services:current')).items.map((x) => x.title)
+  const before = (await items()).length
+  r = await ask('añade la canción sublime gracia y la canción santo por siempre al servicio')
+  check((await items()).length === before + 2, `Servicio: añade dos canciones de una vez (${(await items()).join(', ')})`)
+  r = await ask('borra eso del servicio')
+  check((await items()).length === before + 1, 'Servicio: «borra eso» quita lo último añadido')
+  r = await ask('mete en el culto de hoy la de cuan grande')
+  check((await items()).some((t) => /Cuán grande/.test(t)), 'Frase libre → el cerebro lo añade al servicio')
+  r = await ask('pon un aviso que diga el coche rojo tiene las luces encendidas')
+  check(/Aviso/i.test(r), 'Aviso en pantalla')
+  r = await ask('qué hay en el servicio')
+  check(/Sublime gracia/.test(r), 'Dice lo que tiene el servicio')
   if (shots) await page.screenshot({ path: join(shots, 'conversacion.png') })
 } finally {
   for (const l of (await import('node:fs')).readFileSync(join(dataDir, 'logs', (await import('node:fs')).readdirSync(join(dataDir, 'logs'))[0]), 'utf8').split('\n').filter((l) => /SION cerebro/.test(l))) console.log('   [tiempos]', l.trim())

@@ -231,7 +231,7 @@ Conclusiones:
 | 2 | Conversación: chat en la ventana de SION + voz, contexto, «usted», personalidades. **El cerebro entiende la frase entera** (transcripción de Vosk) en vez de buscar palabras clave: «proyecta», «ponme», «saca», etc. | ⏳ siguiente |
 | 2b | **Oídos mejores** (petición del usuario, 23-12-2026: «que no se te olvide»): Whisper local (whisper.cpp, modelo small/base en español) para el modo avanzado; Vosk se queda para «Oye SION» y las órdenes exactas. Medir en la 940M antes de elegir modelo; misma regla de recursos (proceso aparte, 0 MB apagado). | ⏳ justo después de la 2 |
 | 2c | **Estética del SION clásico** (petición del usuario): el chat y los estados del modo avanzado usan la esfera, colores y nombres de SION / SHALOM / EDÉN tal como en el modo clásico. SION = rojo y dorado juntos (no solo naranja). **La esfera reacciona mucho y se nota** cuando habla el usuario (volumen del micrófono) y cuando habla el asistente (volumen de su voz). | ⏳ con la 2 y al final |
-| 3 | Herramientas con permisos: INSIGHT, Biblia, canciones, servicio, preparar/proyectar, fondos, CHECK | ⏳ |
+| 3 | Herramientas con permisos: INSIGHT, Biblia, canciones, servicio, preparar/proyectar, fondos, CHECK | 🟡 hecho lo principal (ver registro); faltan permisos finos y más apartados |
 | 4 | Memoria duradera (ver, corregir, borrar) | ⏳ |
 | Después | Voz libre mejor (Whisper) y voces naturales, preparación del culto, avisos, asistencia guiada | ⏳ |
 
@@ -259,3 +259,9 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   en la 940M. Tiempos: la primera lectura de instrucciones cuesta ~18 s (por eso se precalienta); luego 3-9 s por pregunta;
   órdenes exactas al instante. Visto: el 1.7B a veces responde raro («estoy en buen estado»); temperatura 0,25.
   Falta de la pieza 2: ajuste del humor en el panel, saludo solo la primera vez con el cerebro, voces naturales (después).
+- 23-12-2026: **Pieza 3 (herramientas), primera tanda**. INSIGHT (`src/shared/sion/insightTool.ts`: «¿qué versículos van con…?» va
+  directo sin cerebro; dice 3 en voz, lista completa escrita; «la segunda» prepara ese pasaje), servicio (añadir una o varias cosas,
+  «borra eso del servicio» con Ctrl+Z, «qué hay en el servicio»), fondos por nombre (canciones/Biblia/ambos), avisos (guardados o
+  nuevos), reloj, temporizadores, abrir CHECK. Todo son intenciones nuevas de `interpret.ts`: valen también en el modo clásico.
+  `tests/lab/conversacion.mjs` 11/11 con el cerebro real. Pendiente: permisos (qué puede hacer solo y qué debe preguntar), cámaras,
+  presentaciones, alertas del culto habladas, preparar un culto entero.
