@@ -297,3 +297,13 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   calidad. small con todo 1,03 s (perfecto). tiny 0,2 s pero se equivoca («proyecto al salmo», «Cuán Grande se le»): descartado.
   **Decisión técnica**: base + `-bs 1 -bo 1`, `-ac` según lo que dure la frase (512 hasta ~10 s, 1500 si es más larga), hilos =
   todos los del procesador salvo con OBS/emisión abiertos (entonces la mitad). En la RTX: small o turbo igual de rápidos con CUDA.
+- 23-12-2026: **DECISIÓN DEL USUARIO — el modo clásico también recibe las mejoras, SIN cerebro**. Palabras del usuario: «quiero que los
+  oídos nuevos y mejores además de las voces se actualicen en el modo clásico también… además los colores y el tamaño cuando se habla
+  también. Y lo de que transcriba, entienda y sea más rápido también, pero no debe ser IA sino un asistente».
+  Qué significa: con el modo avanzado APAGADO, SION clásico usa igualmente **Whisper** para oír (tras «Oye SION»), las **voces
+  naturales** (Bruno / claude mejorada / sharvard) y la **esfera** con colores de «pensando» y latido con la voz (esto ya vale en los dos
+  modos: la esfera es la misma). Lo que NO lleva el clásico: el cerebro (modelo de lenguaje), conversación libre ni memoria con
+  razonamiento; entiende con las reglas de `interpret.ts` (órdenes exactas, ampliables) y responde con frases fijas. Whisper solo
+  convierte voz en texto (no conversa ni decide). Por tanto Whisper y las voces van en un interruptor propio de SION («Oídos mejorados»,
+  «Voz natural»), independiente del modo avanzado. Para que «entienda más» sin IA: ampliar sinónimos y frases en `interpret.ts` y
+  aprovechar que Whisper escribe bien (números, acentos, títulos), y tolerancia por parecido al buscar títulos (ya existe).
