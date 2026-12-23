@@ -165,6 +165,7 @@ export interface Settings {
     assistant: import('./sion/assistants').AssistantId
     /** modo avanzado (cerebro local con IA) */
     advanced: boolean
+    humor: 'none' | 'subtle' | 'more'
     micId: string
     micLabel: string
     outId: string

@@ -20,7 +20,7 @@ import { useSion } from './store'
 import './sion.css'
 
 const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
-const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, position: 'bc', posX: 50, posY: 70, advanced: false }
+const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle' }
 
 /** Modo «colocar la esfera arrastrando»: solo se entra desde el apartado Esfera del panel. */
 let placingNow = false
@@ -282,7 +282,7 @@ export function SionDialog(): JSX.Element {
           {missingVoice && <p className="sion-note">La voz de {a.name} no está instalada en este ordenador: responderá con la voz de SHALOM. Se instala gratis en Configuración de Windows → Hora e idioma → Voz.</p>}
         </fieldset>
 
-        <BrainPanel enabled={cfg.enabled} advanced={cfg.advanced} assistant={cfg.assistant} onToggle={(on) => set({ advanced: on })} />
+        <BrainPanel enabled={cfg.enabled} advanced={cfg.advanced} assistant={cfg.assistant} humor={cfg.humor} onToggle={(on) => set({ advanced: on })} onHumor={(h) => set({ humor: h })} />
 
         <fieldset>
           <legend>Cómo se activa</legend>

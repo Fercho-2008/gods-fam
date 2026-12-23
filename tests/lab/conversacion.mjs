@@ -61,6 +61,20 @@ try {
     await page.waitForFunction(() => document.querySelector('.sion-state')?.textContent === 'Respondiendo', null, { timeout: 60000 }).catch(() => {})
     await page.waitForTimeout(300)
     await page.screenshot({ path: join(shots, 'esfera-hablando.png') })
+    for (const [name, file] of [['SHALOM', 'shalom'], ['EDÉN', 'eden']]) {
+      await page.waitForFunction(() => !/Procesando|Ejecutando|Respondiendo/.test(document.querySelector('.sion-state')?.textContent ?? ''), null, { timeout: 90000 }).catch(() => {})
+      if (process.env.GF_SOLO && process.env.GF_SOLO !== file) continue
+      await page.click(`.sion-pick:has-text("${name}")`)
+      await page.waitForTimeout(800)
+      await page.fill('.sion-chat input', '¿Qué tal está hoy?')
+      await page.keyboard.press('Enter')
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: join(shots, `esfera-${file}-pensando.png`) })
+      await page.waitForFunction(() => document.querySelector('.sion-state')?.textContent === 'Respondiendo', null, { timeout: 90000 }).catch(() => {})
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: join(shots, `esfera-${file}-hablando.png`) })
+      await page.waitForFunction(() => !/Procesando|Ejecutando|Respondiendo/.test(document.querySelector('.sion-state')?.textContent ?? ''), null, { timeout: 60000 }).catch(() => {})
+    }
     await app.close()
     process.exit(0)
   }

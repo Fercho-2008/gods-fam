@@ -197,6 +197,8 @@ export const SettingsSchema = z.object({
       assistant: z.enum(['sion', 'shalom', 'eden']).default('sion'),
       /** Modo avanzado (cerebro local con IA). Apagado por defecto; apagado = el cerebro no existe (0 MB). */
       advanced: z.boolean().default(false),
+      /** Humor del modo avanzado: sin bromas, sutil (por defecto) o algo más. */
+      humor: z.enum(['none', 'subtle', 'more']).default('subtle'),
       /** Dispositivos elegidos (id del navegador + nombre para reencontrarlo si cambia el id). Vacío = sin elegir. */
       micId: z.string().max(300).default(''),
       micLabel: z.string().max(300).default(''),

@@ -20,7 +20,9 @@ const STATE: Record<BrainStatus['state'], string> = {
   error: 'Error'
 }
 
-export function BrainPanel({ enabled, advanced, assistant, onToggle }: { enabled: boolean; advanced: boolean; assistant: AssistantId; onToggle: (on: boolean) => void }): JSX.Element {
+type Humor = 'none' | 'subtle' | 'more'
+
+export function BrainPanel({ enabled, advanced, assistant, humor, onToggle, onHumor }: { enabled: boolean; advanced: boolean; assistant: AssistantId; humor: Humor; onToggle: (on: boolean) => void; onHumor: (h: Humor) => void }): JSX.Element {
   const [st, setSt] = useState<BrainStatus | null>(null)
   const [ask, setAsk] = useState('')
   const lines = useSyncExternalStore(subscribeChat, () => chatLines(assistant))
@@ -73,6 +75,16 @@ export function BrainPanel({ enabled, advanced, assistant, onToggle }: { enabled
         <input type="checkbox" checked={advanced} onChange={(e) => onToggle(e.target.checked)} /> Activar el modo avanzado: conversa, entiende frases libres y usa las funciones de GOD'S FAM
       </label>
       <p className="sion-note">Funciona sin Internet. Solo ocupa memoria mientras lo usa: se cierra solo tras 5 minutos sin hablarle y al desactivarlo. Las órdenes de siempre siguen funcionando igual y al momento.</p>
+      {advanced && (
+        <label className="row">
+          Humor
+          <select value={humor} onChange={(e) => onHumor(e.target.value as Humor)}>
+            <option value="none">Sin bromas</option>
+            <option value="subtle">Sutil, de vez en cuando</option>
+            <option value="more">Algo más de humor</option>
+          </select>
+        </label>
+      )}
       {advanced && !enabled && <p className="sion-warn">Active el asistente (arriba) para usar el modo avanzado.</p>}
       {advanced && st && model && (
         <>

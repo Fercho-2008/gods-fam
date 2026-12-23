@@ -9,7 +9,7 @@ import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
 import { execute, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
-import { converse, noteExchange, pickInsight, warmBrain } from './converse'
+import { converse, noteExchange, pickInsight, setHumor, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
@@ -82,6 +82,7 @@ class Controller {
     const next = settings?.sion ?? null
     const prev = this.cfg
     this.cfg = next
+    if (next) setHumor(next.humor ?? 'subtle')
     this.watchDevices(!!next?.enabled)
     if (!next?.enabled) {
       if (prev?.enabled) void this.shutdown()
