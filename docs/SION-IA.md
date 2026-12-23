@@ -78,6 +78,18 @@ con **OBS** y **Google Chrome** (transmisión en YouTube), que no se pueden sobr
   voces de España (davefx, sharvard, carlfm…; licencia de cada voz por anotar) y **Kokoro** (Apache-2.0, voces en español,
   más pesado). Se elige escuchándolas y midiendo cuánto tarda y gasta. Solo se cargan mientras habla.
 
+### Comportamiento en el culto y memoria (decisiones del usuario, 23-12-2026)
+
+- **Activación en directo: «Oye Sion» funciona igual con o sin directo** (el usuario acepta el riesgo de que «Monte Sion» en
+  canciones o predicaciones lo despierte). Aun así: exigir la frase completa «Oye Sion» (nunca «Sion» suelto) y, si al
+  despertarse por error no oye una orden, se vuelve a dormir sin decir nada ni hacer nada.
+- **Avisos de problemas durante el culto: en pantalla Y con voz.** Obligatorio un **botón grande y claro «SILENCIAR SION»**
+  (por si la salida va a los altavoces de la sala), y elegir **micrófono y altavoces** propios en los ajustes de SION.
+- **Proyectar**: «proyecta …» sale **directo a la pantalla** al momento; «prepara …» lo deja en Preparado y se envía con
+  el botón o diciéndole «envíalo».
+- **Memoria**: lo que se le pide recordar («recuerda que…») lo guarda directamente; si él nota algo útil, **pregunta antes**
+  («¿quiere que lo recuerde?»). Todo visible, corregible y borrable en sus ajustes.
+
 ### Voces: prueba del 23-12-2026 y decisiones
 
 **Decisión del usuario**: SION, SHALOM y EDÉN tienen **cada uno su voz fija** (no se elige en los ajustes). Las tres voces se
