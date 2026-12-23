@@ -292,3 +292,8 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   proceso principal → `whisper-server` en 127.0.0.1 (mismo patrón que el cerebro: descarga verificada, se cierra a los 5 min sin uso,
   0 MB apagado). base en tarjetas modestas, small (o turbo con CUDA) en la RTX. Si Whisper falla, se usa lo que oyó Vosk.
   Pendiente: probar con voz real por micrófono y ruido de iglesia, y programarlo.
+- 23-12-2026: **Whisper más rápido** (el usuario pidió que tarde menos). Medido en la 940M, frase de 6 s, servidor residente:
+  base 4 hilos 1,04 s → 8 hilos 0,83 s → + `-bs 1 -bo 1` igual → **+ `-ac 512` (ventana de audio corta, ~10 s) 0,33 s** sin perder
+  calidad. small con todo 1,03 s (perfecto). tiny 0,2 s pero se equivoca («proyecto al salmo», «Cuán Grande se le»): descartado.
+  **Decisión técnica**: base + `-bs 1 -bo 1`, `-ac` según lo que dure la frase (512 hasta ~10 s, 1500 si es más larga), hilos =
+  todos los del procesador salvo con OBS/emisión abiertos (entonces la mitad). En la RTX: small o turbo igual de rápidos con CUDA.
