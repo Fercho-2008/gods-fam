@@ -363,3 +363,16 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   Medios**; (2) **Intro** sobre lo seleccionado = preparar, Intro otra vez = proyectar; (3) **búsqueda por letras** en las listas
   (escribir «sub» salta a «Sublime gracia»). Recientes: solo hacen falta en versículos y ya existen. Descartado: marcar lo ya cantado.
   (La limpieza de la interfaz se está hablando: NO apuntar nada hasta que el usuario la concrete.)
+- 23-12-2026: **Interfaz más limpia (0.6.0), concretado por el usuario** comparando con EasyWorship 6:
+  1. Barra de arriba: **quitar el botón Blanco** (el resto de la barra se queda como está salvo que diga otra cosa).
+  2. **Quitar Negro / Blanco / Limpiar de al lado de «En directo»** (Emergencia se queda).
+  3. Textos de ayuda de los paneles vacíos: **opcionales, activados por defecto**, con un interruptor fácil en Ajustes para ocultarlos.
+  4. Un solo título por panel: quitar las etiquetas PREVIA / LIVE de las miniaturas y que «Preparado» / «En directo» sean texto
+     normal, no pastilla de color.
+  5. Barra de estado e «Internet: sí»: iconos pequeños que solo destacan cuando hay un problema.
+  6. Aspecto de los paneles (redondeados / «Mac»): **NO tocar**. 7. Biblioteca (Todas / Favoritas): **NO tocar**.
+- 23-12-2026: **«Se abre como Electron y no como GOD'S FAM»**: causa = el acceso directo del escritorio (`abrir-gods-fam.ps1`) arranca
+  `node_modules\electron\dist\electron.exe .` (modo desarrollo), y el programa no fija `app.setAppUserModelId`, así que Windows lo
+  agrupa como «Electron». La versión INSTALADA (GodsFam.exe del instalador) ya es una app propia. Para la 0.6.0: poner
+  `app.setAppUserModelId('com.godsfam.app')` (icono y grupo propios en la barra de tareas) y que el acceso directo arranque una copia
+  con nombre e icono de GOD'S FAM (o usar la versión instalada + GOD'S FAM UPDATE). Pendiente de que el usuario elija.
