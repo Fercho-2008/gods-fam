@@ -375,4 +375,4 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   `node_modules\electron\dist\electron.exe .` (modo desarrollo), y el programa no fija `app.setAppUserModelId`, así que Windows lo
   agrupa como «Electron». La versión INSTALADA (GodsFam.exe del instalador) ya es una app propia. Para la 0.6.0: poner
   `app.setAppUserModelId('com.godsfam.app')` (icono y grupo propios en la barra de tareas) y que el acceso directo arranque una copia
-  con nombre e icono de GOD'S FAM (o usar la versión instalada + GOD'S FAM UPDATE). Pendiente de que el usuario elija.
+  con nombre e icono de GOD'S FAM (o usar la versión instalada + GOD'S FAM UPDATE). **Decisión del usuario: dejarlo como está** (no tocar el acceso directo ni esto).
