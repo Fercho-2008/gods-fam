@@ -102,6 +102,9 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
 - Hay voces de Piper más nuevas (reentrenadas) que piden Piper 1.5, que es GPL: no se usan mientras no se decida otra cosa.
 - **ELEGIDAS por el usuario (23-12-2026, segunda ronda)**:
   - SION = **davefx · versión nueva** (`main/es/es_ES/davefx/medium`, CC0) — «tiene más entonación», pero se le nota eco.
+    **Ajuste elegido**: el normal del modelo + **0,3 s de silencio entre frases** (`--sentence-silence 0.3`).
+  - SHALOM: la versión «calmada» (duración 1,08) «parece tonta» → probar menos calmada pero tranquila (`shalom.html`:
+    A serena 1,03 · B natural 1,0 · C cercana 0,97).
   - SHALOM = **sharvard mujer · versión nueva** (`main/es/es_ES/sharvard/medium`, speaker 1, CC BY 3.0).
   - EDÉN = **sharvard mujer con tono más agudo** (misma voz que SHALOM, tono +9 % cambiando la frecuencia de reproducción y más viva).
   - Problemas que nota en todas: **eco, entonación y pausas raras**. Mejoras previstas: ajustes del modelo (ruido, duración,
