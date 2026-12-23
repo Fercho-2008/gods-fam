@@ -280,3 +280,15 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   modo clásico), las 12 últimas van en la ficha del cerebro, lista con «Olvidar» en el panel. Si el cerebro quiere guardar algo que el
   usuario no pidió recordar, pregunta antes. Prueba real 14/14 (incluye «¿Cómo se llama el pastor?» → «Andrés»). 216 unitarias.
   **SIGUIENTE**: 2b oídos (Whisper) o voces naturales (Piper); luego preparar un culto entero, alertas habladas, saludo, informe final.
+- 23-12-2026: **2b Oídos, medición en la 940M** (i7-6700K, CPU, frase de 6 s generada con la voz de Windows):
+  whisper.cpp oficial **b5907** `whisper-blas-bin-x64.zip` (20,9 MB, sha256 98a4691eb23a3a2afe91b0773bea5b2b4bcd5e7432a49e588724e84268711f11),
+  trae `whisper-server.exe`. Modelos de huggingface.co/ggerganov/whisper.cpp (huellas = las LFS de Hugging Face):
+  `ggml-base-q5_1.bin` 57 MB sha256 422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898 → **~1,0 s por frase, 179 MB**;
+  `ggml-small-q5_1.bin` 181 MB sha256 ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb → **~3,4 s por frase, 381 MB**.
+  Los dos transcriben perfecto «Proyecta el salmo 23 y luego pon la canción cuán grande es Él en el servicio de hoy» (Vosk falla en
+  estas). Con 4 hilos, servidor residente (la primera carga ~1-2 s). Alternativas grandes (RTX): medium-q5_0 514 MB
+  (19fea4b3…220f), large-v3-turbo-q5_0 547 MB (39422170…a7e2).
+  **Diseño propuesto**: Vosk sigue SOLO para «Oye SION» (siempre encendido, barato); tras despertar, el audio de la frase va al
+  proceso principal → `whisper-server` en 127.0.0.1 (mismo patrón que el cerebro: descarga verificada, se cierra a los 5 min sin uso,
+  0 MB apagado). base en tarjetas modestas, small (o turbo con CUDA) en la RTX. Si Whisper falla, se usa lo que oyó Vosk.
+  Pendiente: probar con voz real por micrófono y ruido de iglesia, y programarlo.
