@@ -40,7 +40,10 @@ const usePlacing = (): boolean =>
 
 /** Aplica los ajustes al controlador, dibuja la esfera y atiende Esc para cancelar. Montado una vez en App. */
 export function SionHost(): JSX.Element | null {
-  const { settings, updateSettings, setDialog, setLibraryTab } = useApp()
+  const { settings, updateSettings, setDialog, setLibraryTab, service, setService } = useApp()
+  // el asistente siempre ve el servicio de ahora (sin volver a aplicar sus ajustes en cada cambio)
+  const svcRef = useRef(service)
+  svcRef.current = service
   const cfg = settings?.sion
   const placingOn = usePlacing()
   const placing = useMemo(
@@ -63,12 +66,14 @@ export function SionHost(): JSX.Element | null {
   useEffect(() => {
     sion.apply(settings, {
       update: (patch) => void updateSettings(patch),
+      service: () => svcRef.current,
+      setService: (s) => setService(s),
       newSong: (title) => {
         setLibraryTab('songs')
         requestNewSong(title)
       }
     })
-  }, [settings, updateSettings, setLibraryTab])
+  }, [settings, updateSettings, setLibraryTab, setService])
   // la esfera se prepara sin verse al encender el asistente (así no da un tirón la primera vez que aparece)
   const enabled = !!cfg?.enabled
   const [warm, setWarm] = useState(false)

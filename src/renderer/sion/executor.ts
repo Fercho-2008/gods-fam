@@ -6,7 +6,7 @@
  * «¿Quiere que lo proyecte?»; nada de elegir al azar; nada inventado (si no está, se dice).
  * Trato de usted siempre.
  */
-import type { Presentation, Settings } from '@shared/types'
+import type { Presentation, ServiceItemInput, ServiceWithItems, Settings } from '@shared/types'
 import { BOOKS } from '@shared/insight/books'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint } from '@shared/sion/interpret'
@@ -27,6 +27,9 @@ export interface Actions {
   update(patch: Record<string, unknown>): void
   /** Abre el editor de canciones con ese título. */
   newSong(title: string): void
+  /** Servicio abierto (el de la ventana principal) y cómo cambiarlo (registra el deshacer). */
+  service?(): ServiceWithItems | null
+  setService?(s: ServiceWithItems): void
 }
 
 export interface Reply {
@@ -182,6 +185,76 @@ async function doNamed(query: string, hint: NamedHint | undefined, project: bool
   return { say: `Tengo varias: ${names}. ¿Cuál?`, ask: { type: 'choose-item', options, project } }
 }
 
+// ---------------------------------------------------------------- servicio abierto
+
+/** Lo último que el asistente añadió al servicio («borra eso del servicio» lo quita). */
+let lastAdded: string[] = []
+
+async function serviceInput(i: Intent, settings: Settings | null): Promise<{ input: ServiceItemInput; label: string } | string> {
+  if (i.kind === 'bible') {
+    const bible = await pickBible(settings, i.translation)
+    if (!bible) return 'No hay ninguna Biblia instalada.'
+    let from = i.ref.from
+    let to = i.ref.to
+    if (from == null) {
+      const verses = await api('bibles:chapter', bible.id, i.ref.book, i.ref.chapter).catch(() => [])
+      if (!verses.length) return `No he encontrado ${refLabel(i.ref)}.`
+      from = 1
+      to = verses[verses.length - 1].verse
+    }
+    const label = refLabel({ ...i.ref, from, to: to ?? from })
+    return { label, input: { kind: 'bible', title: `${label} (${bible.abbrev})`, data: { bibleId: bible.id, book: i.ref.book, chapter: i.ref.chapter, from, to: to ?? from } } }
+  }
+  if (i.kind === 'named') {
+    const all = await loadCatalog()
+    const pool = i.hint ? all.filter((c) => c.kind === i.hint) : all
+    const top = pool.map((c) => ({ c, s: nameScore(i.query, c.title) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s)[0]
+    if (!top) return i.hint ? `No he encontrado ${KIND_WORD[i.hint]} «${i.query}».` : `No he encontrado «${i.query}».`
+    return { label: top.c.title, input: { kind: top.c.kind, refId: top.c.id, title: top.c.title } }
+  }
+  return 'Eso no se puede añadir al servicio.'
+}
+
+const listJoin = (xs: string[]): string => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : xs[0] ?? '')
+
+async function doService(intent: Intent, settings: Settings | null, actions?: Actions): Promise<Reply> {
+  const svc = actions?.service?.()
+  if (!svc) return { say: 'No hay ningún servicio abierto.' }
+  if (intent.kind === 'serviceList') {
+    if (!svc.items.length) return { say: 'El servicio está vacío.' }
+    const names = svc.items.slice(0, 8).map((x) => x.title.replace(/\s*\([A-Z0-9]+\)$/, ''))
+    return { say: `El servicio tiene ${svc.items.length === 1 ? 'un elemento' : `${svc.items.length} elementos`}: ${listJoin(names)}${svc.items.length > 8 ? ', y más' : ''}.` }
+  }
+  if (intent.kind === 'serviceRemove') {
+    let target = intent.query
+      ? svc.items.map((x) => ({ x, s: nameScore(intent.query.replace(/^(cancion|video|imagen|camara) /, ''), x.title) })).filter((y) => y.s >= 0.5).sort((a, b) => b.s - a.s)[0]?.x
+      : svc.items.find((x) => x.id === lastAdded[lastAdded.length - 1])
+    if (!target && !intent.query) target = svc.items[svc.items.length - 1]
+    if (!target) return { say: `No encuentro «${intent.query}» en el servicio.` }
+    actions!.setService!(await api('services:removeItem', target.id))
+    lastAdded = lastAdded.filter((x) => x !== target!.id)
+    return { say: `Quitado del servicio: ${target.title.replace(/\s*\([A-Z0-9]+\)$/, '')}. Puede deshacerlo con Control Z.` }
+  }
+  if (intent.kind !== 'serviceAdd') return { say: 'No he entendido la orden.' }
+  let cur = svc
+  const added: string[] = []
+  const missing: string[] = []
+  for (const it of intent.items) {
+    const r = await serviceInput(it, settings)
+    if (typeof r === 'string') {
+      missing.push(r)
+      continue
+    }
+    const before = new Set(cur.items.map((x) => x.id))
+    cur = await api('services:addItem', cur.id, r.input)
+    lastAdded.push(...cur.items.filter((x) => !before.has(x.id)).map((x) => x.id))
+    added.push(r.label)
+  }
+  if (added.length) actions!.setService!(cur)
+  const say = [added.length ? `Añadido al servicio: ${listJoin(added)}.` : '', ...missing].filter(Boolean).join(' ')
+  return { say: say || 'No he añadido nada.' }
+}
+
 /** Para el modo avanzado: títulos exactos que se parecen a lo dicho (el cerebro los usa antes de pedir la orden). */
 export async function searchCatalog(query: string, kind?: NamedHint): Promise<{ tipo: string; titulo: string }[]> {
   const all = await loadCatalog()
@@ -223,6 +296,10 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       return doNamed(intent.query, intent.hint, intent.project, settings)
     case 'project':
       return doProject()
+    case 'serviceAdd':
+    case 'serviceRemove':
+    case 'serviceList':
+      return doService(intent, settings, actions)
     case 'maybe':
       return { say: intent.question, ask: { type: 'confirm-intent', intent: intent.intent } }
     case 'yes':

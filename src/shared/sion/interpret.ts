@@ -43,6 +43,11 @@ export type Intent =
   | { kind: 'assistant'; id: AssistantId }
   /** Orden probable pero no segura: el asistente pregunta («¿Quiere la pantalla en negro?») y solo actúa con un «sí». */
   | { kind: 'maybe'; intent: Intent; question: string }
+  /** Servicio abierto: añadir una o varias cosas («añade sublime gracia y juan 3 16 al servicio»). */
+  | { kind: 'serviceAdd'; items: Intent[] }
+  /** Quitar del servicio: lo último añadido («borra eso del servicio») o por su nombre. */
+  | { kind: 'serviceRemove'; query: string }
+  | { kind: 'serviceList' }
   | { kind: 'unknown'; text: string }
 
 /** minúsculas, sin acentos ni signos, espacios simples */
@@ -226,6 +231,8 @@ export function interpret(text: string): Intent {
   if (!t) return { kind: 'unknown', text }
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
+  const svc = serviceIntent(t)
+  if (svc) return svc
   const as = assistantIntent(t)
   if (as) return as
   const tr = translationIntent(t)
@@ -270,6 +277,26 @@ export function interpret(text: string): Intent {
   if (/^(la cancion|cancion|el himno|himno|el canto|canto|el video|video|la imagen|imagen|la camara|camara|la fuente|fuente) /.test(t)) return contentIntent(t, false)
   if (PROJECT_TAIL.test(t)) return contentIntent(t, false)
   return looseIntent(t) ?? { kind: 'unknown', text }
+}
+
+// ---------------------------------------------------------------- servicio abierto
+
+const SVC = '(?:al|el|en el|a el)\\s+(?:servicio|culto|orden del culto|programa)'
+const ADD_RE = new RegExp(`^(?:anade|anademe|agrega|agregame|mete|meteme|incluye|pon|ponme|apunta)\\s+(?:en el servicio\\s+|al servicio\\s+)?(.+?)\\s+`+ SVC + '$')
+const ADD_FIRST_RE = new RegExp('^(?:anade|anademe|agrega|agregame|mete|meteme|incluye|apunta)\\s+(?:al|en el)\\s+(?:servicio|culto)\\s+(.+)$')
+const REMOVE_RE = /^(?:quita|quitame|borra|borrame|elimina|saca)\s+(.+?)\s+(?:del|de el)\s+(?:servicio|culto|programa)$/
+const LIST_RE = /^(?:que hay|que tenemos|que tengo|que lleva|que queda|lee|leeme|dime|repasa|repasame)(?: en)?\s+(?:el|del)?\s*(?:servicio|culto|orden del culto|programa)(?: de hoy)?$/
+
+/** «añade sublime gracia y juan 3 16 al servicio», «borra eso del servicio», «qué hay en el servicio» */
+function serviceIntent(t: string): Intent | null {
+  if (LIST_RE.test(t)) return { kind: 'serviceList' }
+  const rm = REMOVE_RE.exec(t)
+  if (rm) return { kind: 'serviceRemove', query: /^(eso|esto|lo ultimo|el ultimo|la ultima|lo de antes)$/.test(rm[1]) ? '' : rm[1].replace(/^(el|la|los|las) /, '') }
+  const add = ADD_RE.exec(t) ?? ADD_FIRST_RE.exec(t)
+  if (!add) return null
+  const parts = add[1].split(/\s+(?=(?:la |el )(?:cancion|video|imagen|camara|fuente) )|\s+y\s+(?=(?:la |el |los |las )?(?:cancion|video|imagen|camara|fuente|salmo|salmos|\d|[a-z]+ \d))/).map((p) => p.trim()).filter(Boolean)
+  const items = parts.map((p) => contentIntent(p, false)).filter((x) => x.kind !== 'unknown')
+  return items.length ? { kind: 'serviceAdd', items } : null
 }
 
 // ---------------------------------------------------------------- cambiar de asistente
