@@ -181,6 +181,81 @@ Punto de recuperación: etiqueta `punto-antes-sion-ia`. Último commit al cerrar
 
 ---
 
+## 2b. Preferencias y decisiones del usuario sobre SION (todas, con detalle)
+
+### Qué debe ser SION
+- Un **asistente inteligente de verdad dentro de GOD'S FAM**, no una interfaz que se parezca a JARVIS: que **entienda prácticamente todo**
+  lo que se le dice y tenga **acceso a cada apartado** de GOD'S FAM, mediante herramientas controladas (nunca acceso libre al sistema).
+- **Imprescindible desde la primera versión**: **conversar con contexto** («que tenga cerebro»), **usar INSIGHT y responder en base a él**
+  («¿qué versículos van con el arrepentimiento?» → consulta INSIGHT, dice los 3 principales en voz, muestra la lista entera por escrito
+  con la explicación de cada pasaje, y **ofrece acciones**: «¿Preparo alguno?», «¿lo añado al servicio o lo proyecto?»; «el segundo»
+  lo prepara). Puede **explicar la Biblia si se le pregunta** («¿qué significa este versículo?»), siempre con el texto de las Biblias instaladas.
+- **Regla de oro**: el modelo **nunca escribe versículos de memoria**; todo texto bíblico y toda cita sale de las Biblias instaladas o de
+  INSIGHT mediante herramientas. Si no lo encuentra, lo dice.
+- **Nunca finge**: no dice que ha hecho algo que no ha hecho; si una herramienta falla, lo dice.
+- **Dos modos**: **clásico** (sin IA: reglas, órdenes exactas, instantáneo) y **avanzado** (con cerebro local). Las órdenes exactas
+  van siempre por el clásico aunque el avanzado esté encendido; el cerebro solo entra cuando hace falta. Si el cerebro falla, clásico.
+- **El clásico también mejora, pero sin IA** («no debe ser IA sino un asistente»): recibe los oídos nuevos (Whisper), las voces
+  naturales y la esfera nueva; entiende con reglas ampliadas y responde con frases fijas. Interruptores propios «Oídos mejorados» y «Voz natural».
+- Funciona **sin Internet**. Internet y modo híbrido con IA externa: aplazados. Sin suscripciones.
+
+### Los tres asistentes (mismo cerebro, distinta personalidad y voz)
+- Un solo modelo cargado; cambiar de asistente solo cambia su ficha de personalidad y su voz. Cada uno lleva su propia conversación;
+  comparten la memoria duradera. No hablan entre ellos en esta versión.
+- **SION** (hombre): referencia JARVIS (dominante) + Alfred + TARS, sin copiar frases. Inteligente, elegante, sereno, preciso, humor sutil,
+  advierte con tacto si el usuario se equivoca. Colores **rojo y dorado** (pensando: **dorado intenso**). Voz: **Bruno** (España).
+- **SHALOM** (mujer): paz; referencia Aslan + Elsa. Calma, sabiduría, calidez, firmeza sin ser pasiva ni paternalista. Colores blanco y
+  azul (pensando: **azul celeste**). Voz: **claude mejorada** (México), «algo más viva pero tranquila» (la versión calmada «parecía tonta»).
+- **EDÉN** (mujer): jardín, libertad; referencia Rapunzel + Campanilla. Alegre, espontánea, cálida, curiosa, sin ser infantil. Colores
+  verde y dorado (pensando: **turquesa**). Voz: **sharvard mujer, tono más agudo** (España).
+- **Cada uno tiene su voz fija** (no se elige en ajustes). Las voces se descargan aparte (~200 MB, tamaño avisado, huella comprobada).
+  Voces de Windows como respaldo. **Prohibido** usar voces que imiten a personas reales o marcas. La voz debe ser **de España** (excepción aceptada: claude, México).
+
+### Cómo habla
+- Siempre de **usted** y **«señor»**, nunca tutea (hay corrección automática).
+- **Respuestas cortas** por defecto; si se le pide que lo explique, más largas (solo para esa pregunta / la sesión).
+- **Saludo solo la primera vez** tras abrir GOD'S FAM; las siguientes veces escucha la orden al momento.
+- **Humor**: sutil y ocasional por defecto; ajustable: sin bromas / sutil / algo más.
+- Lo que dice aparece **siempre escrito** en la ventana de SION, junto a la esfera; las listas largas, enteras por escrito.
+- **Lee la Biblia en voz alta solo si se le pide** («léeme Juan 3:16», «¿cuál es Juan 3:16?»); si solo se pide proyectar o buscar, no la lee.
+- Las citas las dice con palabras («Juan 16, versículo 16»), no «16:16» (la voz de Windows lo leía como una hora).
+
+### Activación, escucha y aspecto
+- Palabra de activación **igual que siempre**: «Oye SION / SHALOM / EDÉN» (frase completa, nunca «Sion» suelto), también con directo
+  (el usuario acepta el riesgo de «Monte Sion» en canciones); si se despierta por error y no oye una orden, se vuelve a dormir sin hacer nada.
+- **Micrófono y altavoces propios** elegidos en el menú de SION. Volumen: el mismo siempre, ajustable en sus ajustes.
+- Debe **oír y responder aunque el usuario esté en OBS, Chrome o Photoshop** (en los dos modos). En la 0.6.0, **esfera flotante** encima de
+  cualquier programa con **línea del borde y teñido**, en la posición configurada en GOD'S FAM, solo mientras SION está activo.
+- Estética del SION clásico con los tres asistentes: **rojo y dorado** (no solo naranja); la pantalla se **tiñe** al activarse (como en el
+  clásico, un poco más marcado); la esfera **late mucho** cuando habla el usuario y cuando habla el asistente, gastando poco.
+- **Rápido con las manos ocupadas**: «Oye SION, proyecta Juan 3:16 / pon de fondo la cruz / pon la cámara 1» en menos de un segundo desde que
+  se termina de hablar (en el PC de la iglesia).
+
+### En el culto
+- «**Proyecta** …» sale directo a la pantalla; «**prepara / pon** …» lo deja en Preparado (se envía con el botón o diciendo «envíalo»).
+- Con OBS transmitiendo, **se adapta solo** (menos procesador y tarjeta; la emisión nunca se resiente). OBS codifica con NVENC en la RTX.
+- **Avisos de problemas en pantalla y con voz** (p. ej. temporizador acaba en 10 s, cámara desconectada, vídeo termina en 10 s), con
+  **botón «SILENCIAR SION» grande y llamativo** junto al logo de SION (rojo y tachado al silenciar = modo silencio, responde solo por escrito).
+- **Una cámara caída en pleno culto: avisa y pregunta**, nunca la recupera solo.
+- **Servicio**: añade al servicio abierto en el orden dicho; «borra eso del servicio» lo quita sin preguntar (se deshace con Ctrl+Z).
+- **Preparar un culto entero**: pregunta qué canciones, qué fuentes y qué imágenes o vídeos; si se le dice «no», lo deja en paz. No elige
+  canciones por su cuenta ni cambia el orden.
+- **CHECK**: usa el mismo CHECK de GOD'S FAM y avisa por niveles (críticos, advertencias, recomendaciones); «haz un chequeo» lo ejecuta y lo explica.
+- **Recordatorios amables** opcionales (apagados por defecto) con la hora de cada culto por día.
+- **OBS**: cambiar escenas y transiciones, grabar/emitir (pregunta antes de parar) y vigilar; se conecta solo.
+
+### Permisos y memoria
+- Consultar es libre; **proyectar solo si se pide**; lo delicado (pantalla en negro, quitar del servicio, fondos, avisos, desactivarse,
+  borrar, ajustes) se **pregunta** si el usuario no lo dijo con sus palabras.
+- **Memoria duradera** local, compartida por los tres: lo que se le pide recordar lo guarda directamente; si él nota algo útil, **pregunta antes**.
+  Todo visible, corregible y borrable («qué recuerdas», «olvida lo de…», botón «Olvidar»). Aprender = guardar recuerdos y **soluciones que funcionaron**
+  («La última vez se arregló así, ¿lo hago?»), nunca reentrenar el modelo.
+
+### Recursos (petición expresa del usuario)
+- **Al apagar SION o su modo avanzado se tiene que notar**: cerebro y oídos son programas aparte que se cierran (0 MB); se descargan solos a los
+  **5 minutos** sin uso; prioridad baja; perfil según el ordenador (pequeño en la 940M, mayor en la RTX 2060); se ve en el panel cuánto ocupa.
+- Nada de funciones que carguen el PC de forma continua; GOD'S FAM convive con OBS, Chrome y Photoshop.
+
 ## 3. Lo que FALTA: plan de la 0.6.0 en orden (todo decidido; solo hay que programarlo y probarlo)
 
 1. **Oídos nuevos (Whisper) en los DOS modos** — ver §4.
