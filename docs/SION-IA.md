@@ -114,6 +114,11 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
     México más entrenada), `es_MX-gevy-10196-epoch-high` (procedencia desconocida), `es_MX-cortana-…` y `en_us-jarvis_ucm-high`.
     **Cortana y JARVIS NO se usan**: imitan voces de personajes de marcas o películas (derechos de imagen y de autor).
     claude mejorada y gevy funcionan con el Piper actual (MIT); comparación en `sion-voces-prueba\hircoir.html`. Todas con acento de México.
+    La app del espacio lista 23 voces más (descargadas de otros repositorios). **La única de España es «Nate», imitación de la voz
+    de Nate Gentile (persona real) → NO se usa**, igual que las que imitan a otras personas o marcas (Veritasium, LucasMelor,
+    Doc Tops, Microsoft Elena, Cortana). El resto son de Latinoamérica. **Decisión del usuario: la voz tiene que ser de España.**
+  - Opción futura para voces de España mejores: **voces propias**, grabando a voluntarios de la iglesia (con su permiso por
+    escrito) y afinando un modelo Piper con ellas. Lleva trabajo (horas de grabación y de entrenamiento), pero sería legal y único.
   - SHALOM = **sharvard mujer · versión nueva** (`main/es/es_ES/sharvard/medium`, speaker 1, CC BY 3.0).
   - EDÉN = **sharvard mujer con tono más agudo** (misma voz que SHALOM, tono +9 % cambiando la frecuencia de reproducción y más viva).
   - Problemas que nota en todas: **eco, entonación y pausas raras**. Mejoras previstas: ajustes del modelo (ruido, duración,
