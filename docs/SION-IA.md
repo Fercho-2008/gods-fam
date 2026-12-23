@@ -78,6 +78,31 @@ con **OBS** y **Google Chrome** (transmisión en YouTube), que no se pueden sobr
   voces de España (davefx, sharvard, carlfm…; licencia de cada voz por anotar) y **Kokoro** (Apache-2.0, voces en español,
   más pesado). Se elige escuchándolas y midiendo cuánto tarda y gasta. Solo se cargan mientras habla.
 
+### Voces: prueba del 23-12-2026 y decisiones
+
+**Decisión del usuario**: SION, SHALOM y EDÉN tienen **cada uno su voz fija** (no se elige en los ajustes). Las tres voces se
+**descargan con la actualización** como complemento (tamaño avisado antes y huella SHA-256 comprobada, igual que el modelo);
+no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si fallan, voz de Windows.
+
+**Prueba en el PC de la 940M (i7-6700K)**, misma frase de cada asistente con cada voz. Muestras y página para escucharlas en
+`C:\Users\82sev\Desktop\APP\sion-voces-prueba\escuchar.html` (fuera del repositorio; las voces no se suben).
+
+| Motor y voz | Tamaño | Tiempo por frase (~6 s de audio) | Memoria mientras habla | Licencia |
+|---|---|---|---|---|
+| Piper · davefx (hombre) | 60 MB | 1,1-1,2 s (incluye cargar la voz) | 126-141 MB | CC0 |
+| Piper · sharvard hombre / mujer (mismo archivo) | 73 MB | 1,1-1,3 s | 142-159 MB | CC BY 3.0 (citar autoría) |
+| Piper · carlfm (hombre, calidad baja) | 27 MB | 1,0 s | 97-109 MB | por comprobar |
+| Piper · mls 10246 / mls 9972 | 60 MB c/u | 1,6-2,0 s | 185-210 MB | CC BY 4.0 |
+| Kokoro (sherpa-onnx) · ef_dora, em_alex, em_santa | 334 MB | — | — | Apache-2.0 |
+
+- **Piper** (motor de 2023, MIT): ligero y rápido incluso en la 940M; dentro del programa irá aún más rápido porque la voz se
+  queda cargada mientras habla. **Es el elegido como motor.**
+- **Kokoro**: descartado de momento. Con sherpa-onnx su español no funciona tal cual (solo trae diccionario inglés y chino;
+  se saltaba las palabras españolas). Necesitaría convertir el texto a fonemas por nuestra cuenta; además pesa 334 MB.
+- Hay voces de Piper más nuevas (reentrenadas) que piden Piper 1.5, que es GPL: no se usan mientras no se decida otra cosa.
+- Pendiente: que el usuario elija las tres voces escuchando la página (en España hay pocas voces de mujer: sharvard mujer es
+  la principal; si hacen falta dos distintas, se diferencia una con velocidad y tono).
+
 ### Regla de oro con la Biblia
 
 - **El modelo nunca escribe versículos de memoria** (los modelos pequeños se los inventan o los cambian). Todo texto bíblico y
