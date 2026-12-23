@@ -117,6 +117,13 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
     La app del espacio lista 23 voces más (descargadas de otros repositorios). **La única de España es «Nate», imitación de la voz
     de Nate Gentile (persona real) → NO se usa**, igual que las que imitan a otras personas o marcas (Veritasium, LucasMelor,
     Doc Tops, Microsoft Elena, Cortana). El resto son de Latinoamérica. **Decisión del usuario: la voz tiene que ser de España.**
+  - El usuario insiste en más voces (aunque sea solo para su PC y la iglesia): la de Nate Gentile sigue sin usarse (persona
+    real sin permiso; además las actualizaciones son públicas). **Fuente legal encontrada: Dancenteno en Hugging Face**
+    (https://huggingface.co/Dancenteno), voces Piper de España (necesitan Piper 1.5): unas **diseñadas con Qwen3-TTS** a partir
+    de una descripción (no imitan a nadie; Apache-2.0): Creador, Líder, Bruno, Atlas, Mateo, Homero (hombres), Alba, Sabina, Calma
+    (mujeres); otras de **audiolibros de LibriVox (dominio público, CC0)**: Victor, Epachuko, Angelina. Comparación en
+    `sion-voces-prueba\mas-voces.html` (también las latinoamericanas). Descartadas: Luna, Nico y Leo (voces infantiles) y las de
+    `AIHeaven/piper_unofficial_voices` (imitan voces comerciales: Nokia, XP, Dalia…).
   - Opción futura para voces de España mejores: **voces propias**, grabando a voluntarios de la iglesia (con su permiso por
     escrito) y afinando un modelo Piper con ellas. Lleva trabajo (horas de grabación y de entrenamiento), pero sería legal y único.
   - SHALOM = **sharvard mujer · versión nueva** (`main/es/es_ES/sharvard/medium`, speaker 1, CC BY 3.0).
