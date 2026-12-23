@@ -344,7 +344,7 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
     viene con OBS 28+, 127.0.0.1:4455, con contraseña, solo escucha avisos: casi 0 de carga) para avisar «el directo se ha cortado»,
     «se pierden fotogramas», «la grabación se ha parado». Pendiente de que el usuario diga si lo quiere.
   - **Volumen de SION**: el mismo siempre, ajustable en los ajustes (ya existe el volumen del asistente).
-  - **Configuración → Actualizaciones** debe mostrar también lo de SION: descargas y actualizaciones de los modelos (cerebro,
-    oídos, voces) con su tamaño, para actualizarlos desde ahí (además del panel de SION).
+  - **Menú Configuración → «Actualizaciones…»** (aclarado por el usuario con captura): nueva opción debajo de «Atajos de teclado»
+    que abre directamente el apartado de actualizaciones de GOD'S FAM (hoy solo se llega por Preferencias). Va en la 0.6.0.
   - **Esfera flotante sobre otros programas**: en la misma posición que el usuario configuró en GOD'S FAM (posX/posY del asistente).
   - **Nombre de la versión** (lo decide Claude): **GOD'S FAM 0.6.0 · «SION inteligente»**. Incluye todos los arreglos del registro.
