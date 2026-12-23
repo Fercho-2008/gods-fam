@@ -307,3 +307,16 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   convierte voz en texto (no conversa ni decide). Por tanto Whisper y las voces van en un interruptor propio de SION («Oídos mejorados»,
   «Voz natural»), independiente del modo avanzado. Para que «entienda más» sin IA: ampliar sinónimos y frases en `interpret.ts` y
   aprovechar que Whisper escribe bien (números, acentos, títulos), y tolerancia por parecido al buscar títulos (ya existe).
+- 23-12-2026: **Decisiones del usuario (concreción)**:
+  1. **Perfiles**: quiere perfiles COMPLETOS por persona (ajustes, bibliotecas…), pero **aplazado**: no preparar nada todavía.
+  2. **CHECK con SION**: SION usa lo mismo que el apartado CHECK de GOD'S FAM (`runCheck`) y avisa por niveles: críticos,
+     advertencias y recomendaciones. Con «haz un chequeo», «comprueba todo» o parecido, entra en CHECK, lo ejecuta y dice qué pasa
+     (resumen hablado + detalle escrito). Añadir a CHECK lo de SION (micrófono, oídos, voces, modelos descargados, memoria libre).
+  3. **Alertas habladas durante el culto**: p. ej. «el temporizador acaba en 10 segundos», «la cámara se ha desconectado»,
+     «el vídeo termina en 10 segundos». **Botón de fácil acceso para que SION no hable** (silenciar SION), siempre a la vista.
+  4. **Preparar un culto entero**: SÍ. SION pregunta paso a paso qué canciones añadir al servicio, qué fuentes (cámaras) y qué
+     imágenes o vídeos. Si el usuario dice «no» (o «déjalo»), lo deja en paz y no insiste.
+  5. **Funciones nuevas aprobadas** (ligeras, también en el modo clásico, sin IA):
+     - **Preguntas sobre el programa**: «¿cómo se pone un fondo?» → lo explica o enseña dónde está (reglas, no IA).
+     - **Modo silencio**: responde solo con texto en pantalla, sin voz (momentos de oración). Puede ir con el botón del punto 3.
+     - **Recordatorios amables**: «Señor, faltan 5 minutos para empezar y la proyección no está abierta».
