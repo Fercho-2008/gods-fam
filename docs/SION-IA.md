@@ -265,3 +265,13 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   nuevos), reloj, temporizadores, abrir CHECK. Todo son intenciones nuevas de `interpret.ts`: valen también en el modo clásico.
   `tests/lab/conversacion.mjs` 11/11 con el cerebro real. Pendiente: permisos (qué puede hacer solo y qué debe preguntar), cámaras,
   presentaciones, alertas del culto habladas, preparar un culto entero.
+- 23-12-2026 (tarde): **estética** (color de «pensando» por asistente en `assistants.ts` → `thinking`: SION dorado, SHALOM celeste,
+  EDÉN turquesa; la esfera late con la voz hasta un 22 % solo con transform; teñido un poco más marcado; chat rojo y dorado; capturas
+  de los tres con `GF_ESFERA=1 node tests/lab/conversacion.mjs <carpeta>`). En el laboratorio sin micrófono la esfera sale naranja =
+  estado «error» (sin micrófono), no es un fallo. **Ajuste del humor** (`sion.humor` none/subtle/more, selector en el panel).
+  **Permisos** (`src/shared/sion/permissions.ts`): lo delicado que el cerebro pide sin que el usuario lo haya dicho con sus palabras
+  se pregunta antes («¿Pongo la pantalla en negro?»); nunca proyecta sin pedirlo (lo deja en Preparado). Prueba real 11/11.
+  **SIGUIENTE**: pieza 4, memoria duradera: «recuerda que…» / «qué recuerdas» / «olvida…», archivo en %APPDATA%\GodsFam\sion\memoria.json
+  (proceso principal, canales sion:mem*), se mete resumida en la ficha del cerebro, compartida por los tres; preguntar antes de
+  guardar algo que el cerebro haya notado por su cuenta. Luego: oídos (Whisper), voces naturales, preparar un culto entero, alertas
+  habladas, saludo solo la primera vez, informe final. Semana de créditos al 83 % (se renueva el 24-12 a las 02:00); parar sobre el 95 %.
