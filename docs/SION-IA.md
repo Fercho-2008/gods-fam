@@ -100,7 +100,14 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
 - **Kokoro**: descartado de momento. Con sherpa-onnx su español no funciona tal cual (solo trae diccionario inglés y chino;
   se saltaba las palabras españolas). Necesitaría convertir el texto a fonemas por nuestra cuenta; además pesa 334 MB.
 - Hay voces de Piper más nuevas (reentrenadas) que piden Piper 1.5, que es GPL: no se usan mientras no se decida otra cosa.
-- **ELEGIDAS por el usuario (23-12-2026, segunda ronda)**:
+- ✅ **VOCES DEFINITIVAS (23-12-2026, tercera ronda; sustituye a lo de abajo):**
+  | Asistente | Voz | Archivo | Licencia | Motor |
+  |---|---|---|---|---|
+  | SION | **Bruno** (Dancenteno, España, cálida y cercana, conversacional; diseñada con Qwen3-TTS) | `Dancenteno/voz-bruno-piper` → `es_ES-bruno-ultimo-medium.onnx` (+ `.json`), ~63 MB; silencio entre frases 0,3 s | Apache-2.0 | Piper 1.5 (o sherpa-onnx) |
+  | SHALOM | **claude mejorada** (México) | `HirCoir/Piper-TTS-Spanish` → `es_MX-claude-14947-epoch-high.onnx` (+ `.json`), 63 MB | Apache-2.0 (según el espacio; sin ficha propia) | Piper actual |
+  | EDÉN | **sharvard mujer, tono más agudo** (España) | `rhasspy/piper-voices` v1.0.0 → `es_ES-sharvard-medium` speaker 1; `length_scale 1.0, noise_scale 0.75, noise_w 0.9`, tono ×1,09 | CC BY 3.0 (citar autoría) | Piper actual |
+  Total a descargar con la actualización: ~200 MB. Créditos en «Acerca de»: Dancenteno (Bruno), HirCoir (claude), sharvard (Universidad de Edimburgo).
+- (Historial) **ELEGIDAS por el usuario (23-12-2026, segunda ronda)**:
   - SION = **davefx · versión nueva** (`main/es/es_ES/davefx/medium`, CC0) — «tiene más entonación», pero se le nota eco.
     **Ajuste elegido**: el normal del modelo + **0,3 s de silencio entre frases** (`--sentence-silence 0.3`).
   - SHALOM: la versión «calmada» (duración 1,08) «parece tonta». **Ajuste elegido: «cercana»** (algo más viva, sigue tranquila):
