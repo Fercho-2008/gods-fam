@@ -391,3 +391,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   vista previa (`.se-preview`, `flex: none`, 16:9 a todo el ancho) se come la altura y `.thumbs` (`flex:1; min-height:0`) se queda
   con lo que sobra. Arreglo: que la vista previa se encoja (altura máxima ~50 % de la columna, o la columna entera con su propio
   desplazamiento y las miniaturas con altura mínima de una fila). Probar con la ventana pequeña y grande.
+- 23-12-2026: **CÓMO RETOMAR (para la próxima sesión)**: el usuario NO tiene que volver a pasar el documento maestro ni el prompt de inicio.
+  Leer: `CLAUDE.md` → este archivo entero (plan + registro + decisiones) → el maestro en `D:\Descargas\GODS_FAM_Documento_Maestro_Unificado_SION.txt`.
+  **Precedencia**: las decisiones del usuario apuntadas en este archivo mandan sobre el maestro cuando lo amplían o cambian (p. ej. el
+  maestro dice que OBS no hace falta en la v1 y que solo hay fundido: el usuario aprobó control de OBS con escenas y transiciones de OBS
+  para la 0.6.0). Lo que el maestro prohíbe y el usuario no ha cambiado sigue prohibido (p. ej. no recuperar solo una cámara en pleno
+  culto: SION avisa y PREGUNTA, también con los arreglos aprendidos; no controlar por voz volumen/pausa de vídeos).
+  **Empezar por**: paso 1 del plan de la 0.6.0 = oídos (Whisper) en los dos modos con el interruptor «Oídos mejorados».
