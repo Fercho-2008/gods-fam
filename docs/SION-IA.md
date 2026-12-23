@@ -105,8 +105,15 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
     **Ajuste elegido**: el normal del modelo + **0,3 s de silencio entre frases** (`--sentence-silence 0.3`).
   - SHALOM: la versión «calmada» (duración 1,08) «parece tonta». **Ajuste elegido: «cercana»** (algo más viva, sigue tranquila):
     `--length-scale 0.97 --sentence-silence 0.25 --noise-w 0.8 --noise-scale 0.7`.
-  - EDÉN (provisional): versión nueva de sharvard mujer, `--length-scale 1.0 --noise-scale 0.7 --noise-w 0.85
-    --sentence-silence 0.25` y tono +9 % (frecuencia de reproducción × 1,09). Pendiente de confirmar por el usuario.
+  - EDÉN: **elegida «sharvard mujer, tono más agudo (España)»**, hecha con la versión ACTUAL (v1.0.0) de sharvard, no la nueva:
+    speaker 1, `--length_scale 1.0 --noise_scale 0.75 --noise_w 0.9` y tono +9 % (frecuencia de reproducción × 1,09).
+    Ojo: así hacen falta los dos archivos de sharvard (actual para EDÉN, nuevo para SHALOM; 73 MB cada uno).
+  - El usuario señala modelos posiblemente mejores en https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish (voces de la
+    comunidad para Piper): revisar calidad, procedencia y licencia de cada una antes de usarlas.
+    Revisado el 23-12-2026: el espacio dice Apache-2.0 (sin detalle por voz). Tiene `es_MX-claude-14947-epoch-high` (claude de
+    México más entrenada), `es_MX-gevy-10196-epoch-high` (procedencia desconocida), `es_MX-cortana-…` y `en_us-jarvis_ucm-high`.
+    **Cortana y JARVIS NO se usan**: imitan voces de personajes de marcas o películas (derechos de imagen y de autor).
+    claude mejorada y gevy funcionan con el Piper actual (MIT); comparación en `sion-voces-prueba\hircoir.html`. Todas con acento de México.
   - SHALOM = **sharvard mujer · versión nueva** (`main/es/es_ES/sharvard/medium`, speaker 1, CC BY 3.0).
   - EDÉN = **sharvard mujer con tono más agudo** (misma voz que SHALOM, tono +9 % cambiando la frecuencia de reproducción y más viva).
   - Problemas que nota en todas: **eco, entonación y pausas raras**. Mejoras previstas: ajustes del modelo (ruido, duración,
