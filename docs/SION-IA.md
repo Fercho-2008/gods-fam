@@ -100,7 +100,16 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
 - **Kokoro**: descartado de momento. Con sherpa-onnx su español no funciona tal cual (solo trae diccionario inglés y chino;
   se saltaba las palabras españolas). Necesitaría convertir el texto a fonemas por nuestra cuenta; además pesa 334 MB.
 - Hay voces de Piper más nuevas (reentrenadas) que piden Piper 1.5, que es GPL: no se usan mientras no se decida otra cosa.
-- **Indicadas de momento, NO definitivas (23-12-2026)**: SION = **sharvard hombre** (speaker 0); SHALOM = **sharvard mujer** (speaker 1).
+- **ELEGIDAS por el usuario (23-12-2026, segunda ronda)**:
+  - SION = **davefx · versión nueva** (`main/es/es_ES/davefx/medium`, CC0) — «tiene más entonación», pero se le nota eco.
+  - SHALOM = **sharvard mujer · versión nueva** (`main/es/es_ES/sharvard/medium`, speaker 1, CC BY 3.0).
+  - EDÉN = **sharvard mujer con tono más agudo** (misma voz que SHALOM, tono +9 % cambiando la frecuencia de reproducción y más viva).
+  - Problemas que nota en todas: **eco, entonación y pausas raras**. Mejoras previstas: ajustes del modelo (ruido, duración,
+    silencio entre frases; ver `sion-voces-prueba\ajustes.html`) y **preparar el texto** antes de leerlo (frases cortas, números y
+    citas bíblicas en palabras, pausas con la puntuación). Mejorará algo, no hasta sonar humano.
+  - Como las versiones nuevas piden el motor nuevo: **probar a ejecutarlas con sherpa-onnx (Apache-2.0, sin Python)**, que admite
+    modelos Piper; así se evita meter Python y la GPL en GOD'S FAM. Si no se puede, Piper 1.5 como programa aparte cumpliendo la GPL.
+- (Antes) Indicadas de momento, NO definitivas (23-12-2026): SION = **sharvard hombre** (speaker 0); SHALOM = **sharvard mujer** (speaker 1).
   El usuario quiere escuchar todas las voces antes de decidir: página `sion-voces-prueba\todas-las-voces.html` (todas las voces
   españolas de Piper: España, México, Argentina; actuales y «versión nueva» reentrenada).
 - Las «versiones nuevas» (sharvard, davefx, carlfm medium) **solo funcionan con Piper 1.5+**, que es **GPL-3.0** (probado con
