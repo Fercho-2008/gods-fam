@@ -355,3 +355,7 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   voz: empezar/parar grabación y emisión (siempre pregunta antes de parar), **cambiar de escena** («cambia a la escena cámara 2»,
   por nombre con parecido) y **transiciones** («pon la transición fundido», «cambia con corte», duración). Apartado en Configuración
   para activarlo, contraseña y prueba de conexión. Carga casi nula (solo eventos).
+- 23-12-2026: **Cambio en la biblioteca de canciones (0.6.0, petición del usuario)**: doble clic en una canción ya NO la añade al
+  servicio: la **prepara** (Preparado); otro doble clic en esa misma canción ya preparada la **proyecta**. Para añadir al servicio quedan
+  el botón «Añadir al servicio», arrastrar y el clic derecho. Cambiar también el texto de ayuda del servicio vacío («…o haz doble clic
+  en una canción») y la e2e que lo use.
