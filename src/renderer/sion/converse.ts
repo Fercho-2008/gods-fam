@@ -7,6 +7,7 @@ import { api } from '../api'
 import type { AssistantId } from '@shared/sion/assistants'
 import { interpret, type Intent, type NamedHint } from '@shared/sion/interpret'
 import { BRAIN_TOOLS, cleanSay, systemPrompt } from '@shared/sion/persona'
+import { guardBrainIntent } from '@shared/sion/permissions'
 import { searchCatalog, type Reply } from './executor'
 import { insightFor, insightQuestion, insightSay, type InsightFound } from '@shared/sion/insightTool'
 
@@ -218,7 +219,8 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
     }
     if (call.function.name === 'orden') {
       const frase = String(a.frase ?? '').trim()
-      const intent = interpret(frase)
+      // permisos: lo delicado que el usuario no dijo con sus palabras se pregunta antes (o se queda en Preparado)
+      const intent = guardBrainIntent(interpret(frase), text)
       if (!frase || intent.kind === 'unknown') {
         c.msgs.push({ role: 'tool', tool_call_id: callId, content: 'Esa frase no se entiende. Use exactamente una de las frases de la lista.' })
         continue
