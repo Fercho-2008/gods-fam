@@ -70,10 +70,45 @@ export function PhoneMic({ assistant, disabled }: { assistant: NonNullable<Sunda
       setPhase('rec')
       navigator.vibrate?.(30)
       stopTimer.current = window.setTimeout(() => void stop(), MAX_MS)
+      // la voz va EN DIRECTO al ordenador cada 250 ms: el asistente escucha al móvil (no a su propio micrófono)
+      pttPart.current = 'start'
+      pttSent.current = 0
+      pttQueue.current = Promise.resolve(true)
+      pttTimer.current = window.setInterval(() => sendPtt(false), 250)
     } catch {
       setPhase('idle')
       setNote('El móvil no deja usar el micrófono. Permítalo para esta página en los ajustes del navegador.')
     }
+  }
+
+  // ------------------------------------------------------------ pulsar y hablar, enviado en directo
+  const pttTimer = useRef<number | null>(null)
+  const pttPart = useRef<'start' | 'more' | 'end'>('start')
+  const pttQueue = useRef<Promise<boolean>>(Promise.resolve(true))
+  const pttSent = useRef(0)
+
+  /** Envía lo grabado desde el último envío, en orden (cada trozo espera al anterior). false = hubo un problema. */
+  const sendPtt = (last: boolean): Promise<boolean> => {
+    const rate = mic.current?.ctx.sampleRate ?? 48000
+    const pcm = toPcm16(chunks.current, rate)
+    chunks.current = []
+    if (!last && pcm.byteLength < 320) return pttQueue.current
+    const part = last ? 'end' : pttPart.current
+    if (!last) pttPart.current = 'more'
+    pttSent.current += pcm.byteLength
+    pttQueue.current = pttQueue.current.then(async (ok) => {
+      if (!ok) return false
+      try {
+        const r = await fetch('/api/voice-stream?ptt=' + part, { method: 'POST', body: pcm, headers: { 'Content-Type': 'application/octet-stream' }, credentials: 'same-origin', cache: 'no-store' })
+        if (r.ok) return true
+        setNote(r.status === 503 ? `Active ${assistant.name} en el ordenador.` : r.status === 403 ? 'Este dispositivo no tiene permiso para proyectar.' : r.status === 409 ? 'Otro móvil está hablando con el asistente.' : 'No se pudo enviar. Vuelva a probar.')
+        return false
+      } catch {
+        setNote('No se pudo enviar. Compruebe la Wi-Fi.')
+        return false
+      }
+    })
+    return pttQueue.current
   }
 
   const stop = async (): Promise<void> => {
@@ -83,26 +118,15 @@ export function PhoneMic({ assistant, disabled }: { assistant: NonNullable<Sunda
     }
     recording.current = false
     if (stopTimer.current) clearTimeout(stopTimer.current)
-    const rate = mic.current?.ctx.sampleRate ?? 48000
+    if (pttTimer.current) clearInterval(pttTimer.current)
+    pttTimer.current = null
     releaseTimer.current = window.setTimeout(release, RELEASE_MS)
-    const pcm = toPcm16(chunks.current, rate)
-    chunks.current = []
-    if (pcm.byteLength < RATE * 2 * 0.4) {
-      setPhase('idle')
-      setNote('Mantenga pulsado mientras habla.')
-      return
-    }
+    const tooShort = pttSent.current + toPcm16(chunks.current, mic.current?.ctx.sampleRate ?? 48000).byteLength < RATE * 2 * 0.4
     setPhase('sending')
-    try {
-      const r = await fetch('/api/voice', { method: 'POST', body: pcm, headers: { 'Content-Type': 'application/octet-stream' }, credentials: 'same-origin', cache: 'no-store' })
-      if (r.status === 503) setNote(`Active ${assistant.name} en el ordenador.`)
-      else if (r.status === 403) setNote('Este dispositivo no tiene permiso para proyectar.')
-      else if (!r.ok) setNote('No se pudo enviar. Vuelva a probar.')
-    } catch {
-      setNote('No se pudo enviar. Compruebe la Wi-Fi.')
-    } finally {
-      setPhase('idle')
-    }
+    await sendPtt(true)
+    pttSent.current = 0
+    setPhase('idle')
+    if (tooShort) setNote('Mantenga pulsado mientras habla.')
   }
 
   // ------------------------------------------------------------ manos libres: el móvil hace de micrófono con «Oye …»

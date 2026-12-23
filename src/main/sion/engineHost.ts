@@ -68,9 +68,10 @@ export class SionEngineHost {
    * Orden hablada desde el móvil (GOD'S FAM SUNDAY): el motor la reconoce como si viniera del micrófono del ordenador.
    * Solo si el asistente está encendido (no se enciende desde el móvil).
    */
-  phone(pcm: Buffer, stream = false): boolean {
+  phone(pcm: Buffer, mode: 'clip' | 'stream' | 'start' | 'more' | 'end' = 'clip'): boolean {
     if (!this.win || this.win.isDestroyed() || this.markReady) return false
-    this.win.webContents.send('sion:cmd', { cmd: stream ? 'phoneStream' : 'phone', pcm: new Uint8Array(pcm) })
+    const msg = mode === 'clip' ? { cmd: 'phone' } : mode === 'stream' ? { cmd: 'phoneStream' } : { cmd: 'phoneTalk', part: mode }
+    this.win.webContents.send('sion:cmd', { ...msg, pcm: new Uint8Array(pcm) })
     return true
   }
 

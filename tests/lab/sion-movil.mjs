@@ -1,5 +1,6 @@
 // Laboratorio: hablar con SION desde el móvil (GOD'S FAM SUNDAY) en la app real, con datos de prueba aparte.
-// Uso: node tests/lab/sion-movil.mjs <wav 16 kHz mono con la orden, sin «oye»> <wav de silencio>
+// Uso: node tests/lab/sion-movil.mjs <wav 16 kHz mono con la orden, sin «oye»> <wav de silencio> [wav manos libres]
+//      GF_PC_MIC=<wav>: lo que oye el micrófono del ORDENADOR (para comprobar que, hablando desde el móvil, no cuenta)
 // Hace lo mismo que el móvil: entra con el PIN por https (certificado propio), envía el audio y mira qué pasa.
 import { _electron as electron } from 'playwright-core'
 import { mkdtempSync, existsSync, readFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ const root = resolve(import.meta.dirname, '../..')
 const [wav, silence] = process.argv.slice(2)
 const dataDir = mkdtempSync(join(tmpdir(), 'gf-movil-'))
 const exe = [join(root, 'node_modules/electron/dist/electron.exe'), resolve(root, '../gods-fam/node_modules/electron/dist/electron.exe')].find(existsSync)
-const args = [join(root, 'out/main/index.js'), '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${silence}`, '--user-data-dir=' + join(dataDir, 'chromium')]
+const args = [join(root, 'out/main/index.js'), '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${process.env.GF_PC_MIC || silence}`, '--user-data-dir=' + join(dataDir, 'chromium')]
 const log = (...a) => console.log(...a)
 let fails = 0
 const check = (ok, what) => {
@@ -82,6 +83,27 @@ try {
   await pump
   const lastState = [...sse.matchAll(/event: state\ndata: (.+)\n/g)].map((m) => JSON.parse(m[1])).filter((s) => s.assistant).at(-1)
   check(!!lastState?.assistant?.name, `El móvil recibe al asistente: ${lastState?.assistant?.name} · «${lastState?.assistant?.text}»`)
+
+  // 4a) Pulsar y hablar EN DIRECTO (como la página nueva del móvil): trozos de 250 ms mientras se mantiene pulsado
+  await page.waitForFunction(() => !/Procesando|Escuchando/.test(document.querySelector('.sion-orb-text')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => {})
+  await page.waitForTimeout(2500)
+  await page.evaluate(() => { window.__s = [] })
+  {
+    const send = (part, b) => fetch(base + '/api/voice-stream?ptt=' + part, { method: 'POST', headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/octet-stream' }, body: b })
+    let ok = 0
+    const t2 = Date.now()
+    for (let i = 0; i < pcm.length; i += 8000) {
+      if ((await send(i === 0 ? 'start' : 'more', pcm.subarray(i, i + 8000))).status === 200) ok++
+      const wait = t2 + ((i + 8000) / 32000) * 1000 - Date.now()
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+    }
+    const end = await send('end', Buffer.alloc(0))
+    check(ok > 0 && end.status === 200, `Pulsar y hablar en directo: ${ok} trozos y el final aceptados`)
+    await page.waitForFunction(() => /preparad|proyect|Perdone|entiendo/i.test(document.querySelector('.sion-orb-text')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => {})
+    const said = await page.evaluate(() => window.__s)
+    log(`   pulsar y hablar: respuesta ${Date.now() - t2} ms tras empezar:`, JSON.stringify(said))
+    check(said.some((x) => /preparad|proyect/i.test(x)) && !said.some((x) => /Perdone|entiendo/i.test(x)), 'El asistente entiende la orden del móvil (el micrófono del ordenador no se mezcla)')
+  }
 
   // 4b) Manos libres: trozos de 250 ms a ritmo real, con «Oye SION» incluido
   if (process.argv[4]) {

@@ -4,7 +4,7 @@
 import { DEFAULT_LAYOUT, type RemoteLayout, type RemotePerms, type RemoteStatus } from '@shared/remote'
 import type { SundayAction, SundayState } from '@shared/sunday'
 import type { Database } from '@database/index'
-import { localAddresses, newPin, RemoteServer } from './server'
+import { localAddresses, newPin, RemoteServer, type VoiceMode } from './server'
 import { loadOrCreateCertificate } from './cert'
 
 export interface RemoteControlDeps {
@@ -16,7 +16,7 @@ export interface RemoteControlDeps {
   /** Carpeta del certificado propio (conexión cifrada). Sin ella, la página va sin cifrar. */
   certDir?: string
   /** Voz del móvil para el asistente. */
-  onVoice?(pcm: Buffer, device: string, stream: boolean): boolean
+  onVoice?(pcm: Buffer, device: string, mode: VoiceMode): boolean
 }
 
 export class RemoteControl {

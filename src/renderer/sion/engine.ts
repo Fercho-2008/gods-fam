@@ -63,6 +63,8 @@ export class SionEngine {
   private micLabel = ''
   /** Hasta cuándo manda el micrófono del móvil («manos libres»). */
   private phoneUntil = 0
+  /** La orden en curso viene del móvil (pulsar y hablar): el micrófono del ordenador no cuenta hasta volver a la espera. */
+  private phoneOwned = false
 
   on(fn: (e: EngineEvent) => void): () => void {
     this.listeners.add(fn)
@@ -159,6 +161,8 @@ export class SionEngine {
       for (let i = 0; i < data.length; i += 4) sum += data[i] * data[i]
       const level = Math.min(1, Math.sqrt(sum / (data.length / 4)) * 6)
       const now = performance.now()
+      // escuchando al móvil: ni el volumen ni el sonido del ordenador (la esfera se mueve con la voz del móvil)
+      if (this.phoneOwned && this.mode !== 'wake') return
       if (now - lastLevel > 60) {
         lastLevel = now
         this.emit({ type: 'level', value: level })
@@ -227,6 +231,7 @@ export class SionEngine {
     for (let i = 0; i < n; i++) pcm[i] = view.getInt16(i * 2, true) / 32768
     // silencio al final: así el reconocedor sabe que la frase ha terminado sin esperar al micrófono
     const tail = new Float32Array(RATE)
+    this.phoneOwned = true
     if (this.mode === 'command') {
       for (const d of [pcm, tail]) {
         this.cmdRec?.acceptWaveformFloat(d, RATE)
@@ -257,6 +262,45 @@ export class SionEngine {
     this.phoneUntil = performance.now() + 1500
     this.emit({ type: 'level', value: Math.min(1, Math.sqrt(sum / Math.max(1, n)) * 6) })
     this.feed(pcm)
+  }
+
+  /**
+   * «Pulsar y hablar» del móvil enviado EN DIRECTO (trozos de 250 ms mientras se mantiene pulsado). Al empezar, el
+   * asistente se pone a escuchar SOLO al móvil; al soltar se añade un segundo de silencio para cerrar la frase.
+   */
+  phoneTalk(bytes: Uint8Array, part: 'start' | 'more' | 'end'): void {
+    if (!this.model || this.mode === 'off') return
+    const n = bytes.length >> 1
+    const view = new DataView(bytes.buffer, bytes.byteOffset, n * 2)
+    const pcm = new Float32Array(n)
+    let sum = 0
+    for (let i = 0; i < n; i++) {
+      pcm[i] = view.getInt16(i * 2, true) / 32768
+      sum += pcm[i] * pcm[i]
+    }
+    if (n) this.emit({ type: 'level', value: Math.min(1, Math.sqrt(sum / n) * 6) })
+    // al pulsar en el móvil, el móvil manda: si el ordenador estaba escuchando algo por su micrófono, se descarta y empieza de cero
+    if (part === 'start' && (this.mode !== 'command' || !this.phoneOwned)) {
+      this.phoneOwned = true
+      this.utter = []
+      this.utterLen = 0
+      this.emit({ type: 'wake' })
+      this.listenCommand(n ? [pcm] : [])
+    } else if (this.mode === 'command') {
+      this.phoneOwned = true
+      if (n) {
+        this.cmdRec?.acceptWaveformFloat(pcm, RATE)
+        this.guideRec?.acceptWaveformFloat(pcm, RATE)
+      }
+      // mientras se mantiene pulsado no se corta por tiempo
+      if (part !== 'end') this.armTimeout()
+    } else return
+    if (part === 'end') {
+      const tail = new Float32Array(RATE)
+      this.cmdRec?.acceptWaveformFloat(tail, RATE)
+      this.guideRec?.acceptWaveformFloat(tail, RATE)
+      this.armTimeout(2500)
+    }
   }
 
   private fireWake(): void {
@@ -407,6 +451,7 @@ export class SionEngine {
 
   /** Vuelve a esperar «Oye …» (con un detector nuevo: lo oído antes se descarta). */
   resume(): void {
+    this.phoneOwned = false
     if (this.mode === 'off') return
     this.utter = []
     this.utterLen = 0
@@ -416,6 +461,7 @@ export class SionEngine {
 
   /** Suelta el micrófono y el audio. keepModel=false libera también la memoria del modelo. */
   async stop(keepModel = true): Promise<void> {
+    this.phoneOwned = false
     this.mode = 'off'
     this.endCommand()
     this.mode = 'off'

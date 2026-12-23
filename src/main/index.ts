@@ -228,9 +228,9 @@ if (!app.requestSingleInstanceLock()) {
       },
       onStatus: (s) => control?.webContents.send('remote:status', s),
       certDir: join(paths.root, 'remote'),
-      onVoice: (pcm, device, stream) => {
-        const ok = sionEngine.phone(pcm, stream)
-        if (ok && !stream) log.info('Asistente: orden hablada desde «' + device + '»')
+      onVoice: (pcm, device, mode) => {
+        const ok = sionEngine.phone(pcm, mode)
+        if (ok && (mode === 'clip' || mode === 'start')) log.info('Asistente: orden hablada desde «' + device + '»')
         return ok
       }
     })

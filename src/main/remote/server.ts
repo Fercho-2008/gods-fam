@@ -43,11 +43,14 @@ export interface RemoteDeps {
   /** Certificado propio: con él la página va cifrada (https), necesario para usar el micrófono del móvil. */
   getTls?(): { key: string; cert: string } | null
   /** Voz del móvil para el asistente (PCM 16 bits, 16 kHz, mono). false si el asistente no está activo. */
-  onVoice?(pcm: Buffer, device: string, stream: boolean): boolean
+  /** clip = orden entera (versión antigua de la página) · stream = manos libres · start/more/end = pulsar y hablar en directo */
+  onVoice?(pcm: Buffer, device: string, mode: VoiceMode): boolean
 }
 
 /** Máximo de una orden hablada desde el móvil: 15 s de audio a 16 kHz y 16 bits. */
 export const MAX_VOICE_BYTES = 15 * 16000 * 2
+export type VoiceMode = 'clip' | 'stream' | 'start' | 'more' | 'end'
+const PTT = new Set(['start', 'more', 'end'])
 
 const COOKIE = 'gf_s'
 const MAX_DEVICES = 12
@@ -238,7 +241,11 @@ export class RemoteServer {
     if (req.method === 'GET' && path === '/api/events') return this.events(req, res, session)
     if (req.method === 'POST' && path === '/api/action') return this.action(req, res, session)
     if (req.method === 'POST' && path === '/api/voice') return this.voice(req, res, session)
-    if (req.method === 'POST' && path === '/api/voice-stream') return this.voice(req, res, session, true)
+    if (req.method === 'POST' && path === '/api/voice-stream') {
+      // ?ptt=start|more|end: pulsar y hablar enviado EN DIRECTO (el ordenador escucha solo al móvil mientras se mantiene pulsado)
+      const ptt = url.searchParams.get('ptt')
+      return this.voice(req, res, session, true, ptt && PTT.has(ptt) ? (ptt as VoiceMode) : 'stream')
+    }
     if (req.method === 'POST' && path === '/api/logout') {
       this.kick(session.id, 'Has salido.')
       res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly${this.secure ? '; Secure' : ''}; SameSite=Strict; Path=/; Max-Age=0`)
@@ -350,7 +357,7 @@ export class RemoteServer {
    * Voz del móvil. Normal: una orden entera (pulsar y hablar, ≤15 s). `stream`: «manos libres», trozos seguidos
    * (≤1 s cada uno) que hacen de micrófono con «Oye …»; solo un móvil a la vez (dos se mezclarían).
    */
-  private async voice(req: IncomingMessage, res: ServerResponse, s: Session, stream = false): Promise<void> {
+  private async voice(req: IncomingMessage, res: ServerResponse, s: Session, stream = false, mode: VoiceMode = stream ? 'stream' : 'clip'): Promise<void> {
     if (!s.perms.project) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
     if (!this.deps.onVoice) return this.send(res, 503, { error: 'El asistente no está disponible' })
     const now = Date.now()
@@ -370,9 +377,10 @@ export class RemoteServer {
       req.on('end', () => resolve(Buffer.concat(chunks)))
       req.on('error', () => resolve(null))
     })
-    if (!pcm || pcm.length < (stream ? 320 : 3200) || pcm.length % 2) return this.send(res, 400, { error: 'Audio no válido' })
+    // el último trozo de «pulsar y hablar» puede venir vacío (solo marca el final)
+    if (!pcm || pcm.length < (mode === 'end' ? 0 : stream ? 320 : 3200) || pcm.length % 2) return this.send(res, 400, { error: 'Audio no válido' })
     if (stream) this.streamer = { id: s.id, at: now }
-    const ok = this.deps.onVoice(pcm, s.name, stream)
+    const ok = this.deps.onVoice(pcm, s.name, mode)
     this.send(res, ok ? 200 : 503, ok ? { ok: true } : { error: 'Active el asistente en el ordenador' })
   }
 
