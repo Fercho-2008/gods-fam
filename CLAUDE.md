@@ -67,6 +67,9 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- ✅ **0.5.0** (23-12-2026): GOD'S FAM MOTION (docs/MOTION.md, migración v14 `songs.motion`), modo ligero (`ui.light`), menos RAM
+  al arrancar (devicechange solo con SION, diálogos con React.lazy), fuentes por voz y pulsar-y-hablar en directo del móvil
+  (docs/SION.md). Pendiente del usuario: probar MOTION en el proyector real; CHECK de SION y perfiles (aplazados por él).
 - ✅ **0.4.0** (22-12-2026): SION unido a `main` (apagado por defecto). Modelo de voz: lo preparan los workflows y
   `abrir-gods-fam.ps1` (`node scripts/sion-modelo.mjs`). El usuario actualiza él mismo su app del escritorio (no abrir su acceso
   directo ni tocar la carpeta `gods-fam`) y publica él el borrador de la versión en Releases.

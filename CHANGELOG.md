@@ -4,6 +4,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-23
+
+### Añadido
+- **GOD'S FAM MOTION**: animaciones de palabras o frases en las diapositivas de las canciones. En el editor se selecciona el texto
+  y se pulsa «Animar texto» (o clic derecho): Máquina de escribir, Agitación suave, Flotación, Zoom suave, Revelado progresivo,
+  Aparición por palabras, Pulso suave y Brillo sutil, con velocidad, intensidad, dirección y espera, y vista previa al momento.
+  Solo se anima en la pantalla de proyección; la letra no cambia y, si algo falla, se ve el texto normal.
+  Se apaga o se ajusta en Configuración → General (sin borrar lo guardado en las canciones).
+- **Modo ligero** (Configuración → General) para ordenadores lentos: sin efectos en la ventana, vídeos de la biblioteca con un
+  icono y, con la proyección abierta, el monitor «En directo» no reproduce otra vez los vídeos ni las cámaras.
+- SION prepara y proyecta **fuentes (cámaras) por su nombre**, aunque sea un nombre en otro idioma («la cámara chicony», «la
+  fuente obs»); si no lo entiende, dice las que hay y se elige con «la primera», «la segunda»…
+
+### Cambiado
+- El programa ocupa menos memoria: ya no abre los servicios de cámara y audio de Windows al arrancar (solo con SION encendido),
+  y las ventanas de Configuración, editores, INSIGHT, etc. se cargan la primera vez que se abren.
+- GOD'S FAM SUNDAY: al mantener pulsado el micrófono del móvil, la voz llega en directo y SION escucha solo al móvil (antes
+  escuchaba el micrófono del ordenador). Las preguntas de SION también se contestan desde el móvil.
+
+### Corregido
+- Los botones de la barra ya no se montan unos sobre otros («Nuevo servicio», «Nueva canción») en pantallas medianas.
+
 ## [0.4.0] - 2026-12-22
 
 ### Añadido
