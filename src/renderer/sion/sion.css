@@ -135,3 +135,6 @@
 .sion-msg small { display: block; font-size: 11px; color: #9aa0aa; margin-top: 2px; }
 .sion-msg.m-wait { color: #9aa0aa; font-style: italic; }
 .sion-panel legend { background: linear-gradient(90deg, var(--sion-a), var(--sion-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.sion-list { display: flex; flex-direction: column; margin-top: 4px; gap: 2px; }
+.sion-list small { color: #c9ccd2 !important; }

@@ -110,6 +110,7 @@ export function BrainPanel({ enabled, advanced, assistant, onToggle }: { enabled
                     {l.who === 'assistant' && <b>{ASSISTANTS[assistant].name}</b>}
                     {l.text}
                     {l.did && <small>Hecho: «{l.did}»</small>}
+                    {l.list && <span className="sion-list">{l.list.map((x) => <small key={x}>{x}</small>)}</span>}
                   </p>
                 ))}
                 {busy && <p className="sion-msg m-assistant m-wait"><b>{ASSISTANTS[assistant].name}</b>{st.state === 'ready' ? 'Pensando…' : 'Despertando el cerebro…'}</p>}

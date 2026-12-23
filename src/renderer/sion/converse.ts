@@ -8,6 +8,7 @@ import type { AssistantId } from '@shared/sion/assistants'
 import { interpret, type Intent, type NamedHint } from '@shared/sion/interpret'
 import { BRAIN_TOOLS, cleanSay, systemPrompt } from '@shared/sion/persona'
 import { searchCatalog, type Reply } from './executor'
+import { insightFor, insightQuestion, insightSay, type InsightFound } from '@shared/sion/insightTool'
 
 interface ToolCall {
   id?: string
@@ -26,6 +27,23 @@ export interface ChatLine {
   text: string
   /** lo que se hizo en GOD'S FAM, si se hizo algo */
   did?: string
+  /** lista completa por escrito (INSIGHT) */
+  list?: string[]
+}
+
+/** Última lista de INSIGHT: «la segunda» o «el primero» la eligen durante 3 minutos. */
+let lastInsight: { found: InsightFound; at: number } | null = null
+export function pickInsight(n: number, project = false): Intent | null {
+  if (!lastInsight || Date.now() - lastInsight.at > 3 * 60000) return null
+  const it = lastInsight.found.items[n - 1]
+  return it ? { kind: 'bible', ref: it.ref, project } : null
+}
+
+function insightReply(id: AssistantId, f: InsightFound): BrainAnswer {
+  lastInsight = { found: f, at: Date.now() }
+  const say = insightSay(f)
+  addLine(id, { who: 'assistant', text: say, list: f.items.map((i, n) => `${n + 1}. ${i.label} — ${i.why}`) })
+  return { say }
 }
 
 const KEEP = 14
@@ -131,6 +149,13 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
   c.at = Date.now()
   c.msgs.push({ role: 'user', content: text })
   addLine(id, { who: 'user', text })
+  // «¿qué versículos van con…?»: directo a INSIGHT, sin esperar al cerebro
+  const tema = insightQuestion(text)
+  if (tema) {
+    const f = insightFor(tema)
+    c.msgs.push({ role: 'assistant', content: insightSay(f) + ' ' + f.items.map((i, n) => `(${n + 1}) ${i.label}`).join(' ') })
+    return insightReply(id, f)
+  }
   /** títulos que encontró «buscar» en esta petición */
   let found: { tipo: string; titulo: string }[] = []
   const wantsScreen = /proyect|saca|pantalla|directo/i.test(text)
@@ -141,7 +166,7 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
     if (!m.tool_calls?.length && /[\u0400-\u04ff\u0600-\u06ff\u3040-\u9fff]/.test(m.content ?? '')) continue
     const calls = (m.tool_calls ?? []).filter((t) => t?.function?.name)
     // los modelos pequeños a veces escriben la herramienta como texto: «Buscar("cuan grande")», «orden("siguiente")»
-    const written = !calls.length && /^\s*(buscar|orden)\s*\(\s*["«]([^"»]+)["»](?:\s*,\s*["«]([^"»]+)["»])?/i.exec(m.content ?? '')
+    const written = !calls.length && /^\s*(buscar|orden|insight)\s*\(\s*["«]([^"»]+)["»](?:\s*,\s*["«]([^"»]+)["»])?/i.exec(m.content ?? '')
     // tras buscar, a veces escribe la orden sin la herramienta: «Pon la canción Cuán grande es Él.»
     const plain = (m.content ?? '').trim().replace(/[.!]+$/, '')
     if (!calls.length && !written && round > 0 && /^(pon|proyecta|prepara)\b/i.test(plain) && plain.length < 120) {
@@ -160,7 +185,7 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
     }
     if (written) {
       const name = written[1].toLowerCase()
-      calls.push({ function: { name, arguments: name === 'orden' ? { frase: written[2] } : { texto: written[2], tipo: written[3] ?? 'todo' } } })
+      calls.push({ function: { name, arguments: name === 'orden' ? { frase: written[2] } : name === 'insight' ? { tema: written[2] } : { texto: written[2], tipo: written[3] ?? 'todo' } } })
       m.content = null
     }
     if (!calls.length) {
@@ -173,6 +198,12 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
     const callId = call.id || `c${Date.now()}`
     c.msgs.push({ role: 'assistant', content: m.content ?? null, tool_calls: [{ ...call, id: callId, type: 'function' }] })
     const a = args(call)
+    if (call.function.name === 'insight') {
+      const f = insightFor(String(a.tema ?? text))
+      c.msgs.push({ role: 'tool', tool_call_id: callId, content: f.items.map((i, n) => `(${n + 1}) ${i.label}: ${i.why}`).join('\n') || 'Sin pasajes revisados.' })
+      c.msgs.push({ role: 'assistant', content: insightSay(f) })
+      return insightReply(id, f)
+    }
     if (call.function.name === 'buscar') {
       found = await searchCatalog(String(a.texto ?? ''), KIND[String(a.tipo ?? '')]).catch(() => [])
       c.msgs.push({ role: 'tool', tool_call_id: callId, content: JSON.stringify(found.length ? found : 'No hay nada con ese nombre.') })

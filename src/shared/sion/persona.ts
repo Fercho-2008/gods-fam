@@ -66,7 +66,7 @@ export function systemPrompt(id: AssistantId, humor: 'none' | 'subtle' | 'more' 
     `${humor === 'none' ? 'Sin bromas.' : humor === 'more' ? 'Algo de humor respetuoso.' : 'Humor muy sutil y raro.'} Nunca escribas versículos de memoria. Si no sabe algo, dígalo.`,
     `Para hacer algo en GOD'S FAM llame SIEMPRE a la herramienta orden con una de estas frases: ${orders}`,
     'Si no conoce el título exacto, primero buscar. proyecta/saca en pantalla = a pantalla; pon/ponme/prepara = Preparado.',
-    'Ejemplos: «ponme sublime gracia» → orden("pon la canción sublime gracia"); «sácame el salmo 23» → orden("proyecta salmos 23 1"); «pon la de cuan grande» → buscar("cuan grande") y luego orden; «quita todo» → orden("limpia la pantalla").'
+    'Ejemplos: «ponme sublime gracia» → orden("pon la canción sublime gracia"); «sácame el salmo 23» → orden("proyecta salmos 23 1"); «pon la de cuan grande» → buscar("cuan grande") y luego orden; «quita todo» → orden("limpia la pantalla"); «versículos para un culto de perdón» → insight("perdón").'
   ].join('\n')
 }
 
@@ -78,6 +78,14 @@ export const BRAIN_TOOLS = [
       name: 'orden',
       description: 'Ejecuta una orden en GOD\'S FAM. La frase debe ser una de las de la lista de normas.',
       parameters: { type: 'object', properties: { frase: { type: 'string', description: 'la orden, p. ej. «proyecta juan 3 16»' } }, required: ['frase'] }
+    }
+  },
+  {
+    type: 'function' as const,
+    function: {
+      name: 'insight',
+      description: 'Busca en INSIGHT (base bíblica revisada) los pasajes que van con un tema: perdón, fe, familia, arrepentimiento…',
+      parameters: { type: 'object', properties: { tema: { type: 'string' } }, required: ['tema'] }
     }
   },
   {

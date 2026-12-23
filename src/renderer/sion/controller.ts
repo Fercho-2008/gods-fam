@@ -9,7 +9,7 @@ import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
 import { execute, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
-import { converse, noteExchange, warmBrain } from './converse'
+import { converse, noteExchange, pickInsight, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
@@ -208,6 +208,8 @@ class Controller {
         return
       }
       this.scraps = 0
+      // «la segunda» tras una lista de INSIGHT: ese pasaje (vale también en modo clásico)
+      if (intent.kind === 'choose') intent = pickInsight(intent.index) ?? intent
       let reply: Reply | null = null
       if (this.wantsBrain(intent)) {
         setSion({ text: 'Pensando…' })
