@@ -9,7 +9,7 @@ import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
 import { execute, resetMemory, vocabularyNow, type Actions } from './executor'
-import { speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
+import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
 
 /** Pausa entre órdenes (evita encadenar frases y que la cola de su propia voz lo reactive). */
@@ -57,7 +57,19 @@ class Controller {
         setSion({ status: 'error', text: e.message, micProblem: e.code === 'model' ? '' : e.message })
       }
     })
-    navigator.mediaDevices?.addEventListener?.('devicechange', () => void this.onDevices())
+  }
+
+  /**
+   * Vigilar si se conectan o desconectan micrófonos/altavoces SOLO con el asistente encendido: escuchar «devicechange»
+   * hace que Windows arranque sus procesos de vídeo y audio (unos 160 MB) aunque nadie los use.
+   */
+  private readonly onDeviceChange = (): void => void this.onDevices()
+  private watching = false
+  private watchDevices(on: boolean): void {
+    if (on === this.watching) return
+    this.watching = on
+    if (on) navigator.mediaDevices?.addEventListener?.('devicechange', this.onDeviceChange)
+    else navigator.mediaDevices?.removeEventListener?.('devicechange', this.onDeviceChange)
   }
 
   /** Aplica los ajustes (al arrancar y cada vez que cambian). */
@@ -67,6 +79,7 @@ class Controller {
     const next = settings?.sion ?? null
     const prev = this.cfg
     this.cfg = next
+    this.watchDevices(!!next?.enabled)
     if (!next?.enabled) {
       if (prev?.enabled) void this.shutdown()
       setSion({ status: 'off', text: '', level: 0 })
@@ -260,6 +273,7 @@ class Controller {
     this.vocabTimer = null
     this.warmKey = ''
     stopSpeaking()
+    clearVoiceCache()
     resetMemory()
     await this.engine.stop() // se cierra la ventana del motor: micrófono y memoria libres
     void import('../api').then(({ api }) => api('sion:stop').catch(() => undefined))

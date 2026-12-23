@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ListPlus, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react'
 import type { Song, SongSummary } from '@shared/types'
 import { api, errMsg } from '../../api'
@@ -7,7 +7,8 @@ import { songToPresentation } from '../../state/loaders'
 import { projection } from '../../state/projection'
 import { listen } from '../../utils/events'
 import { serviceDrag } from '../../utils/serviceDrag'
-import { SongEditor } from './SongEditor'
+// se carga la primera vez que se abre (menos memoria al arrancar)
+const SongEditor = lazy(() => import('./SongEditor').then((m) => ({ default: m.SongEditor })))
 import { takeNewSongTitle } from '../../utils/newSong'
 
 /**
@@ -161,6 +162,7 @@ export function SongsLibrary(): JSX.Element {
           </table>
         )}
       </div>
+      <Suspense fallback={null}>
       {editor && (
         <SongEditor
           song={editor === 'new' ? null : editor}
@@ -173,6 +175,7 @@ export function SongsLibrary(): JSX.Element {
           }}
         />
       )}
+      </Suspense>
     </>
   )
 }

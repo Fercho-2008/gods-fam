@@ -123,6 +123,12 @@ export function speakingLevel(): number | null {
   return currentEnv[Math.min(currentEnv.length - 1, Math.floor((el.currentTime * 1000) / ENV_MS))] ?? 0
 }
 
+/** Al apagar el asistente: fuera las frases guardadas (memoria libre). */
+export function clearVoiceCache(): void {
+  cache.clear()
+  currentEnv = null
+}
+
 export function stopSpeaking(): void {
   if (current) {
     current.pause()

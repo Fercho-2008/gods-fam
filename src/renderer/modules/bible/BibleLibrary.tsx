@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settings, Sparkles, Star, X } from 'lucide-react'
-import { InsightPanel } from './InsightPanel'
+// se carga la primera vez que se abre (menos memoria al arrancar)
+const InsightPanel = lazy(() => import('./InsightPanel').then((m) => ({ default: m.InsightPanel })))
 import { serviceDrag } from '../../utils/serviceDrag'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
@@ -524,6 +525,7 @@ export function BibleLibrary(): JSX.Element {
           ))}
         </Panel>
       </Group>
+      <Suspense fallback={null}>
       {insight && bibleId && (
         <InsightPanel
           bibles={visibleTabs}
@@ -535,6 +537,7 @@ export function BibleLibrary(): JSX.Element {
           }}
         />
       )}
+      </Suspense>
       </div>
       <div className="bible-foot">{bible?.copyright || `${bible?.name ?? ''}`}</div>
     </>

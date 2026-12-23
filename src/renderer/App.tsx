@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import logo from './assets/logo-256.png'
 import { initProjection, projection } from './state/projection'
 import { restoreBackgrounds } from './state/media'
@@ -9,10 +9,6 @@ import { TitleBar } from './layout/TitleBar'
 import { Toolbar } from './layout/Toolbar'
 import { Workspace } from './layout/Workspace'
 import { useShortcuts } from './hooks/useShortcuts'
-import { AboutDialog, ShortcutsDialog } from './modules/help/HelpDialogs'
-import { ServicesDialog } from './modules/services/ServicesDialog'
-import { SettingsDialog } from './modules/settings/SettingsDialog'
-import { CheckDialog } from './modules/check/CheckDialog'
 import { SideAlerts } from './components/SideAlerts'
 import { SongsAssistant } from './modules/services/SongsAssistant'
 import { initMonitor, runCheck } from './state/check'
@@ -21,12 +17,24 @@ import { useServicePreview } from './state/useServicePreview'
 import { useRemoteBridge } from './state/remote'
 import { useUpdateBridge } from './state/update'
 import { UpdateNotice } from './components/UpdateNotice'
-import { SundayDialog } from './modules/settings/RemoteSettings'
-import { TemplatesDialog } from './modules/templates/TemplatesDialog'
 import { TextSlideDialog } from './modules/templates/TextSlideDialog'
-import { TrashDialog } from './modules/services/TrashDialog'
-import { UniversalSearch } from './modules/search/UniversalSearch'
-import { SionDialog, SionHost } from './sion/SionUi'
+import { SionHost } from './sion/SionUi'
+
+/**
+ * Las ventanas que se abren de vez en cuando se cargan la primera vez que se abren (no al arrancar):
+ * el programa arranca antes y ocupa menos memoria.
+ */
+const later = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })))
+const SettingsDialog = later(() => import('./modules/settings/SettingsDialog'), 'SettingsDialog')
+const AboutDialog = later(() => import('./modules/help/HelpDialogs'), 'AboutDialog')
+const ShortcutsDialog = later(() => import('./modules/help/HelpDialogs'), 'ShortcutsDialog')
+const ServicesDialog = later(() => import('./modules/services/ServicesDialog'), 'ServicesDialog')
+const CheckDialog = later(() => import('./modules/check/CheckDialog'), 'CheckDialog')
+const SundayDialog = later(() => import('./modules/settings/RemoteSettings'), 'SundayDialog')
+const TemplatesDialog = later(() => import('./modules/templates/TemplatesDialog'), 'TemplatesDialog')
+const TrashDialog = later(() => import('./modules/services/TrashDialog'), 'TrashDialog')
+const UniversalSearch = later(() => import('./modules/search/UniversalSearch'), 'UniversalSearch')
+const SionDialog = later(() => import('./sion/SionUi'), 'SionDialog')
 
 function Shell(): JSX.Element {
   const { ready, dialog } = useApp()
@@ -98,6 +106,7 @@ function Shell(): JSX.Element {
       <Toolbar cmd={cmd} />
       <Workspace />
       <StatusBar />
+      <Suspense fallback={null}>
       {dialog === 'settings' && <SettingsDialog />}
       {dialog === 'about' && <AboutDialog />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
@@ -108,6 +117,7 @@ function Shell(): JSX.Element {
       {dialog === 'trash' && <TrashDialog />}
       {dialog === 'search' && <UniversalSearch />}
       {dialog === 'sion' && <SionDialog />}
+      </Suspense>
       <SionHost />
       <TextSlideDialog />
       <SideAlerts />

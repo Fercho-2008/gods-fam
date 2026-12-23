@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Cctv, ListPlus, MonitorPlay, Plus } from 'lucide-react'
 import { feedPresentation } from '@shared/slides'
 import type { Feed, MediaFit } from '@shared/types'
@@ -9,7 +9,8 @@ import { projection } from '../../state/projection'
 import { ContextMenu } from '../media/MediaTile'
 import { DEFAULT_FIT, FIT_ICON, FIT_LABEL } from '../media/MediaLibrary'
 import { FeedVideo } from '../../components/FeedVideo'
-import { FeedEditor } from './FeedEditor'
+// se carga la primera vez que se abre (menos memoria al arrancar)
+const FeedEditor = lazy(() => import('./FeedEditor').then((m) => ({ default: m.FeedEditor })))
 import { serviceDrag } from '../../utils/serviceDrag'
 
 /**
@@ -126,6 +127,7 @@ export function FeedsLibrary(): JSX.Element {
           />
         )}
       </div>
+      <Suspense fallback={null}>
       {editor && (
         <FeedEditor
           feed={editor.feed}
@@ -136,6 +138,7 @@ export function FeedsLibrary(): JSX.Element {
           }}
         />
       )}
+      </Suspense>
     </>
   )
 }

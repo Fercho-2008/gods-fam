@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ListPlus, MonitorPlay, Plus } from 'lucide-react'
 import { timerPresentation } from '@shared/slides'
 import { timerSubtitle } from '@shared/timer'
@@ -9,7 +9,8 @@ import { useApp } from '../../state/AppState'
 import { projection } from '../../state/projection'
 import { timersChanged, useTimers } from '../../state/timers'
 import { ContextMenu } from '../media/MediaTile'
-import { TimerEditor } from './TimerEditor'
+// se carga la primera vez que se abre (menos memoria al arrancar)
+const TimerEditor = lazy(() => import('./TimerEditor').then((m) => ({ default: m.TimerEditor })))
 import { serviceDrag } from '../../utils/serviceDrag'
 
 /**
@@ -114,6 +115,7 @@ export function TimersLibrary(): JSX.Element {
           />
         )}
       </div>
+      <Suspense fallback={null}>
       {editor && (
         <TimerEditor
           timer={editor.timer}
@@ -124,6 +126,7 @@ export function TimersLibrary(): JSX.Element {
           }}
         />
       )}
+      </Suspense>
     </>
   )
 }

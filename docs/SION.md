@@ -182,3 +182,12 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
   nombres en español («Cámara del púlpito») se entiende mejor.
 - ✅ Barra: los textos ya no se montan; de 1200 px arriba caben todos (en 1366 los nombres largos en dos líneas); por debajo de
   1100 solo iconos (antes esa regla no valía con el diseño Mac). `tests/lab/barra.mjs`.
+- ✅ **Más liviano** (23-12-2026, petición del usuario: «muy fluido pero sin consumir mucha RAM, que se note al desactivar SION»).
+  Medido con `tests/lab/memoria.mjs` (memoria por proceso con `app.getAppMetrics`):
+  · el controlador de SION escuchaba `devicechange` siempre; eso arranca los servicios de vídeo y audio de Chromium (~160 MB de
+    memoria de trabajo) aunque el asistente esté apagado. Ahora solo con SION encendido. Arranque: 557 → 397 MB (de trabajo).
+  · al apagar SION se vacía también la caché de frases habladas (`clearVoiceCache`).
+  · diálogos (Configuración, Sunday, CHECK, plantillas, papelera, buscar, SION), editores (canción, fuente, temporizador) e
+    INSIGHT con `React.lazy`: se cargan la primera vez que se abren. Paquete principal 696 → 412 KB.
+  · SION encendido ≈ +400 MB (motor de voz 260 MB); al apagarlo se libera casi todo (quedan ~120 MB que Chromium no
+    devuelve hasta reiniciar). Probado: `audio-service-quit-timeout-ms` no cierra el servicio de audio en Electron 45 (descartado).
