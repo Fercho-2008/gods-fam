@@ -110,3 +110,16 @@
 .sion-aura-edge.e-l b, .sion-aura-edge.e-r b { left: 0; right: 0; top: 0; height: 40%; background: linear-gradient(180deg, transparent, rgba(var(--au-a), 1) 45%, rgba(var(--au-b), 1) 75%, #fff 92%, transparent); }
 .sion-aura-hold { position: fixed; inset: 0; z-index: 898; pointer-events: none; opacity: 0; will-change: opacity; transition: opacity 0.4s ease-out; box-shadow: inset 0 0 0 2px rgba(var(--au-a), 0.55), inset 0 0 60px rgba(var(--au-a), 0.22); }
 .sion-aura-hold.on { opacity: 1; }
+
+/* modo avanzado (cerebro local) */
+.sion-brain-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; }
+.sion-brain-row > span:first-child { min-width: 0; }
+.sion-brain-state { white-space: nowrap; color: #9aa0aa; }
+.sion-brain-state.b-ready { color: #6fd08c; }
+.sion-brain-state.b-error { color: #ff8a7a; }
+.sion-brain-bar { position: relative; height: 20px; background: #1b1e23; border: 1px solid #343941; }
+.sion-brain-bar i { position: absolute; inset: 0 auto 0 0; background: #b30d0c; }
+.sion-brain-bar span { position: relative; display: block; text-align: center; font-size: 11.5px; line-height: 18px; color: #fff; }
+.sion-brain-test { display: flex; gap: 8px; }
+.sion-brain-test input { flex: 1; min-width: 0; }
+.sion-brain-answer { margin: 0; padding: 8px 10px; background: #1b1e23; border-left: 3px solid var(--sion-a); font-size: 13px; line-height: 1.45; }
