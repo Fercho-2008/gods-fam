@@ -400,8 +400,10 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .thumb .cap .own-bg { margin-left: auto; color: #ff8a80; font-size: 10.5px; }
 
 /* barra: «Enviar a directo» en el centro, grande y rojo */
-.toolbar { display: grid; grid-template-columns: 1fr auto 1fr; }
-.tb-side { display: flex; align-items: stretch; gap: 1px; min-width: 0; }
+/* cada lado ocupa al menos lo que miden sus botones (los textos nunca se montan unos encima de otros) */
+.toolbar { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
+.tb-side { display: flex; align-items: stretch; gap: 1px; min-width: max-content; }
+.tb-side > .tb-btn { flex-shrink: 0; white-space: nowrap; }
 .tb-side.right { justify-content: flex-end; }
 .tb-golive {
   align-self: center; height: 44px; padding: 0 22px; margin: 0 12px; gap: 9px; font-size: 15px; font-weight: 700; color: #fff;
@@ -604,9 +606,21 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .feed-ico { position: relative; overflow: hidden; }
 
 /* ventana estrecha: la barra se compacta y nada se monta encima de «Enviar a directo» */
-@media (max-width: 1200px) {
-  .tb-btn { min-width: 46px; padding: 0 4px; }
+@media (max-width: 1600px) {
+  /* pantallas medianas (1366, 1280…): botones más juntos y los textos largos en dos líneas */
+  .tb-side > .tb-btn { min-width: 44px; padding: 0 3px; white-space: normal; max-width: 64px; line-height: 1.05; text-align: center; }
   .tb-golive { padding: 0 12px; margin: 0 6px; font-size: 13px; }
+}
+@media (max-width: 1100px) {
+  /* ventana estrecha: solo iconos (el nombre sale al pasar el ratón). :root para valer también en los diseños Moderno y Mac */
+  :root .toolbar .tb-btn { font-size: 0; gap: 0; min-width: 34px; max-width: none; }
+  :root .toolbar .tb-btn svg + svg { display: none; }
+}
+@media (max-width: 960px) {
+  /* muy estrecha: «Enviar a directo» queda solo con su icono y los separadores se juntan */
+  :root .toolbar .tb-golive { font-size: 0; gap: 0; padding: 0 14px; margin: 0 4px; }
+  :root .toolbar .sep { margin: 0 2px; }
+  :root .toolbar .tb-btn { min-width: 30px; padding: 0 2px; }
 }
 @media (max-width: 860px) {
   .tb-btn { font-size: 0; gap: 0; min-width: 34px; }
