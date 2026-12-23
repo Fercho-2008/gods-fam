@@ -87,6 +87,12 @@ con **OBS** y **Google Chrome** (transmisión en YouTube), que no se pueden sobr
   (por si la salida va a los altavoces de la sala), y elegir **micrófono y altavoces** propios en los ajustes de SION.
 - **Proyectar**: «proyecta …» sale **directo a la pantalla** al momento; «prepara …» lo deja en Preparado y se envía con
   el botón o diciéndole «envíalo».
+- **Preparar el culto con una lista**: lo **añade al servicio abierto**, en el orden dicho. Si se le dice «borra eso del
+  servicio» (o «quita la segunda canción»), lo quita directamente (se puede deshacer con Ctrl+Z, ya existe), sin preguntar.
+- **Texto de lo que dice**: siempre escrito en la ventana de SION, junto a la esfera; las listas largas, enteras por escrito.
+- **INSIGHT**: dice en voz **los 3 pasajes principales** y muestra la lista completa por escrito para elegir («el segundo»).
+- **Leer la Biblia en voz alta**: solo si se le pide que lo lea («léeme Juan 3:16») o pregunta cuál es o qué dice
+  («¿cuál es Juan 3:16?»). Si solo se pide proyectar o buscar, no lo lee. Usa la traducción activa o la que se diga.
 - **Memoria**: lo que se le pide recordar («recuerda que…») lo guarda directamente; si él nota algo útil, **pregunta antes**
   («¿quiere que lo recuerde?»). Todo visible, corregible y borrable en sus ajustes.
 
