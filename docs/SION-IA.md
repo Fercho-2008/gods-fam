@@ -376,3 +376,18 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   agrupa como «Electron». La versión INSTALADA (GodsFam.exe del instalador) ya es una app propia. Para la 0.6.0: poner
   `app.setAppUserModelId('com.godsfam.app')` (icono y grupo propios en la barra de tareas) y que el acceso directo arranque una copia
   con nombre e icono de GOD'S FAM (o usar la versión instalada + GOD'S FAM UPDATE). **Decisión del usuario: dejarlo como está** (no tocar el acceso directo ni esto).
+- 23-12-2026: **Concreción final de SION**:
+  - **Botón «silenciar SION»**: en la barra de arriba, junto al logo de SION, y que **destaque y llame la atención** (icono de
+    altavoz grande; tachado y en rojo cuando está silenciado). Silenciado = modo silencio (responde solo por escrito).
+  - **Recordatorios amables**: **opcionales (apagados por defecto)**; al activarlos sale un pequeño menú que pregunta la hora de
+    inicio de cada culto (por día de la semana, p. ej. domingo 11:00, miércoles 19:30) y con cuánta antelación avisar.
+  - **NUEVO (no estaba planeado): SION aprende de los arreglos**. Cuando SION detecta un problema (CHECK, alertas) y consigue
+    arreglarlo, guarda en su memoria «problema → lo que funcionó» (p. ej. «la cámara se desconecta → volver a abrir la fuente»).
+    La próxima vez que vea ese problema propone directamente esa solución («La última vez se arregló así, ¿lo hago?»), sin hacer
+    nada delicado sin permiso. Se ven y se borran en la lista «Lo que recuerda». En los dos modos (el clásico usa los arreglos
+    guardados tal cual; el avanzado además puede explicarlos).
+- 23-12-2026: **ERROR DE LA APP (no del usuario), arreglar en la 0.6.0**: en el editor de canciones (`SongEditor.tsx`, columna
+  derecha) las miniaturas de las diapositivas (`.se-thumbs`) quedan aplastadas a una tira de ~20 px y no se ven aunque se baje: la
+  vista previa (`.se-preview`, `flex: none`, 16:9 a todo el ancho) se come la altura y `.thumbs` (`flex:1; min-height:0`) se queda
+  con lo que sobra. Arreglo: que la vista previa se encoja (altura máxima ~50 % de la columna, o la columna entera con su propio
+  desplazamiento y las miniaturas con altura mínima de una fila). Probar con la ventana pequeña y grande.
