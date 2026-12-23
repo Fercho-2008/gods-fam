@@ -316,7 +316,8 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
      «el vídeo termina en 10 segundos». **Botón de fácil acceso para que SION no hable** (silenciar SION), siempre a la vista.
   4. **Preparar un culto entero**: SÍ. SION pregunta paso a paso qué canciones añadir al servicio, qué fuentes (cámaras) y qué
      imágenes o vídeos. Si el usuario dice «no» (o «déjalo»), lo deja en paz y no insiste.
-  5. **Funciones nuevas aprobadas** (ligeras, también en el modo clásico, sin IA):
-     - **Preguntas sobre el programa**: «¿cómo se pone un fondo?» → lo explica o enseña dónde está (reglas, no IA).
+  5. **Funciones nuevas aprobadas** (ligeras; silencio y recordatorios también en el clásico, sin IA):
+     - **Preguntas sobre el programa**: «¿cómo se pone un fondo?» → lo explica o enseña dónde está. **SOLO en el modo avanzado**
+       (corrección del usuario, 23-12-2026: no va en el clásico).
      - **Modo silencio**: responde solo con texto en pantalla, sin voz (momentos de oración). Puede ir con el botón del punto 3.
      - **Recordatorios amables**: «Señor, faltan 5 minutos para empezar y la proyección no está abierta».
