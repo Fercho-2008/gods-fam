@@ -103,8 +103,10 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
 - **ELEGIDAS por el usuario (23-12-2026, segunda ronda)**:
   - SION = **davefx · versión nueva** (`main/es/es_ES/davefx/medium`, CC0) — «tiene más entonación», pero se le nota eco.
     **Ajuste elegido**: el normal del modelo + **0,3 s de silencio entre frases** (`--sentence-silence 0.3`).
-  - SHALOM: la versión «calmada» (duración 1,08) «parece tonta» → probar menos calmada pero tranquila (`shalom.html`:
-    A serena 1,03 · B natural 1,0 · C cercana 0,97).
+  - SHALOM: la versión «calmada» (duración 1,08) «parece tonta». **Ajuste elegido: «cercana»** (algo más viva, sigue tranquila):
+    `--length-scale 0.97 --sentence-silence 0.25 --noise-w 0.8 --noise-scale 0.7`.
+  - EDÉN (provisional): versión nueva de sharvard mujer, `--length-scale 1.0 --noise-scale 0.7 --noise-w 0.85
+    --sentence-silence 0.25` y tono +9 % (frecuencia de reproducción × 1,09). Pendiente de confirmar por el usuario.
   - SHALOM = **sharvard mujer · versión nueva** (`main/es/es_ES/sharvard/medium`, speaker 1, CC BY 3.0).
   - EDÉN = **sharvard mujer con tono más agudo** (misma voz que SHALOM, tono +9 % cambiando la frecuencia de reproducción y más viva).
   - Problemas que nota en todas: **eco, entonación y pausas raras**. Mejoras previstas: ajustes del modelo (ruido, duración,
