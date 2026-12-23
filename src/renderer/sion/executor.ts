@@ -10,6 +10,7 @@ import type { Presentation, Settings } from '@shared/types'
 import { BOOKS } from '@shared/insight/books'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint } from '@shared/sion/interpret'
+import { nameScore } from '@shared/sion/names'
 import { feedPresentation, mediaPresentation } from '@shared/slides'
 import { api } from '../api'
 import { projection } from '../state/projection'
@@ -131,46 +132,7 @@ export async function vocabularyNow(): Promise<string[]> {
   return commandVocabulary((await loadCatalog()).map((c) => c.title))
 }
 
-/** Parecido entre dos palabras (0–1), tolerando una o dos letras mal oídas. */
-function wordSim(a: string, b: string): number {
-  if (a === b) return 1
-  if (a.length >= 4 && (b.startsWith(a) || a.startsWith(b))) return 0.85
-  const m = a.length
-  const n = b.length
-  if (Math.abs(m - n) > 2) return 0
-  const d: number[] = Array.from({ length: n + 1 }, (_, j) => j)
-  for (let i = 1; i <= m; i++) {
-    let prev = d[0]
-    d[0] = i
-    for (let j = 1; j <= n; j++) {
-      const tmp = d[j]
-      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
-      prev = tmp
-    }
-  }
-  const dist = d[n]
-  const max = Math.max(m, n)
-  return max >= 5 && dist === 1 ? 0.8 : max >= 7 && dist === 2 ? 0.6 : 0
-}
-
-const STOP = new Set(['el', 'la', 'los', 'las', 'de', 'del', 'y', 'a', 'en', 'un', 'una', 'mi', 'tu', 'su', 'que'])
-const toks = (s: string): string[] => norm(s).split(' ').filter((w) => w && !STOP.has(w))
-const DIGIT_WORDS = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
-/** «cámara uno» ↔ «Cámara 1» */
-const withDigits = (s: string): string => norm(s).replace(/\b(uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/g, (w) => String(DIGIT_WORDS.indexOf(w === 'una' ? 'uno' : w) + 1))
-
-/** Puntuación (0–1) de un nombre frente a lo oído: palabras oídas presentes en el nombre, y al revés. */
-export function nameScore(query: string, title: string): number {
-  const one = (a: string, b: string): number => {
-    if (norm(a) === norm(b)) return 1
-    const q = toks(a)
-    const t = toks(b)
-    if (!q.length || !t.length) return 0
-    const cover = (x: string[], y: string[]): number => x.reduce((s, w) => s + Math.max(...y.map((z) => wordSim(w, z))), 0) / x.length
-    return cover(q, t) * 0.65 + cover(t, q) * 0.35
-  }
-  return Math.max(one(query, title), one(withDigits(query), withDigits(title)))
-}
+// el parecido de nombres está en @shared/sion/names (nameScore)
 
 async function present(c: Candidate, settings: Settings | null): Promise<Presentation | null> {
   if (c.kind === 'song') return songToPresentation(c.id, settings)
@@ -204,6 +166,13 @@ async function doNamed(query: string, hint: NamedHint | undefined, project: bool
     .map((c) => ({ c, s: nameScore(query, c.title) }))
     .filter((x) => x.s >= 0.5)
     .sort((a, b) => b.s - a.s)
+  if (!ranked.length && hint === 'camera' && pool.length) {
+    // nombres de aparatos (marcas, siglas) se oyen mal: en vez de «no lo encuentro», ofrece las fuentes que hay
+    if (pool.length === 1) return prepareItem(pool[0], project, settings)
+    const options = pool.slice(0, 3)
+    const names = options.map((o, i) => `${['la primera', 'la segunda', 'la tercera'][i]}, ${o.title}`).join('; ')
+    return { say: `No le he entendido el nombre. Tengo estas fuentes: ${names}${pool.length > 3 ? '; y más' : ''}. ¿Cuál?`, ask: { type: 'choose-item', options, project } }
+  }
   if (!ranked.length) return { say: hint ? `No he encontrado ${KIND_WORD[hint]} «${query}».` : `No he encontrado «${query}».` }
   const top = ranked[0]
   const close = ranked.filter((x) => x.c.id !== top.c.id && x.s >= top.s - 0.08)

@@ -303,7 +303,13 @@ export class SionEngine {
     }
   }
 
+  /** La escucha la pide el ordenador (botón «Hablar», Esc): vuelve a contar su micrófono. */
+  fromPc(): void {
+    this.phoneOwned = false
+  }
+
   private fireWake(): void {
+    this.phoneOwned = false
     const buffered = this.utter
     this.utter = []
     this.utterLen = 0
@@ -326,6 +332,7 @@ export class SionEngine {
     }
     const conf = head.length ? head.reduce((s, w) => s + w.conf, 0) / head.length : 0
     if (conf < wakeMinConf(this.sensitivity)) return
+    this.phoneOwned = false
     this.emit({ type: 'wake' })
     // la orden pudo decirse de un tirón («Oye SION, pon Génesis 1:1»): se reconoce también lo ya oído
     this.listenCommand(buffered)
@@ -439,6 +446,7 @@ export class SionEngine {
 
   /** Cancela la escucha de una orden. */
   cancel(): void {
+    this.phoneOwned = false
     this.endCommand()
     this.resume()
   }
@@ -451,7 +459,8 @@ export class SionEngine {
 
   /** Vuelve a esperar «Oye …» (con un detector nuevo: lo oído antes se descarta). */
   resume(): void {
-    this.phoneOwned = false
+    // phoneOwned se conserva: si la conversación venía del móvil, la pregunta siguiente («¿Lo proyecto?») también se le contesta desde el móvil.
+    // Solo cuenta fuera de la espera: un «Oye …» al ordenador (o su botón «Hablar») lo devuelve al micrófono del ordenador.
     if (this.mode === 'off') return
     this.utter = []
     this.utterLen = 0

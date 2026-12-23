@@ -139,7 +139,7 @@ class Controller {
     this.scraps = 0
     stopSpeaking()
     setSion({ status: 'waking' })
-    this.engine.listenCommand()
+    this.engine.listenCommand(true)
   }
 
   /** Cancela la escucha (Esc o el botón otra vez). */
@@ -155,6 +155,7 @@ class Controller {
     this.busy = true
     this.engine.mute()
     setSion({ status: 'processing', heard: text, text: 'Procesando…', level: 0 })
+    console.info('SION oyó:', text, '→', JSON.stringify(interpret(text)))
     try {
       // «oye» mal oído delante: se quita con la palabra siguiente (el nombre) antes de entender la orden
       const lead = /^(oye|oyes|oyen|oyé|hoy|olle|oie|oí|oe) \S+ (.+)$/.exec(text)
@@ -184,6 +185,7 @@ class Controller {
       this.misses = 0
       setSion({ status: 'executing' })
       const reply = await execute(intent, this.settings, this.actions ?? undefined)
+      console.info('SION responde:', reply.say)
       await this.say(reply.say)
       if (intent.kind === 'disable') {
         this.actions?.update({ sion: { enabled: false } })

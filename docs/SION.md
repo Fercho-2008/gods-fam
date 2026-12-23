@@ -165,3 +165,20 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
 - Modelo de voz en el instalador: los workflows de GitHub ejecutan `node scripts/sion-modelo.mjs` antes de compilar
   (comprueba SHA256) y `abrir-gods-fam.ps1` lo descarga si falta.
 - 0.4.0: `jarvis` unida a `main`; SION sigue apagado por defecto (`sion.enabled` false).
+
+## 23-12-2026 · Móvil, fuentes y barra
+- ✅ **Pulsar y hablar en directo desde el móvil**: antes el móvil grababa y enviaba al soltar, y mientras tanto el ordenador
+  escuchaba con SU micrófono. Ahora PhoneMic manda trozos de 250 ms a `/api/voice-stream?ptt=start|more|end`
+  (servidor: `VoiceMode`), el motor (`phoneTalk`) se pone a escuchar SOLO al móvil (`phoneOwned`: el micrófono del ordenador
+  no cuenta ni mueve la esfera) y al soltar añade 1 s de silencio. Al pulsar en el móvil, el móvil manda (descarta una escucha
+  que hubiera empezado el ordenador). Las preguntas siguientes («¿Lo proyecto?», «¿Perdone?») también se contestan desde el
+  móvil: `resume()` ya no suelta `phoneOwned`; lo sueltan un «Oye …» al ordenador, su botón «Hablar» (`listen` con `pc`) y Esc.
+  Probado (`tests/lab/sion-movil.mjs`, `GF_PC_MIC` = el ordenador oyendo otra frase con «Oye Sion»): respuesta en 3 s.
+- ✅ **Fuentes por voz**: «prepara/proyecta la cámara/fuente/capturadora/obs + nombre». Parecido de nombres sacado a
+  `src/shared/sion/names.ts` (puro, con pruebas `tests/unit/sion-names.test.ts`): por cómo suena (`soundKey`: «chico ni» =
+  «Chicony»), siglas deletreadas («u ese be» = USB, «o be ese» = OBS), números con palabras. Si pide una cámara/fuente y no
+  entiende el nombre, ofrece las que hay («la primera…, ¿Cuál?»); con una sola, la usa. Probado en la app real con voz sintética
+  (`tests/lab/sion-fuentes.mjs`). OJO: el modelo de voz no conoce palabras que no son españolas (las ignora el guiado): con
+  nombres en español («Cámara del púlpito») se entiende mejor.
+- ✅ Barra: los textos ya no se montan; de 1200 px arriba caben todos (en 1366 los nombres largos en dos líneas); por debajo de
+  1100 solo iconos (antes esa regla no valía con el diseño Mac). `tests/lab/barra.mjs`.

@@ -9,7 +9,9 @@ export type EngineCommand =
   | { cmd: 'start'; micId: string; micLabel: string; wake: boolean; sensitivity: number }
   | { cmd: 'configure'; wake: boolean; sensitivity: number }
   | { cmd: 'vocab'; words: string[] }
-  | { cmd: 'listen' | 'mute' | 'resume' | 'cancel' | 'stop' }
+  | { cmd: 'mute' | 'resume' | 'cancel' | 'stop' }
+  /** pc: la escucha la pide el ordenador (botón «Hablar»): vuelve a contar su micrófono aunque la última orden viniera del móvil */
+  | { cmd: 'listen'; pc?: boolean }
   /** Solo del proceso principal (voz del móvil): PCM 16 bits, 16 kHz, mono. */
   | { cmd: 'phone' | 'phoneStream'; pcm: Uint8Array }
   | { cmd: 'phoneTalk'; part: 'start' | 'more' | 'end'; pcm: Uint8Array }
@@ -73,8 +75,8 @@ export class RemoteEngine {
     this.send({ cmd: 'vocab', words })
   }
 
-  listenCommand(): void {
-    this.send({ cmd: 'listen' })
+  listenCommand(pc = false): void {
+    this.send({ cmd: 'listen', pc })
   }
   mute(): void {
     this.send({ cmd: 'mute' })

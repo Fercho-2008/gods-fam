@@ -30,6 +30,7 @@ window.sionHost.onCommand(async (raw) => {
         engine.setVocab(c.words)
         break
       case 'listen':
+        if (c.pc) engine.fromPc()
         engine.listenCommand()
         break
       case 'mute':
