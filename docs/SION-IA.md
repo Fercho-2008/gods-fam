@@ -176,6 +176,43 @@ no van dentro del instalador. Se usan en el modo clásico y en el avanzado. Si f
 - **El modelo nunca escribe versículos de memoria** (los modelos pequeños se los inventan o los cambian). Todo texto bíblico y
   toda cita sale de las Biblias instaladas o de INSIGHT mediante herramientas; si no lo encuentra, lo dice.
 
+## Pruebas de concepto (23-12-2026, PC de la 940M: i7-6700K, 16 GB, todo en el procesador)
+
+Carpetas fuera del repositorio: `C:\Users\82sev\Desktop\APP\sion-cerebro-prueba` (llama.cpp b13661 CPU x64, 26 MB, MIT +
+modelos) y `sion-voces-prueba`. Script de la prueba: conversación + 3 herramientas simuladas (`insight_buscar`,
+`proyectar_pasaje`, `anadir_al_servicio`) con la ficha de SION; llama-server con `--jinja`, 4 hilos, prioridad baja,
+contexto 4096, Qwen3 sin «modo pensar» (`enable_thinking:false`).
+
+| Prueba | Qwen3-1.7B Q8_0 (1,7 GB) | Qwen3-4B Q4_K_M (2,3 GB) |
+|---|---|---|
+| Carga del modelo | 1,6 s | 3,8 s |
+| Velocidad | ~10 palabras/s (tokens/s) | ~7 tokens/s |
+| Saludo (1.ª pregunta, procesa la ficha y herramientas) | 12,8 s | 20 s |
+| «¿Qué versículos van con el arrepentimiento?» | ✅ pide `insight_buscar("arrepentimiento")` en 3,1 s | ✅ igual, 4,5 s |
+| Contesta con el resultado y ofrece proyectar | ✅ 10 s (pero se le escapó un «¿Quieres…?» = tuteo) | ✅ 13 s, siempre de usted |
+| «El de Juan, proyéctalo» (contexto) | ✅ `proyectar_pasaje("1 Juan 1:9")` 5,2 s | ✅ igual, 7,3 s |
+| «¿Qué significa Juan 3:16?» | explica de memoria (sin citar texto) | ✅ pide buscar el pasaje antes (cumple la regla) |
+| Memoria del proceso | 2,3 GB | 4,8 GB |
+
+Conclusiones:
+- **Funciona en el PC de pruebas**: entiende, usa herramientas y mantiene el contexto. Respuestas de 3 a 13 s (la primera
+  más lenta; llama-server reaprovecha la ficha en las siguientes).
+- **940M → Qwen3-1.7B** (probar la versión Q4_K_M, ~1,1 GB, más rápida y ligera). Hay que vigilar el tuteo (ejemplos en la ficha
+  y corrección automática de «quieres/puedes…»).
+- **Iglesia (RTX 2060) → Qwen3-4B en la tarjeta** (~2,5 GB de memoria de vídeo, mucho más rápido); 8B solo si la tarjeta es de
+  12 GB y OBS deja hueco. Medir allí.
+- **Voz de Bruno con sherpa-onnx: NO funciona** (las voces «nuevas» de Piper usan fonemas de varios caracteres, p. ej. «aɪ»,
+  que sherpa no lee). Bruno necesita Piper 1.5 (GPL-3). Nota: el Piper antiguo (MIT) también lleva espeak-ng, que es GPL, así
+  que la GPL ya estaba presente en cualquier opción con Piper: se usará **como programa aparte** (no mezclado con el código de
+  GOD'S FAM), con su licencia y enlace al código. Revisar si algún día se vende.
+
+## Tamaño (estimación, 23-12-2026)
+
+- Hoy (0.5.0): instalador **140 MB**; instalado ronda los 400 MB (Electron + modelo de voz de SION clásico).
+- Con SION inteligente: el instalador sube poco (llama.cpp CPU 26 MB; Piper 1.5 ~60-100 MB). Lo grande se descarga aparte
+  y solo si se activa: voces ~200 MB; cerebro ~1,1-1,7 GB (940M) o ~2,5 GB (+ motor CUDA 230-400 MB) en la iglesia.
+  Total en disco con todo: ~2-2,5 GB en el PC de pruebas, ~3,5-4 GB en el de la iglesia.
+
 ## 4. Lo difícil o limitado (dicho al usuario)
 
 - Con la 940M el modo avanzado irá lento (segundos por respuesta) y la voz libre entenderá peor que el chat escrito.
