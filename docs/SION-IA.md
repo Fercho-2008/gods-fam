@@ -359,3 +359,7 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   servicio: la **prepara** (Preparado); otro doble clic en esa misma canción ya preparada la **proyecta**. Para añadir al servicio quedan
   el botón «Añadir al servicio», arrastrar y el clic derecho. Cambiar también el texto de ayuda del servicio vacío («…o haz doble clic
   en una canción») y la e2e que lo use.
+- 23-12-2026: **Ideas de manejo aprobadas (0.6.0)**: (1) doble clic = preparar / otro doble clic = proyectar también en **Biblia y
+  Medios**; (2) **Intro** sobre lo seleccionado = preparar, Intro otra vez = proyectar; (3) **búsqueda por letras** en las listas
+  (escribir «sub» salta a «Sublime gracia»). Recientes: solo hacen falta en versículos y ya existen. Descartado: marcar lo ya cantado.
+  (La limpieza de la interfaz se está hablando: NO apuntar nada hasta que el usuario la concrete.)
