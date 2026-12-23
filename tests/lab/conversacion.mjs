@@ -2,7 +2,7 @@
 // que el cerebro las convierte en órdenes de GOD'S FAM (o responde de usted).
 // Uso: node tests/lab/conversacion.mjs [carpeta de capturas]
 import { _electron as electron } from 'playwright-core'
-import { mkdtempSync, existsSync, mkdirSync, cpSync, linkSync } from 'node:fs'
+import { mkdtempSync, existsSync, readFileSync, mkdirSync, cpSync, linkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -103,6 +103,12 @@ try {
   check(/Aviso/i.test(r), 'Aviso en pantalla')
   r = await ask('qué hay en el servicio')
   check(/Sublime gracia/.test(r), 'Dice lo que tiene el servicio')
+  r = await ask('recuerda que el pastor se llama Andrés')
+  check(/recordar/i.test(r) && existsSync(join(dataDir, 'sion', 'memoria.json')), 'Memoria: guarda lo que se le pide')
+  r = await ask('¿Cómo se llama el pastor?')
+  check(/Andr[eé]s/i.test(r), 'Memoria: el cerebro lo usa al conversar')
+  r = await ask('olvida lo del pastor')
+  check(/Olvidado/i.test(r) && !/Andr/.test(readFileSync(join(dataDir, 'sion', 'memoria.json'), 'utf8')), 'Memoria: olvida cuando se le pide')
   if (shots) await page.screenshot({ path: join(shots, 'conversacion.png') })
 } finally {
   for (const l of (await import('node:fs')).readFileSync(join(dataDir, 'logs', (await import('node:fs')).readdirSync(join(dataDir, 'logs'))[0]), 'utf8').split('\n').filter((l) => /SION cerebro/.test(l))) console.log('   [tiempos]', l.trim())

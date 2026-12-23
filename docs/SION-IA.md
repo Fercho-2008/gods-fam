@@ -271,7 +271,12 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   estado «error» (sin micrófono), no es un fallo. **Ajuste del humor** (`sion.humor` none/subtle/more, selector en el panel).
   **Permisos** (`src/shared/sion/permissions.ts`): lo delicado que el cerebro pide sin que el usuario lo haya dicho con sus palabras
   se pregunta antes («¿Pongo la pantalla en negro?»); nunca proyecta sin pedirlo (lo deja en Preparado). Prueba real 11/11.
-  **SIGUIENTE**: pieza 4, memoria duradera: «recuerda que…» / «qué recuerdas» / «olvida…», archivo en %APPDATA%\GodsFam\sion\memoria.json
+  ~~SIGUIENTE: pieza 4~~ HECHO (ver abajo). Plan original de la memoria: «recuerda que…» / «qué recuerdas» / «olvida…», archivo en %APPDATA%\GodsFam\sion\memoria.json
   (proceso principal, canales sion:mem*), se mete resumida en la ficha del cerebro, compartida por los tres; preguntar antes de
   guardar algo que el cerebro haya notado por su cuenta. Luego: oídos (Whisper), voces naturales, preparar un culto entero, alertas
   habladas, saludo solo la primera vez, informe final. Semana de créditos al 83 % (se renueva el 24-12 a las 02:00); parar sobre el 95 %.
+- 23-12-2026: **Pieza 4, memoria duradera** ✅: `src/main/sion/memory.ts` (`%APPDATA%\GodsFam\sion\memoria.json`, máx. 60, escritura
+  segura), canales `sion:memList/memAdd/memRemove`, `renderer/sion/memoryStore.ts`, intenciones `memAdd/memList/memForget` (valen en el
+  modo clásico), las 12 últimas van en la ficha del cerebro, lista con «Olvidar» en el panel. Si el cerebro quiere guardar algo que el
+  usuario no pidió recordar, pregunta antes. Prueba real 14/14 (incluye «¿Cómo se llama el pastor?» → «Andrés»). 216 unitarias.
+  **SIGUIENTE**: 2b oídos (Whisper) o voces naturales (Piper); luego preparar un culto entero, alertas habladas, saludo, informe final.
