@@ -31,7 +31,12 @@ try {
   if (!existsSync(join(tmp, NAME, 'am', 'final.mdl'))) throw new Error('El ZIP no tiene la estructura esperada.')
   mkdirSync(join('resources', 'sion'), { recursive: true })
   execFileSync('tar', ['-czf', join(process.cwd(), out), '-C', tmp, NAME])
-  writeFileSync(join('resources', 'sion', 'LEEME.txt'), readFileSync(join(tmp, NAME, 'README')).toString() + '\n\nModelo Vosk ' + NAME + ' — licencia Apache-2.0 (https://alphacephei.com/vosk/models).\n')
+  // LEEME.txt está en el repositorio: solo se escribe si su contenido cambia (sin contar los saltos de línea). Si no,
+  // git lo vería como «cambio local» y el acceso directo dejaría de actualizar la copia del escritorio.
+  const leeme = join('resources', 'sion', 'LEEME.txt')
+  const text = readFileSync(join(tmp, NAME, 'README')).toString() + '\n\nModelo Vosk ' + NAME + ' — licencia Apache-2.0 (https://alphacephei.com/vosk/models).\n'
+  const norm = (s) => s.replace(/\r\n/g, '\n').trim()
+  if (!existsSync(leeme) || norm(readFileSync(leeme, 'utf8')) !== norm(text)) writeFileSync(leeme, text)
   console.log('Modelo de SION preparado: ' + out)
 } catch (e) {
   if (!optional) throw e

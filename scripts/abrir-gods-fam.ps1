@@ -16,6 +16,10 @@ Write-Host "`n  GOD'S FAM`n  One family. One purpose. One worship.`n"
 
 # 1. Actualizar desde GitHub
 if (Get-Command git -ErrorAction SilentlyContinue) {
+  # archivos que genera la propia compilación (no son cambios del usuario): se dejan como en GitHub antes de actualizar
+  foreach ($gen in @('resources/sion/LEEME.txt')) {
+    if (git status --porcelain -- $gen) { git checkout -q -- $gen 2>$null }
+  }
   $dirty = git status --porcelain --untracked-files=no
   if ($dirty) {
     Say 'Hay cambios locales sin subir: se abre la versión de esta carpeta sin actualizar.'
