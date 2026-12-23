@@ -191,3 +191,8 @@ Opinión del usuario tras probarlo con su voz: no entendía bien, había que esp
     INSIGHT con `React.lazy`: se cargan la primera vez que se abren. Paquete principal 696 → 412 KB.
   · SION encendido ≈ +400 MB (motor de voz 260 MB); al apagarlo se libera casi todo (quedan ~120 MB que Chromium no
     devuelve hasta reiniciar). Probado: `audio-service-quit-timeout-ms` no cierra el servicio de audio en Electron 45 (descartado).
+- ✅ **Modo ligero** (23-12-2026, el usuario lo pidió): ajuste `ui.light` (Ajustes → General, `#set-light`) → `<html data-light>`.
+  CSS al final de looks.css: sin transiciones, sombras, desenfoques ni sombras de texto en la ventana; las animaciones duran
+  0,001 ms (siguen lanzando `animationend`). NO toca `.sv` (lo proyectado y sus vistas previas). Miniaturas de vídeo = icono
+  (sin un `<video>` por miniatura). Con la proyección abierta, el monitor En directo va sin `motion` (no decodifica el vídeo
+  ni abre la cámara por segunda vez). Prueba: `tests/lab/ligero.mjs`.

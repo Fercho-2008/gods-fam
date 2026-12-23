@@ -151,8 +151,11 @@ export const SettingsSchema = z.object({
       seconds: z.boolean().default(false)
     })
     .prefault({}),
-  /** look = diseño del programa (solo aspecto): clásico (el de siempre), moderno o estilo Mac. */
-  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('mac'), lookV: z.number().int().default(2), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
+  /**
+   * look = diseño del programa (solo aspecto): clásico (el de siempre), moderno o estilo Mac.
+   * light = modo ligero para ordenadores lentos: sin efectos en la ventana y sin vídeo repetido en el monitor «En directo».
+   */
+  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('mac'), lookV: z.number().int().default(2), light: z.boolean().default(false), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
   /** GOD'S FAM CHECK y vigilancia del equipo. */
   check: z
     .object({

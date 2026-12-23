@@ -161,6 +161,16 @@ function General(): JSX.Element {
         <span className="muted">Solo cambia el aspecto de esta ventana (no lo que se proyecta). Puedes volver al clásico cuando quieras.</span>
       </div>
       <div className="field">
+        <label className="row chk">
+          <input id="set-light" type="checkbox" checked={!!s.ui.light} onChange={(e) => void updateSettings({ ui: { light: e.target.checked } })} />
+          Modo ligero (para ordenadores lentos)
+        </label>
+        <span className="muted">
+          Quita sombras, desenfoques y animaciones de esta ventana, y los vídeos de la biblioteca se ven con un icono. Con la proyección abierta,
+          el monitor «En directo» muestra los vídeos y las cámaras quietos en lugar de reproducirlos otra vez. Lo que se proyecta no cambia.
+        </span>
+      </div>
+      <div className="field">
         <label>Guardado automático</label>
         <span className="muted">Cada cambio se guarda en la base de datos al instante. No hace falta guardar a mano.</span>
       </div>

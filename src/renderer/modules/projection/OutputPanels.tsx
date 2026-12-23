@@ -105,6 +105,8 @@ export function LivePanel(): JSX.Element {
   const liveVideo = live?.style === 'media' && live.slides[liveIndex]?.media?.kind === 'video'
   const liveTimer = live?.style === 'timer' ? live.slides[liveIndex]?.timer : undefined
   const on = status.open
+  // modo ligero: con la proyección abierta, el monitor no reproduce otra vez el vídeo ni abre otra vez la cámara
+  const light = !!useApp().settings?.ui.light
   const where = status.windowed ? `${status.displayLabel} (misma pantalla: Esc para volver)` : status.displayLabel
   const layout = useDefaultLayout({ id: 'gf-live-split', storage: localStorage })
   return (
@@ -135,7 +137,7 @@ export function LivePanel(): JSX.Element {
             <div className={`monitor live${on ? ' on' : ''} has-slide`}>
               <span className="badge">LIVE</span>
               {live || mode !== 'show' || backgrounds.song || ps.alert || ps.clock ? (
-                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : backgrounds.song ? 'clear' : 'black'} backgrounds={backgrounds} motion transition={transitionMs} video={video} audio={!on} timer={timer} alert={ps.alert} clock={ps.clock} />
+                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : backgrounds.song ? 'clear' : 'black'} backgrounds={backgrounds} motion={!(light && on)} transition={transitionMs} video={video} audio={!on} timer={timer} alert={ps.alert} clock={ps.clock} />
               ) : (
                 <div className="monitor-idle">
                   <img src={logo} alt="" draggable={false} />

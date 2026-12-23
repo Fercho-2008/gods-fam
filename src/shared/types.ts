@@ -148,7 +148,7 @@ export interface Settings {
   clock: ClockConfig
   emergency: { text: string }
   displayProfiles: DisplayProfile[]
-  ui: { thumbSize: number; look: UiLook; lookV: number; mode: 'produccion' | 'sunday' }
+  ui: { thumbSize: number; look: UiLook; lookV: number; light: boolean; mode: 'produccion' | 'sunday' }
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
   remote: { enabled: boolean; port: number; pin: string; layout: import('./remote').RemoteLayout }

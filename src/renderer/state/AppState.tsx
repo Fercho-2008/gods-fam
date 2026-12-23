@@ -51,6 +51,10 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
   useEffect(() => {
     document.documentElement.dataset.look = look
   }, [look])
+  const light = !!settings?.ui.light
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-light', light)
+  }, [light])
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [service, setServiceRaw] = useState<ServiceWithItems | null>(null)
   // cada cambio del servicio queda en el historial de deshacer

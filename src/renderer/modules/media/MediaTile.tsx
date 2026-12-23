@@ -3,13 +3,18 @@ import { BookOpen, Film, Music, Plus, Timer } from 'lucide-react'
 import type { MediaItem } from '@shared/types'
 import { api } from '../../api'
 import { mediaChanged, mediaUrl } from '../../state/media'
+import { useApp } from '../../state/AppState'
 
 /** Miniatura de una imagen o un vídeo (los vídeos muestran un fotograma fijo y una marca de película). */
 export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
+  // modo ligero: los vídeos no abren un reproductor por miniatura (solo el icono de película)
+  const light = !!useApp().settings?.ui.light
   return (
     <span className="mthumb">
       {m.kind === 'image' ? (
         <img src={mediaUrl(m)} alt="" draggable={false} loading="lazy" />
+      ) : light ? (
+        <span className="mthumb-light" aria-hidden><Film size={28} /></span>
       ) : (
         // el fotograma elegido por el usuario (clic derecho → Elegir miniatura) o, si no, el del medio segundo
         <video key={m.thumbAt ?? 'auto'} src={mediaUrl(m) + '#t=' + (m.thumbAt ?? 0.5)} muted preload="metadata" />

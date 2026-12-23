@@ -271,3 +271,17 @@ html[data-look='mac'] {
 [data-look='mac'] .tb-check svg { color: #ff453a; }
 /* barra de estado fina y centrada */
 [data-look='mac'] .statusbar { justify-content: center; color: #8e8e96; }
+/* ------------------------------------------------------------------ Modo ligero (Ajustes → General)
+   Ordenadores lentos: fuera sombras, desenfoques y transiciones de la ventana; las animaciones terminan al instante
+   (siguen avisando de que acabaron). Lo proyectado y sus vistas previas (.sv) no cambian: su fundido es otro ajuste. */
+:root[data-light] *:not(:where(.sv, .sv *)),
+:root[data-light] *:not(:where(.sv, .sv *))::before,
+:root[data-light] *:not(:where(.sv, .sv *))::after {
+  transition: none !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+:root[data-light] .mthumb-light { display: grid; place-items: center; width: 100%; height: 100%; background: #1a1d22; color: #8b93a1; }
