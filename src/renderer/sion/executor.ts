@@ -182,6 +182,19 @@ async function doNamed(query: string, hint: NamedHint | undefined, project: bool
   return { say: `Tengo varias: ${names}. ¿Cuál?`, ask: { type: 'choose-item', options, project } }
 }
 
+/** Para el modo avanzado: títulos exactos que se parecen a lo dicho (el cerebro los usa antes de pedir la orden). */
+export async function searchCatalog(query: string, kind?: NamedHint): Promise<{ tipo: string; titulo: string }[]> {
+  const all = await loadCatalog()
+  const pool = kind ? all.filter((c) => c.kind === kind) : all
+  const word: Record<NamedHint, string> = { song: 'canción', video: 'vídeo', image: 'imagen', camera: 'cámara' }
+  return pool
+    .map((c) => ({ c, s: nameScore(query, c.title) }))
+    .filter((x) => x.s >= 0.4)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 6)
+    .map((x) => ({ tipo: word[x.c.kind], titulo: x.c.title }))
+}
+
 function doProject(): Reply {
   const s = projection.get()
   if (!s.preview || !s.preview.slides.length) return { say: 'No hay ningún contenido preparado.' }

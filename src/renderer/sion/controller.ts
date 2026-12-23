@@ -8,7 +8,9 @@ import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
-import { execute, resetMemory, vocabularyNow, type Actions } from './executor'
+import { execute, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
+import { converse } from './converse'
+import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
 
@@ -163,7 +165,18 @@ class Controller {
     this.idle()
   }
 
-  private async handle(text: string): Promise<void> {
+  /** Frase escrita en el chat de SION: mismo camino que una orden oída, sin el micrófono. */
+  async ask(text: string): Promise<void> {
+    if (!this.cfg?.enabled) return
+    await this.handle(text, true)
+  }
+
+  /** Modo avanzado: ¿esta intención la decide mejor el cerebro? Las órdenes exactas siguen siendo instantáneas. */
+  private wantsBrain(intent: Intent): boolean {
+    return !!this.cfg?.advanced && (intent.kind === 'unknown' || intent.kind === 'named' || intent.kind === 'maybe')
+  }
+
+  private async handle(text: string, typed = false): Promise<void> {
     if (this.busy) return
     this.busy = true
     this.engine.mute()
@@ -181,7 +194,7 @@ class Controller {
         const alt = interpret(words.slice(k).join(' '))
         if (alt.kind !== 'unknown') intent = alt
       }
-      if (intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
+      if (!typed && intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
         // tras «Oye SION» y una pausa llega solo el nombre o un ruido: no es la orden, se sigue escuchando en silencio
         this.scraps++
         this.busy = false
@@ -190,14 +203,34 @@ class Controller {
         return
       }
       this.scraps = 0
-      if (intent.kind === 'unknown') {
+      let reply: Reply | null = null
+      if (this.wantsBrain(intent)) {
+        setSion({ text: 'Pensando…' })
+        const run = (i: Intent): Promise<Reply> => {
+          setSion({ status: 'executing' })
+          return execute(i, this.settings, this.actions ?? undefined)
+        }
+        const said = lead ? lead[2] : text
+        const ans = await converse(this.cfg!.assistant, said, run).catch((e) => {
+          console.warn('SION: cerebro no disponible, sigue el modo clásico', e)
+          return null
+        })
+        if (ans) {
+          intent = ans.intent ?? { kind: 'unknown', text }
+          reply = ans.reply ?? { say: ans.say }
+        }
+      }
+      if (!reply && intent.kind === 'unknown') {
         this.busy = false
-        await this.miss()
+        if (typed) {
+          await this.say('No he entendido la orden.')
+          this.idle()
+        } else await this.miss()
         return
       }
       this.misses = 0
       setSion({ status: 'executing' })
-      const reply = await execute(intent, this.settings, this.actions ?? undefined)
+      reply ??= await execute(intent, this.settings, this.actions ?? undefined)
       console.info('SION responde:', reply.say)
       await this.say(reply.say)
       if (intent.kind === 'disable') {

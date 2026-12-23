@@ -77,7 +77,7 @@ export function systemPrompt(id: AssistantId, humor: 'none' | 'subtle' | 'more' 
 /** Herramientas (formato de chat con funciones) que el cerebro puede pedir. */
 export const BRAIN_TOOLS = [
   {
-    type: 'function',
+    type: 'function' as const,
     function: {
       name: 'orden',
       description: 'Ejecuta una orden en GOD\'S FAM. La frase debe ser una de las de la lista de normas.',
@@ -85,7 +85,7 @@ export const BRAIN_TOOLS = [
     }
   },
   {
-    type: 'function',
+    type: 'function' as const,
     function: {
       name: 'buscar',
       description: 'Busca canciones, vídeos, imágenes o cámaras de GOD\'S FAM por su nombre aproximado y devuelve los títulos exactos.',
