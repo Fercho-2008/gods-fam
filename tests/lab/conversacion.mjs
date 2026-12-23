@@ -52,6 +52,18 @@ try {
     return text
   }
 
+  if (process.env.GF_ESFERA) {
+    // capturas de la esfera pensando (color de «pensando») y respondiendo
+    await page.fill('.sion-chat input', '¿Me cuenta algo bonito de la Biblia?')
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: join(shots, 'esfera-pensando.png') })
+    await page.waitForFunction(() => document.querySelector('.sion-state')?.textContent === 'Respondiendo', null, { timeout: 60000 }).catch(() => {})
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(shots, 'esfera-hablando.png') })
+    await app.close()
+    process.exit(0)
+  }
   let r = await ask('ponme sublime gracia')
   check(/Sublime gracia/i.test(r) && /prepar/i.test(r), 'Frase libre → prepara la canción con su título exacto')
   r = await ask('sácame en pantalla el salmo 23 versículo 1')

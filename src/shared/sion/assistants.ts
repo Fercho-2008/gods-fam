@@ -14,12 +14,14 @@ export interface Assistant {
   variants: string[]
   /** Colores de la esfera: principal, secundario y núcleo (RGB). */
   colors: [number, number, number][]
+  /** Color de la esfera mientras piensa (procesando), elegido por el usuario el 23-12-2026. */
+  thinking: [number, number, number]
 }
 
 export const ASSISTANTS: Record<AssistantId, Assistant> = {
-  sion: { id: 'sion', name: 'SION', voice: 'Pablo', variants: ['sión', 'sion', 'sí on', 'si on', 'zion'], colors: [[255, 45, 35], [255, 190, 70], [255, 245, 225]] },
-  shalom: { id: 'shalom', name: 'SHALOM', voice: 'Helena', variants: ['shalom', 'salón', 'jalón'], colors: [[240, 244, 255], [175, 200, 235], [255, 255, 255]] },
-  eden: { id: 'eden', name: 'EDÉN', voice: 'Laura', variants: ['edén', 'eden'], colors: [[45, 220, 115], [248, 195, 75], [235, 255, 240]] }
+  sion: { id: 'sion', name: 'SION', voice: 'Pablo', variants: ['sión', 'sion', 'sí on', 'si on', 'zion'], colors: [[255, 45, 35], [255, 190, 70], [255, 245, 225]], thinking: [255, 196, 40] },
+  shalom: { id: 'shalom', name: 'SHALOM', voice: 'Helena', variants: ['shalom', 'salón', 'jalón'], colors: [[240, 244, 255], [175, 200, 235], [255, 255, 255]], thinking: [100, 185, 255] },
+  eden: { id: 'eden', name: 'EDÉN', voice: 'Laura', variants: ['edén', 'eden'], colors: [[45, 220, 115], [248, 195, 75], [235, 255, 240]], thinking: [30, 215, 205] }
 }
 
 /** Voz que existe en todos los Windows en español: se usa si falta la del asistente. */

@@ -69,6 +69,10 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
     let last = 0
     let raf = 0
     let smooth = 0
+    // mezcla hacia el color de «pensando» (sube y baja suave) y pulso de tamaño con la voz (solo transform: barato)
+    let think = 0
+    let lastScale = 1
+    const mixc = (p: number[], q: number[], f: number): [number, number, number] => [0, 1, 2].map((i) => Math.round(p[i] + (q[i] - p[i]) * f)) as [number, number, number]
     // 60 fps (movimiento suave); si un ordenador no llega, baja solo a 30 fps sin saltos
     let cost = 0
     let minGap = 0
@@ -84,13 +88,22 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
       // volumen de quien habla: usted (micrófono) o el asistente (su propia voz, tramo a tramo)
       const voice = speakingLevel()
       const target =
-        voice !== null ? Math.min(1, voice * 1.15) : st === 'listening' || st === 'waking' ? Math.min(1, s.level * 1.4) : st === 'processing' || st === 'executing' ? 0.25 : 0.08
+        voice !== null ? Math.min(1, voice * 1.6) : st === 'listening' || st === 'waking' ? Math.min(1, s.level * 2) : st === 'processing' || st === 'executing' ? 0.25 : 0.08
       // sube al momento y baja más despacio: el movimiento se nota y no tiembla
       // (por tiempo, no por fotograma: igual a 60 que a 30 fps)
       smooth += (target - smooth) * (1 - Math.pow(target > smooth ? 0.4 : 0.82, dt * 30))
       const sp = st === 'processing' || st === 'executing' ? 2.4 : st === 'error' ? 0.4 : 1
-      const m = st === 'error' ? ([255, 120, 60] as [number, number, number]) : main
-      anim.draw(x, reduced ? dt * 0.25 : dt, reduced ? smooth * 0.4 : smooth, { main: m, second, core }, sp)
+      const busy = st === 'processing' || st === 'executing'
+      think += ((busy ? 1 : 0) - think) * (1 - Math.pow(0.85, dt * 30))
+      const m = st === 'error' ? ([255, 120, 60] as [number, number, number]) : think > 0.01 ? mixc(main, a.thinking, think) : main
+      const sec = think > 0.01 ? mixc(second, a.thinking, think * 0.7) : second
+      anim.draw(x, reduced ? dt * 0.25 : dt, reduced ? smooth * 0.4 : smooth, { main: m, second: sec, core }, sp)
+      // late con la voz: crece hasta un 22 % (solo se toca el estilo si cambia de verdad)
+      const scale = reduced ? 1 : 1 + Math.min(1, smooth) * 0.22
+      if (Math.abs(scale - lastScale) > 0.004) {
+        lastScale = scale
+        cv.style.transform = `scale(${scale.toFixed(3)})`
+      }
       x.font = 'bold 30px Arial'
       x.textAlign = 'center'
       x.fillStyle = 'rgba(6,6,8,.85)'
