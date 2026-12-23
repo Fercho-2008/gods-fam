@@ -348,3 +348,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
     que abre directamente el apartado de actualizaciones de GOD'S FAM (hoy solo se llega por Preferencias). Va en la 0.6.0.
   - **Esfera flotante sobre otros programas**: en la misma posición que el usuario configuró en GOD'S FAM (posX/posY del asistente).
   - **Nombre de la versión** (lo decide Claude): **GOD'S FAM 0.6.0 · «SION inteligente»**. Incluye todos los arreglos del registro.
+- 23-12-2026: **OBS aprobado para la 0.6.0** (sin IA, en los dos modos). Conexión local obs-websocket (OBS 28+, 127.0.0.1:4455, contraseña).
+  El usuario activa el servidor WebSocket en OBS **una sola vez**; GOD'S FAM guarda la contraseña (cifrada con safeStorage de
+  Windows) y **se conecta solo** al arrancar y cada vez que OBS se abra (reintento suave cada pocos segundos, sin avisos si OBS está
+  cerrado). Funciones: vigilar (directo cortado, fotogramas perdidos, grabación parada, indicador emitiendo/grabando); controlar por
+  voz: empezar/parar grabación y emisión (siempre pregunta antes de parar), **cambiar de escena** («cambia a la escena cámara 2»,
+  por nombre con parecido) y **transiciones** («pon la transición fundido», «cambia con corte», duración). Apartado en Configuración
+  para activarlo, contraseña y prueba de conexión. Carga casi nula (solo eventos).
