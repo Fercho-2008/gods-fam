@@ -23,6 +23,19 @@ describe('SION: órdenes del servicio', () => {
     expect(interpret('léeme el servicio de hoy')).toEqual({ kind: 'serviceList' })
   })
 
+  it('fondos, avisos, reloj, temporizador y CHECK', () => {
+    expect(interpret('pon de fondo montañas')).toEqual({ kind: 'background', query: 'montanas', target: 'both' })
+    expect(interpret('cambia el fondo a cruz para la biblia')).toEqual({ kind: 'background', query: 'cruz', target: 'bible' })
+    expect(interpret('quita el fondo de las canciones')).toEqual({ kind: 'background', query: '', target: 'song' })
+    expect(interpret('pon el aviso el coche rojo tiene las luces encendidas')).toEqual({ kind: 'alert', text: 'el coche rojo tiene las luces encendidas' })
+    expect(interpret('quita el aviso')).toEqual({ kind: 'alert', text: '' })
+    expect(interpret('pon el reloj')).toEqual({ kind: 'clock', on: true })
+    expect(interpret('quita el reloj')).toEqual({ kind: 'clock', on: false })
+    expect(interpret('haz el check')).toEqual({ kind: 'check' })
+    expect(interpret('comprueba todo')).toEqual({ kind: 'check' })
+    expect(interpret('pon el temporizador cinco minutos')).toMatchObject({ kind: 'named', hint: 'timer', query: 'cinco minutos' })
+  })
+
   it('no rompe órdenes de siempre', () => {
     expect(interpret('borra')).toMatchObject({ kind: 'screen', mode: 'clear' })
     expect(interpret('pon la canción sublime gracia')).toMatchObject({ kind: 'named', hint: 'song' })

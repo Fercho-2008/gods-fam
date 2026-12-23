@@ -110,7 +110,7 @@ function args(call: ToolCall): Record<string, unknown> {
   }
 }
 
-const KIND: Record<string, NamedHint | undefined> = { cancion: 'song', video: 'video', imagen: 'image', camara: 'camera' }
+const KIND: Record<string, NamedHint | undefined> = { cancion: 'song', video: 'video', imagen: 'image', camara: 'camera', temporizador: 'timer' }
 
 /**
  * Que el cerebro lea ya sus instrucciones (al decir «Oye …» o abrir el chat): la primera lectura es la lenta
@@ -179,7 +179,7 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
     // dice que lo ha hecho («Preparado. La canción X…») sin pedir la orden: se hace de verdad (nunca afirma algo que no pasó)
     const named = !calls.length && !written ? found.find((f) => (m.content ?? '').toLowerCase().includes(f.titulo.toLowerCase())) : undefined
     if (named && calls.length === 0) {
-      const word: Record<string, string> = { 'canción': 'la canción', 'vídeo': 'el vídeo', imagen: 'la imagen', 'cámara': 'la cámara' }
+      const word: Record<string, string> = { 'canción': 'la canción', 'vídeo': 'el vídeo', imagen: 'la imagen', 'cámara': 'la cámara', temporizador: 'el temporizador' }
       calls.push({ function: { name: 'orden', arguments: { frase: `${wantsScreen ? 'proyecta' : 'pon'} ${word[named.tipo] ?? ''} ${named.titulo}`.replace(/\s+/g, ' ') } } })
       m.content = null
     }

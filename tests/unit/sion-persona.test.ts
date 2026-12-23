@@ -5,7 +5,7 @@ import { ORDER_EXAMPLES, cleanSay, fixUsted, systemPrompt } from '../../src/shar
 describe('modo avanzado: fichas y órdenes', () => {
   it('todas las frases de ejemplo que se enseñan al cerebro las entiende el modo clásico', () => {
     for (const [f] of ORDER_EXAMPLES) {
-      const frase = f.replace('<título>', 'santo por siempre').replace('<nombre>', 'bautismo')
+      const frase = f.replace('<título>', 'santo por siempre').replace('<nombre>', 'bautismo').replace('<texto>', 'el coche rojo tiene las luces encendidas')
       const i = interpret(frase)
       expect(i.kind, frase).not.toBe('unknown')
     }

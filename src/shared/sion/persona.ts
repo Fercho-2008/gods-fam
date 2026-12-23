@@ -35,6 +35,14 @@ export const ORDER_EXAMPLES: [string, string][] = [
   ['borra eso del servicio', 'quitar del servicio lo último añadido'],
   ['quita la canción <título> del servicio', 'quitar algo concreto del servicio'],
   ['qué hay en el servicio', 'decir lo que tiene el servicio'],
+  ['pon de fondo <nombre>', 'fondo por defecto (añada «para las canciones» o «para la biblia» si lo dice)'],
+  ['quita el fondo', 'quitar el fondo'],
+  ['pon el aviso <texto>', 'aviso encima de lo proyectado'],
+  ['quita el aviso', 'quitar el aviso'],
+  ['pon el reloj', 'reloj en pantalla'],
+  ['quita el reloj', 'quitar el reloj'],
+  ['pon el temporizador <nombre>', 'preparar un temporizador'],
+  ['haz el check', "abrir GOD'S FAM CHECK"],
   ['siguiente', 'diapositiva siguiente'],
   ['anterior', 'diapositiva anterior'],
   ['diapositiva 3', 'ir a una diapositiva'],
@@ -99,7 +107,7 @@ export const BRAIN_TOOLS = [
       description: 'Busca canciones, vídeos, imágenes o cámaras de GOD\'S FAM por su nombre aproximado y devuelve los títulos exactos.',
       parameters: {
         type: 'object',
-        properties: { texto: { type: 'string' }, tipo: { type: 'string', enum: ['cancion', 'video', 'imagen', 'camara', 'todo'] } },
+        properties: { texto: { type: 'string' }, tipo: { type: 'string', enum: ['cancion', 'video', 'imagen', 'camara', 'temporizador', 'todo'] } },
         required: ['texto']
       }
     }

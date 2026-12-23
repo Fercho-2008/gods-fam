@@ -7,7 +7,7 @@
 import { BOOKS } from '../insight/books'
 import { ASSISTANTS, type AssistantId } from './assistants'
 
-export type NamedHint = 'song' | 'video' | 'image' | 'camera'
+export type NamedHint = 'song' | 'video' | 'image' | 'camera' | 'timer'
 
 export interface BibleTarget {
   book: number
@@ -48,6 +48,13 @@ export type Intent =
   /** Quitar del servicio: lo último añadido («borra eso del servicio») o por su nombre. */
   | { kind: 'serviceRemove'; query: string }
   | { kind: 'serviceList' }
+  /** Fondo por defecto («pon de fondo montañas», «quita el fondo de la biblia»). query vacío = quitarlo. */
+  | { kind: 'background'; query: string; target: 'both' | 'song' | 'bible' }
+  /** Aviso encima de lo proyectado; text vacío = quitarlo. */
+  | { kind: 'alert'; text: string }
+  | { kind: 'clock'; on: boolean }
+  /** Abrir GOD'S FAM CHECK. */
+  | { kind: 'check' }
   | { kind: 'unknown'; text: string }
 
 /** minúsculas, sin acentos ni signos, espacios simples */
@@ -212,6 +219,8 @@ function contentIntent(rest: string, project: boolean): Intent {
   if (song) return { kind: 'named', query: called(song[2]), hint: 'song', project }
   const media = /^(el video|video|la imagen|imagen|la foto|foto|el fondo|la presentacion)\s+(.+)$/.exec(r)
   if (media) return { kind: 'named', query: called(media[2]), hint: /video/.test(media[1]) ? 'video' : 'image', project }
+  const tim = /^(el temporizador|temporizador|la cuenta atras|cuenta atras|el contador|contador)\s*(.*)$/.exec(r)
+  if (tim) return { kind: 'named', query: called(tim[2]), hint: 'timer', project }
   const cam = /^(la camara|camara|la fuente|fuente|la webcam|webcam|la entrada|entrada|el directo de|la senal de|senal de|el obs|obs)\s*(.*)$/.exec(r)
   if (cam) return { kind: 'named', query: called(cam[2]) || (cam[1].includes('obs') ? 'obs' : ''), hint: 'camera', project }
   const ref = readBibleRef(r)
@@ -231,7 +240,7 @@ export function interpret(text: string): Intent {
   if (!t) return { kind: 'unknown', text }
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
-  const svc = serviceIntent(t)
+  const svc = serviceIntent(t) ?? toolIntent(t)
   if (svc) return svc
   const as = assistantIntent(t)
   if (as) return as
@@ -297,6 +306,30 @@ function serviceIntent(t: string): Intent | null {
   const parts = add[1].split(/\s+(?=(?:la |el )(?:cancion|video|imagen|camara|fuente) )|\s+y\s+(?=(?:la |el |los |las )?(?:cancion|video|imagen|camara|fuente|salmo|salmos|\d|[a-z]+ \d))/).map((p) => p.trim()).filter(Boolean)
   const items = parts.map((p) => contentIntent(p, false)).filter((x) => x.kind !== 'unknown')
   return items.length ? { kind: 'serviceAdd', items } : null
+}
+
+// ---------------------------------------------------------------- fondos, avisos, reloj y CHECK
+
+const BG_FOR = /\s+(?:para|de|en)\s+(?:las |los )?(canciones|cantos|alabanzas|biblia|la biblia|versiculos|todo)$/
+function bgTarget(s: string): 'both' | 'song' | 'bible' {
+  return /biblia|versiculos/.test(s) ? 'bible' : /canciones|cantos|alabanzas/.test(s) ? 'song' : 'both'
+}
+
+function toolIntent(t: string): Intent | null {
+  if (/^(haz|hazme|pasa|pasame|lanza|abre|ejecuta)\s+(el\s+)?(check|chequeo|chek|control)(\s+de antes del culto)?$|^(comprueba|revisa)\s+(todo|el sistema|que todo va bien|los equipos)$/.test(t)) return { kind: 'check' }
+  if (/^(pon|ponme|muestra|saca|activa)\s+(el reloj|la hora)(\s+en pantalla)?$/.test(t)) return { kind: 'clock', on: true }
+  if (/^(quita|quitame|oculta|apaga|desactiva)\s+(el reloj|la hora)$/.test(t)) return { kind: 'clock', on: false }
+  if (/^(quita|quitame|oculta|borra)\s+(el aviso|la alerta|el mensaje|el anuncio)$/.test(t)) return { kind: 'alert', text: '' }
+  const al = /^(?:pon|ponme|muestra|saca|lanza|manda)\s+(?:el|un|la|una)\s+(?:aviso|alerta|mensaje|anuncio)\s+(?:que diga\s+|diciendo\s+|de\s+)?(.+)$|^avisa (?:de )?que\s+(.+)$/.exec(t)
+  if (al) return { kind: 'alert', text: (al[1] ?? al[2]).trim() }
+  const bgOff = /^(?:quita|quitame|borra)\s+el fondo(.*)$/.exec(t)
+  if (bgOff) return { kind: 'background', query: '', target: bgTarget(bgOff[1]) }
+  const bg = /^(?:pon|ponme|usa|cambia|cambiame)\s+(?:de fondo|como fondo|el fondo a|el fondo|fondo)\s+(?:a\s+|el\s+|la\s+)?(.+)$/.exec(t)
+  if (bg) {
+    const f = BG_FOR.exec(bg[1])
+    return { kind: 'background', query: (f ? bg[1].slice(0, f.index) : bg[1]).trim(), target: f ? bgTarget(f[1]) : 'both' }
+  }
+  return null
 }
 
 // ---------------------------------------------------------------- cambiar de asistente

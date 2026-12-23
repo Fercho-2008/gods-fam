@@ -68,6 +68,7 @@ export function SionHost(): JSX.Element | null {
       update: (patch) => void updateSettings(patch),
       service: () => svcRef.current,
       setService: (s) => setService(s),
+      openDialog: (name) => setDialog(name),
       newSong: (title) => {
         setLibraryTab('songs')
         requestNewSong(title)

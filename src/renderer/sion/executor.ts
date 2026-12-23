@@ -6,7 +6,7 @@
  * «¿Quiere que lo proyecte?»; nada de elegir al azar; nada inventado (si no está, se dice).
  * Trato de usted siempre.
  */
-import type { Presentation, ServiceItemInput, ServiceWithItems, Settings } from '@shared/types'
+import type { Presentation, ServiceItem, ServiceItemInput, ServiceWithItems, Settings } from '@shared/types'
 import { BOOKS } from '@shared/insight/books'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint } from '@shared/sion/interpret'
@@ -14,7 +14,10 @@ import { nameScore } from '@shared/sion/names'
 import { feedPresentation, mediaPresentation } from '@shared/slides'
 import { api } from '../api'
 import { projection } from '../state/projection'
-import { bibleToPresentation, songToPresentation } from '../state/loaders'
+import { bibleToPresentation, itemToPresentation, songToPresentation } from '../state/loaders'
+import { alertConfig } from '../state/alerts'
+import { applyBackground } from '../state/media'
+import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
 export type Pending =
   | { type: 'confirm-project'; label: string }
@@ -30,6 +33,8 @@ export interface Actions {
   /** Servicio abierto (el de la ventana principal) y cómo cambiarlo (registra el deshacer). */
   service?(): ServiceWithItems | null
   setService?(s: ServiceWithItems): void
+  /** Abre una ventana del programa (p. ej. GOD'S FAM CHECK). */
+  openDialog?(name: 'check'): void
 }
 
 export interface Reply {
@@ -109,21 +114,23 @@ export interface Candidate {
   title: string
 }
 
-const KIND_WORD: Record<NamedHint, string> = { song: 'la canción', video: 'el vídeo', image: 'la imagen', camera: 'la cámara' }
+const KIND_WORD: Record<NamedHint, string> = { song: 'la canción', video: 'el vídeo', image: 'la imagen', camera: 'la cámara', timer: 'el temporizador' }
 
 /** Todo lo que se puede preparar por su nombre (canciones, vídeos, imágenes, cámaras y fuentes). Se guarda 20 s. */
 let catalog: { at: number; items: Candidate[] } | null = null
 async function loadCatalog(): Promise<Candidate[]> {
   if (catalog && Date.now() - catalog.at < 20000) return catalog.items
-  const [songs, media, feeds] = await Promise.all([
+  const [songs, media, feeds, timers] = await Promise.all([
     api('songs:list', { limit: 5000 }).catch(() => []),
     api('media:list', undefined, 'media').catch(() => []),
-    api('feeds:list').catch(() => [])
+    api('feeds:list').catch(() => []),
+    api('timers:list').catch(() => [])
   ])
   const items: Candidate[] = [
     ...songs.map((s) => ({ kind: 'song' as const, id: s.id, title: s.title })),
     ...media.map((m) => ({ kind: m.kind as NamedHint, id: m.id, title: m.name.replace(/\.[a-z0-9]{2,4}$/i, '') })),
-    ...feeds.map((f) => ({ kind: 'camera' as const, id: f.id, title: f.name }))
+    ...feeds.map((f) => ({ kind: 'camera' as const, id: f.id, title: f.name })),
+    ...timers.map((x) => ({ kind: 'timer' as const, id: x.id, title: x.name }))
   ]
   catalog = { at: Date.now(), items }
   return items
@@ -139,6 +146,7 @@ export async function vocabularyNow(): Promise<string[]> {
 
 async function present(c: Candidate, settings: Settings | null): Promise<Presentation | null> {
   if (c.kind === 'song') return songToPresentation(c.id, settings)
+  if (c.kind === 'timer') return itemToPresentation({ id: c.id, kind: 'timer', refId: c.id, title: c.title } as ServiceItem, settings)
   if (c.kind === 'camera') {
     const f = (await api('feeds:list').catch(() => [])).find((x) => x.id === c.id)
     return f ? feedPresentation(f) : null
@@ -255,11 +263,28 @@ async function doService(intent: Intent, settings: Settings | null, actions?: Ac
   return { say: say || 'No he añadido nada.' }
 }
 
+/** Fondo por defecto (como en la pestaña Fondos), por su nombre. */
+async function doBackground(query: string, target: 'both' | 'song' | 'bible', actions?: Actions): Promise<Reply> {
+  if (!actions) return { say: 'No puedo cambiar el fondo desde aquí.' }
+  const save = async (patch: Record<string, unknown>): Promise<void> => actions.update(patch)
+  const where = target === 'song' ? ' de las canciones' : target === 'bible' ? ' de la Biblia' : ''
+  const bare = (n: string): string => n.replace(/\.[a-z0-9]{2,4}$/i, '')
+  if (!query) {
+    await applyBackground(null, target, save)
+    return { say: `Fondo${where} quitado.` }
+  }
+  const all = await api('media:list', undefined, 'backgrounds').catch(() => [])
+  const top = all.map((m) => ({ m, s: nameScore(query, bare(m.name)) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s)[0]
+  if (!top) return { say: `No encuentro el fondo «${query}».` }
+  await applyBackground(top.m, target, save)
+  return { say: `Fondo${where}: ${bare(top.m.name)}.` }
+}
+
 /** Para el modo avanzado: títulos exactos que se parecen a lo dicho (el cerebro los usa antes de pedir la orden). */
 export async function searchCatalog(query: string, kind?: NamedHint): Promise<{ tipo: string; titulo: string }[]> {
   const all = await loadCatalog()
   const pool = kind ? all.filter((c) => c.kind === kind) : all
-  const word: Record<NamedHint, string> = { song: 'canción', video: 'vídeo', image: 'imagen', camera: 'cámara' }
+  const word: Record<NamedHint, string> = { song: 'canción', video: 'vídeo', image: 'imagen', camera: 'cámara', timer: 'temporizador' }
   return pool
     .map((c) => ({ c, s: nameScore(query, c.title) }))
     .filter((x) => x.s >= 0.4)
@@ -300,6 +325,28 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'serviceRemove':
     case 'serviceList':
       return doService(intent, settings, actions)
+    case 'background':
+      return doBackground(intent.query, intent.target, actions)
+    case 'alert': {
+      if (!intent.text) {
+        projection.clearAlert()
+        return { say: 'Aviso quitado.' }
+      }
+      // si coincide con un aviso guardado, se usa tal cual (con su aspecto); si no, uno nuevo con el texto dicho
+      const saved = (await api('alerts:list').catch(() => []))
+        .map((a) => ({ a, s: Math.max(nameScore(intent.text, a.name), nameScore(intent.text, a.text)) }))
+        .sort((x, y) => y.s - x.s)[0]
+      const cfg = saved && saved.s >= 0.8 ? alertConfig(saved.a) : { ...DEFAULT_ALERT, text: intent.text.charAt(0).toUpperCase() + intent.text.slice(1) }
+      projection.showAlert(cfg)
+      return { say: 'Aviso en pantalla.' }
+    }
+    case 'clock':
+      projection.setClock(intent.on ? (settings?.clock ?? DEFAULT_CLOCK) : null)
+      return { say: intent.on ? 'Reloj en pantalla.' : 'Reloj quitado.' }
+    case 'check':
+      if (!actions?.openDialog) return { say: 'No puedo abrir la comprobación desde aquí.' }
+      actions.openDialog('check')
+      return { say: "Abro GOD'S FAM CHECK." }
     case 'maybe':
       return { say: intent.question, ask: { type: 'confirm-intent', intent: intent.intent } }
     case 'yes':
