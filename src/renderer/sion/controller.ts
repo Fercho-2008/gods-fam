@@ -9,7 +9,7 @@ import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
 import { execute, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
-import { converse } from './converse'
+import { converse, noteExchange, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
@@ -43,6 +43,7 @@ class Controller {
       if (e.type === 'level') {
         if (getSion().status === 'listening' || getSion().status === 'waking') setSion({ level: e.value })
       } else if (e.type === 'wake') {
+        if (this.cfg?.advanced) warmBrain(this.cfg.assistant)
         this.misses = 0
         this.scraps = 0
         setSion({ status: 'waking', text: '' })
@@ -152,6 +153,7 @@ class Controller {
     if (!this.cfg?.enabled || !this.engine.running) return
     this.misses = 0
     this.scraps = 0
+    if (this.cfg.advanced) warmBrain(this.cfg.assistant)
     stopSpeaking()
     setSion({ status: 'waking' })
     this.engine.listenCommand(true)
@@ -177,7 +179,10 @@ class Controller {
   }
 
   private async handle(text: string, typed = false): Promise<void> {
-    if (this.busy) return
+    if (this.busy) {
+      console.info('SION ocupado: se ignora', text)
+      return
+    }
     this.busy = true
     this.engine.mute()
     setSion({ status: 'processing', heard: text, text: 'Procesando…', level: 0 })
@@ -230,7 +235,11 @@ class Controller {
       }
       this.misses = 0
       setSion({ status: 'executing' })
-      reply ??= await execute(intent, this.settings, this.actions ?? undefined)
+      if (!reply) {
+        reply = await execute(intent, this.settings, this.actions ?? undefined)
+        // lo que se dice siempre queda por escrito en la ventana de SION
+        if (this.cfg) noteExchange(this.cfg.assistant, lead ? lead[2] : text, reply.say)
+      }
       console.info('SION responde:', reply.say)
       await this.say(reply.say)
       if (intent.kind === 'disable') {
@@ -244,6 +253,11 @@ class Controller {
         // y queda escuchando, sin tener que decir «Oye …» otra vez
         this.engine.resume()
         this.engine.listenCommand()
+        return
+      }
+      if (reply.ask && this.cfg?.enabled && typed) {
+        // escrito: la respuesta también se escribirá en el chat (el contexto se guarda en el ejecutor)
+        this.idle()
         return
       }
       if (reply.ask && this.cfg?.enabled) {

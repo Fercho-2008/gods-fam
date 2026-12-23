@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BRAIN_MODELS, BRAIN_RUNTIME, formatBytes, type BrainStatus } from '@shared/sion/brain'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
-import { chatLines, forgetChat, subscribeChat } from './converse'
+import { chatLines, forgetChat, subscribeChat, warmBrain } from './converse'
 import { sion } from './controller'
 import { useSion } from './store'
 
@@ -24,9 +24,17 @@ export function BrainPanel({ enabled, advanced, assistant, onToggle }: { enabled
   const [st, setSt] = useState<BrainStatus | null>(null)
   const [ask, setAsk] = useState('')
   const lines = useSyncExternalStore(subscribeChat, () => chatLines(assistant))
-  const busy = ['processing', 'executing'].includes(useSion().status)
+  const status = useSion().status
+  const busy = status === 'processing' || status === 'executing' || status === 'speaking'
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [lines.length])
+  // con el chat abierto, el cerebro va leyendo sus instrucciones para que la primera pregunta no tarde
+  const canChat = enabled && advanced && (st?.state === 'off' || st?.state === 'ready')
+  useEffect(() => {
+    if (canChat) warmBrain(assistant)
+  }, [canChat, assistant])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' })
+  }, [lines.length])
   const [msg, setMsg] = useState('')
 
   useEffect(() => {

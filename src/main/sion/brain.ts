@@ -146,7 +146,7 @@ export class SionBrain {
       }
       this.set({ state: 'starting' })
       this.port = await freePort()
-      const args = ['-m', this.modelPath(), '--host', '127.0.0.1', '--port', String(this.port), '-t', String(prof.threads), '-c', '4096', '--jinja', '--no-webui']
+      const args = ['-m', this.modelPath(), '--host', '127.0.0.1', '--port', String(this.port), '-t', String(prof.threads), '-tb', String(Math.max(prof.threads, cpus().length)), '-c', '4096', '--jinja', '--no-webui']
       const proc = spawn(this.exe(), args, { cwd: this.runtimeDir(), windowsHide: true, stdio: 'ignore' })
       this.proc = proc
       this.stopping = false
@@ -203,12 +203,14 @@ export class SionBrain {
     const r = await fetch(`http://127.0.0.1:${this.port}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages, tools: tools.length ? tools : undefined, temperature: 0.6, max_tokens: maxTokens, chat_template_kwargs: { enable_thinking: false } }),
+      body: JSON.stringify({ messages, tools: tools.length ? tools : undefined, temperature: 0.25, top_p: 0.9, max_tokens: maxTokens, chat_template_kwargs: { enable_thinking: false } }),
       signal: AbortSignal.timeout(120000)
     })
     this.touch()
     if (!r.ok) throw new Error(`El cerebro respondió con un error (${r.status}).`)
-    const j = (await r.json()) as { choices?: { message?: unknown }[]; timings?: { predicted_per_second?: number } }
+    const j = (await r.json()) as { choices?: { message?: unknown }[]; timings?: { predicted_per_second?: number; prompt_n?: number; prompt_ms?: number; predicted_n?: number; predicted_ms?: number } }
+    const tm = j.timings
+    if (tm) this.log.info(`SION cerebro: leyó ${tm.prompt_n} piezas en ${Math.round(tm.prompt_ms ?? 0)} ms, escribió ${tm.predicted_n} en ${Math.round(tm.predicted_ms ?? 0)} ms`)
     return { message: j.choices?.[0]?.message ?? null, speed: j.timings?.predicted_per_second ?? null }
   }
 

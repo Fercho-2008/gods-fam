@@ -128,7 +128,10 @@
 .sion-chat-log { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #1b1e23; border: 1px solid #343941; }
 .sion-msg { margin: 0; padding: 6px 9px; font-size: 13px; line-height: 1.45; max-width: 88%; }
 .sion-msg.m-user { align-self: flex-end; background: #2f343c; }
-.sion-msg.m-assistant { align-self: flex-start; border-left: 3px solid var(--sion-a); background: #23272d; }
-.sion-msg b { display: block; font-size: 11px; color: var(--sion-a); margin-bottom: 1px; }
+.sion-msg.m-assistant { align-self: flex-start; border-left: 3px solid; border-image: linear-gradient(180deg, var(--sion-a), var(--sion-b)) 1; background: linear-gradient(90deg, color-mix(in srgb, var(--sion-a) 9%, #23272d), #23272d 70%); }
+.sion-msg b { display: block; font-size: 11px; color: var(--sion-b); margin-bottom: 1px; letter-spacing: 0.03em; }
+.sion-chat-log { border-top: 2px solid; border-image: linear-gradient(90deg, var(--sion-a), var(--sion-b)) 1; }
+.sion-chat button:not(:disabled):first-of-type { background: linear-gradient(180deg, var(--sion-a), color-mix(in srgb, var(--sion-a) 70%, #000)); border-color: var(--sion-b); color: #fff; }
 .sion-msg small { display: block; font-size: 11px; color: #9aa0aa; margin-top: 2px; }
 .sion-msg.m-wait { color: #9aa0aa; font-style: italic; }
+.sion-panel legend { background: linear-gradient(90deg, var(--sion-a), var(--sion-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }

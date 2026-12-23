@@ -54,11 +54,25 @@ export function chatLines(id: AssistantId): ChatLine[] {
 }
 export function subscribeChat(f: () => void): () => void {
   subs.add(f)
-  return () => subs.delete(f)
+  return () => {
+    subs.delete(f)
+  }
 }
 export function forgetChat(id: AssistantId): void {
   convs.delete(id)
   subs.forEach((f) => f())
+}
+
+/**
+ * Orden resuelta por el modo clásico (sin cerebro): se apunta igual en el chat y en la conversación,
+ * para que el cerebro sepa qué se acaba de hacer («y ahora el siguiente», «quítalo»).
+ */
+export function noteExchange(id: AssistantId, user: string, said: string): void {
+  const c = conv(id)
+  c.at = Date.now()
+  c.msgs.push({ role: 'user', content: user }, { role: 'assistant', content: said })
+  addLine(id, { who: 'user', text: user })
+  addLine(id, { who: 'assistant', text: said })
 }
 
 /** Últimos mensajes, empezando siempre por uno del usuario (para no partir una petición de herramienta). */
@@ -80,6 +94,27 @@ function args(call: ToolCall): Record<string, unknown> {
 
 const KIND: Record<string, NamedHint | undefined> = { cancion: 'song', video: 'video', imagen: 'image', camara: 'camera' }
 
+/**
+ * Que el cerebro lea ya sus instrucciones (al decir «Oye …» o abrir el chat): la primera lectura es la lenta
+ * (unos 18 s en la 940M) y luego la recuerda; así la primera pregunta tarda como las demás.
+ */
+let warmed = ''
+export function warmBrain(id: AssistantId): void {
+  if (warmed === id) return
+  warmed = id
+  void api('sion:brainChat', [{ role: 'system', content: systemPrompt(id) }, { role: 'user', content: 'hola' }], BRAIN_TOOLS, 16).catch(() => {
+    warmed = ''
+  })
+}
+/** El cerebro se cerró (apagado o 5 minutos sin uso): la próxima vez hay que volver a prepararlo. */
+export function brainCold(): void {
+  warmed = ''
+}
+window.gf?.on?.('sion:brain', (s) => {
+  const st = (s as { state?: string }).state
+  if (st !== 'ready' && st !== 'starting') brainCold()
+})
+
 export interface BrainAnswer {
   say: string
   /** si se ejecutó una orden: la intención y la respuesta del ejecutor (puede traer una pregunta) */
@@ -96,10 +131,38 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
   c.at = Date.now()
   c.msgs.push({ role: 'user', content: text })
   addLine(id, { who: 'user', text })
+  /** títulos que encontró «buscar» en esta petición */
+  let found: { tipo: string; titulo: string }[] = []
+  const wantsScreen = /proyect|saca|pantalla|directo/i.test(text)
   for (let round = 0; round < ROUNDS; round++) {
     const r = await api('sion:brainChat', [{ role: 'system', content: systemPrompt(id) }, ...recent(c.msgs)], BRAIN_TOOLS, 300)
     const m = (r.message ?? {}) as { content?: string | null; tool_calls?: ToolCall[] }
+    // otro alfabeto (ruso, chino…): el modelo pequeño se ha ido; se descarta y se intenta otra vez
+    if (!m.tool_calls?.length && /[\u0400-\u04ff\u0600-\u06ff\u3040-\u9fff]/.test(m.content ?? '')) continue
     const calls = (m.tool_calls ?? []).filter((t) => t?.function?.name)
+    // los modelos pequeños a veces escriben la herramienta como texto: «Buscar("cuan grande")», «orden("siguiente")»
+    const written = !calls.length && /^\s*(buscar|orden)\s*\(\s*["«]([^"»]+)["»](?:\s*,\s*["«]([^"»]+)["»])?/i.exec(m.content ?? '')
+    // tras buscar, a veces escribe la orden sin la herramienta: «Pon la canción Cuán grande es Él.»
+    const plain = (m.content ?? '').trim().replace(/[.!]+$/, '')
+    if (!calls.length && !written && round > 0 && /^(pon|proyecta|prepara)\b/i.test(plain) && plain.length < 120) {
+      const i = interpret(plain)
+      if (i.kind === 'named' || i.kind === 'bible') {
+        calls.push({ function: { name: 'orden', arguments: { frase: plain } } })
+        m.content = null
+      }
+    }
+    // dice que lo ha hecho («Preparado. La canción X…») sin pedir la orden: se hace de verdad (nunca afirma algo que no pasó)
+    const named = !calls.length && !written ? found.find((f) => (m.content ?? '').toLowerCase().includes(f.titulo.toLowerCase())) : undefined
+    if (named && calls.length === 0) {
+      const word: Record<string, string> = { 'canción': 'la canción', 'vídeo': 'el vídeo', imagen: 'la imagen', 'cámara': 'la cámara' }
+      calls.push({ function: { name: 'orden', arguments: { frase: `${wantsScreen ? 'proyecta' : 'pon'} ${word[named.tipo] ?? ''} ${named.titulo}`.replace(/\s+/g, ' ') } } })
+      m.content = null
+    }
+    if (written) {
+      const name = written[1].toLowerCase()
+      calls.push({ function: { name, arguments: name === 'orden' ? { frase: written[2] } : { texto: written[2], tipo: written[3] ?? 'todo' } } })
+      m.content = null
+    }
     if (!calls.length) {
       const say = cleanSay(m.content ?? '') || 'Perdone, señor, no sabría qué decirle.'
       c.msgs.push({ role: 'assistant', content: say })
@@ -111,7 +174,7 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
     c.msgs.push({ role: 'assistant', content: m.content ?? null, tool_calls: [{ ...call, id: callId, type: 'function' }] })
     const a = args(call)
     if (call.function.name === 'buscar') {
-      const found = await searchCatalog(String(a.texto ?? ''), KIND[String(a.tipo ?? '')]).catch(() => [])
+      found = await searchCatalog(String(a.texto ?? ''), KIND[String(a.tipo ?? '')]).catch(() => [])
       c.msgs.push({ role: 'tool', tool_call_id: callId, content: JSON.stringify(found.length ? found : 'No hay nada con ese nombre.') })
       continue
     }
