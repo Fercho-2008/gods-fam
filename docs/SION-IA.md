@@ -339,3 +339,12 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - 23-12-2026: **Corregido** (`src/shared/sion/speech.ts`): SION decía otra cita distinta de la proyectada (p. ej. proyectaba Juan 16:16
   y decía otra cosa) porque la voz de Windows lee «16:16» como una hora. Ahora dice «Juan 16, versículo 16» (y «versículos 1 al 6»).
   Vale en los dos modos. Pendiente que el usuario lo oiga en su PC.
+- 23-12-2026: **Más decisiones del usuario**:
+  - Alertas extra: de momento no. **OBS**: explicado que GOD'S FAM podría vigilar OBS con su conexión local integrada (obs-websocket,
+    viene con OBS 28+, 127.0.0.1:4455, con contraseña, solo escucha avisos: casi 0 de carga) para avisar «el directo se ha cortado»,
+    «se pierden fotogramas», «la grabación se ha parado». Pendiente de que el usuario diga si lo quiere.
+  - **Volumen de SION**: el mismo siempre, ajustable en los ajustes (ya existe el volumen del asistente).
+  - **Configuración → Actualizaciones** debe mostrar también lo de SION: descargas y actualizaciones de los modelos (cerebro,
+    oídos, voces) con su tamaño, para actualizarlos desde ahí (además del panel de SION).
+  - **Esfera flotante sobre otros programas**: en la misma posición que el usuario configuró en GOD'S FAM (posX/posY del asistente).
+  - **Nombre de la versión** (lo decide Claude): **GOD'S FAM 0.6.0 · «SION inteligente»**. Incluye todos los arreglos del registro.
