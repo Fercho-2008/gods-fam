@@ -24,3 +24,16 @@ describe('SION: permisos del modo avanzado', () => {
     expect(guardBrainIntent({ kind: 'serviceList' }, 'qué tenemos hoy')).toEqual({ kind: 'serviceList' })
   })
 })
+
+describe('SION: memoria duradera', () => {
+  it('entiende recordar, preguntar y olvidar', () => {
+    expect(interpret('Recuerda que el pastor se llama Andrés')).toEqual({ kind: 'memAdd', text: 'el pastor se llama Andrés' })
+    expect(interpret('apunta que los jueves hay ensayo')).toEqual({ kind: 'memAdd', text: 'los jueves hay ensayo' })
+    expect(interpret('¿qué recuerdas?')).toEqual({ kind: 'memList' })
+    expect(interpret('olvida lo del pastor')).toEqual({ kind: 'memForget', query: 'pastor' })
+  })
+  it('lo que el cerebro note por su cuenta se pregunta antes de guardarlo', () => {
+    expect(guardBrainIntent({ kind: 'memAdd', text: 'le gusta Tahoma' }, 'me gusta mucho la Tahoma')).toMatchObject({ kind: 'maybe' })
+    expect(guardBrainIntent({ kind: 'memAdd', text: 'le gusta Tahoma' }, 'acuérdate de que me gusta Tahoma')).toMatchObject({ kind: 'memAdd' })
+  })
+})

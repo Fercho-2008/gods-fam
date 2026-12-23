@@ -141,3 +141,12 @@
 
 /* el pulso con la voz solo usa transform (lo hace la tarjeta gráfica, sin repintar) */
 .sion-orb canvas { will-change: transform; }
+
+/* memoria duradera */
+.sion-mem { margin-top: 10px; font-size: 12px; }
+.sion-mem > b { color: var(--sion-b); }
+.sion-mem ul { list-style: none; margin: 4px 0 0; padding: 0; max-height: 140px; overflow: auto; }
+.sion-mem li { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.sion-mem li span { flex: 1; }
+.sion-mem li button { font-size: 11px; padding: 1px 8px; }
+.sion-mem p { margin: 4px 0 0; opacity: .7; }

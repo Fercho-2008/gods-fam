@@ -13,6 +13,7 @@ import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint 
 import { nameScore } from '@shared/sion/names'
 import { feedPresentation, mediaPresentation } from '@shared/slides'
 import { api } from '../api'
+import { refreshMemory } from './memoryStore'
 import { projection } from '../state/projection'
 import { bibleToPresentation, itemToPresentation, songToPresentation } from '../state/loaders'
 import { alertConfig } from '../state/alerts'
@@ -347,6 +348,25 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       if (!actions?.openDialog) return { say: 'No puedo abrir la comprobación desde aquí.' }
       actions.openDialog('check')
       return { say: "Abro GOD'S FAM CHECK." }
+    case 'memAdd': {
+      await api('sion:memAdd', intent.text)
+      void refreshMemory()
+      return { say: 'Lo recordaré, señor.' }
+    }
+    case 'memList': {
+      const items = await api('sion:memList')
+      if (!items.length) return { say: 'Todavía no me ha pedido que recuerde nada, señor.' }
+      return { say: items.length === 1 ? `Recuerdo que ${items[0].text}.` : `Recuerdo ${items.length} cosas: ${items.slice(-3).map((x) => x.text).join('; ')}${items.length > 3 ? ', y algunas más' : ''}.` }
+    }
+    case 'memForget': {
+      const items = await api('sion:memList')
+      const q = norm(intent.query)
+      const hit = items.find((x) => norm(x.text).includes(q)) ?? items.find((x) => q.split(' ').filter((w) => w.length > 3).some((w) => norm(x.text).includes(w)))
+      if (!hit) return { say: 'No tengo nada apuntado sobre eso, señor.' }
+      await api('sion:memRemove', hit.id)
+      void refreshMemory()
+      return { say: 'Olvidado, señor.' }
+    }
     case 'maybe':
       return { say: intent.question, ask: { type: 'confirm-intent', intent: intent.intent } }
     case 'yes':

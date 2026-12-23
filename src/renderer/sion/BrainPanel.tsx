@@ -10,6 +10,32 @@ import { api, errMsg } from '../api'
 import { chatLines, forgetChat, subscribeChat, warmBrain } from './converse'
 import { sion } from './controller'
 import { useSion } from './store'
+import { forgetMemory, getMemory, refreshMemory, subscribeMemory } from './memoryStore'
+
+/** Lo que el asistente recuerda (compartido por los tres), con un botón para olvidar cada cosa. */
+function MemoryList(): JSX.Element {
+  const items = useSyncExternalStore(subscribeMemory, getMemory)
+  useEffect(() => {
+    void refreshMemory()
+  }, [])
+  return (
+    <div className="sion-mem">
+      <b>Lo que recuerda</b>
+      {items.length ? (
+        <ul>
+          {items.map((x) => (
+            <li key={x.id}>
+              <span>{x.text}</span>
+              <button title="Olvidar esto" onClick={() => void forgetMemory(x.id)}>Olvidar</button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Nada todavía. Dígale «recuerda que…» y lo guardará en este ordenador.</p>
+      )}
+    </div>
+  )
+}
 
 const STATE: Record<BrainStatus['state'], string> = {
   off: 'Apagado (no ocupa memoria)',
@@ -137,6 +163,7 @@ export function BrainPanel({ enabled, advanced, assistant, humor, onToggle, onHu
           )}
         </>
       )}
+      {advanced && <MemoryList />}
       {msg && <p className="sion-warn">{msg}</p>}
     </fieldset>
   )

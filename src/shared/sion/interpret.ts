@@ -55,6 +55,9 @@ export type Intent =
   | { kind: 'clock'; on: boolean }
   /** Abrir GOD'S FAM CHECK. */
   | { kind: 'check' }
+  | { kind: 'memAdd'; text: string }
+  | { kind: 'memList' }
+  | { kind: 'memForget'; query: string }
   | { kind: 'unknown'; text: string }
 
 /** minúsculas, sin acentos ni signos, espacios simples */
@@ -238,6 +241,8 @@ export function interpret(text: string): Intent {
     .replace(/\s+/g, ' ')
     .trim()
   if (!t) return { kind: 'unknown', text }
+  const mem = memoryIntent(text, t)
+  if (mem) return mem
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
   const svc = serviceIntent(t) ?? toolIntent(t)
@@ -495,4 +500,17 @@ export function textAgreement(a: string, b: string): number {
     return true
   }
   return wa.filter((x) => wb.some((y) => near(x, y))).length / wa.length
+}
+
+/**
+ * Memoria duradera: «recuerda que…», «apunta que…», «qué recuerdas», «olvida lo de…». El texto a recordar se toma de la frase
+ * original (con sus acentos y mayúsculas).
+ */
+function memoryIntent(raw: string, t: string): Intent | null {
+  if (/^(que|qué)?\s*(recuerdas|te acuerdas|tienes apuntado|tienes en la memoria|sabes de mi|sabes de nosotros)\b|^(dime|lee)\s+(lo que recuerdas|tu memoria)$/.test(t)) return { kind: 'memList' }
+  const f = /^(olvida|olvidate de|borra de tu memoria|borra de la memoria)\s+(lo del?\s+|lo de la\s+|lo que\s+|que\s+)?(.+)$/.exec(t)
+  if (f) return { kind: 'memForget', query: f[3] }
+  const m = /^\s*(?:(?:oye|por favor)[,\s]+)?(?:recuerda|recuérdalo|acuérdate de|acuerdate de|apunta|apúntate|anota|guarda en tu memoria)\s+(?:que\s+)?(.+?)[.!]?\s*$/i.exec(raw)
+  if (m && m[1].trim().length > 2) return { kind: 'memAdd', text: m[1].trim() }
+  return null
 }

@@ -12,7 +12,9 @@ const SAID = {
   remove: /\b(quita\w*|borra\w*|elimina\w*|saca\w*)\b/,
   disable: /\b(desactiva\w*|apaga\w*|calla\w*|deja de escuchar|silencio)\b/,
   background: /\b(fondo\w*)\b/,
-  alert: /\b(aviso\w*|alerta\w*|mensaje\w*|anuncio\w*|avisa\w*)\b/
+  alert: /\b(aviso\w*|alerta\w*|mensaje\w*|anuncio\w*|avisa\w*)\b/,
+  remember: /\b(recuerd\w*|acuerd\w*|apunt\w*|anot\w*|memoria)\b/,
+  forget: /\b(olvid\w*|borra\w*)\b/
 }
 
 const SCREEN_Q: Record<string, string> = { black: '¿Pongo la pantalla en negro?', white: '¿Pongo la pantalla en blanco?', logo: '¿Pongo el logo?', clear: '¿Limpio la pantalla?' }
@@ -37,6 +39,11 @@ export function guardBrainIntent(i: Intent, said: string): Intent {
       return SAID.background.test(t) ? i : ask(i.query ? `¿Cambio el fondo a ${i.query}?` : '¿Quito el fondo?')
     case 'alert':
       return SAID.alert.test(t) ? i : ask(i.text ? '¿Pongo ese aviso en pantalla?' : '¿Quito el aviso?')
+    case 'memAdd':
+      // lo que el cerebro note por su cuenta se pregunta antes de guardarlo
+      return SAID.remember.test(t) ? i : ask(`¿Quiere que recuerde que ${i.text}?`)
+    case 'memForget':
+      return SAID.forget.test(t) ? i : ask('¿Lo borro de mi memoria?')
     default:
       return i
   }

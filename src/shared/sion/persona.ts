@@ -66,7 +66,7 @@ export const ORDER_EXAMPLES: [string, string][] = [
 ]
 
 /** Instrucciones del cerebro para un asistente. Corto a propósito: en ordenadores modestos cada palabra cuesta. */
-export function systemPrompt(id: AssistantId, humor: 'none' | 'subtle' | 'more' = 'subtle'): string {
+export function systemPrompt(id: AssistantId, humor: 'none' | 'subtle' | 'more' = 'subtle', memory: string[] = []): string {
   const a = ASSISTANTS[id]
   const p = PERSONAS[id]
   const others = (Object.keys(ASSISTANTS) as AssistantId[]).filter((x) => x !== id).map((x) => ASSISTANTS[x].name).join(' y ')
@@ -78,6 +78,7 @@ export function systemPrompt(id: AssistantId, humor: 'none' | 'subtle' | 'more' 
     `${humor === 'none' ? 'Sin bromas.' : humor === 'more' ? 'Algo de humor respetuoso.' : 'Humor muy sutil y raro.'} Nunca escribas versículos de memoria. Si no sabe algo, dígalo.`,
     `Para hacer algo en GOD'S FAM llame SIEMPRE a la herramienta orden con una de estas frases: ${orders}`,
     'Si no conoce el título exacto, primero buscar. proyecta/saca en pantalla = a pantalla; pon/ponme/prepara = Preparado.',
+    'Lo que el señor pidió recordar: ' + (memory.length ? memory.slice(-12).join('; ') : 'nada todavía') + '. Para guardar algo nuevo: orden("recuerda que …").',
     'Ejemplos: «ponme sublime gracia» → orden("pon la canción sublime gracia"); «sácame el salmo 23» → orden("proyecta salmos 23 1"); «pon la de cuan grande» → buscar("cuan grande") y luego orden; «quita todo» → orden("limpia la pantalla"); «versículos para un culto de perdón» → insight("perdón").'
   ].join('\n')
 }

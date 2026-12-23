@@ -9,6 +9,7 @@ import { interpret, type Intent, type NamedHint } from '@shared/sion/interpret'
 import { BRAIN_TOOLS, cleanSay, systemPrompt } from '@shared/sion/persona'
 import { guardBrainIntent } from '@shared/sion/permissions'
 import { searchCatalog, type Reply } from './executor'
+import { getMemory, refreshMemory, subscribeMemory } from './memoryStore'
 import { insightFor, insightQuestion, insightSay, type InsightFound } from '@shared/sion/insightTool'
 
 interface ToolCall {
@@ -49,7 +50,15 @@ function insightReply(id: AssistantId, f: InsightFound): BrainAnswer {
 
 /** Humor elegido en el panel de SION (lo aplica el controlador con los ajustes). */
 let humor: 'none' | 'subtle' | 'more' = 'subtle'
+/** Memoria duradera (lo que el usuario pidió recordar); se mete en la ficha del cerebro. */
+let memory: string[] = []
+subscribeMemory(() => {
+  memory = getMemory().map((x) => x.text)
+  warmed = ''
+})
+
 export function setHumor(h: typeof humor): void {
+  void refreshMemory()
   if (h !== humor) warmed = ''
   humor = h
 }
@@ -128,7 +137,7 @@ let warmed = ''
 export function warmBrain(id: AssistantId): void {
   if (warmed === id) return
   warmed = id
-  void api('sion:brainChat', [{ role: 'system', content: systemPrompt(id, humor) }, { role: 'user', content: 'hola' }], BRAIN_TOOLS, 16).catch(() => {
+  void api('sion:brainChat', [{ role: 'system', content: systemPrompt(id, humor, memory) }, { role: 'user', content: 'hola' }], BRAIN_TOOLS, 16).catch(() => {
     warmed = ''
   })
 }
@@ -168,7 +177,7 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
   let found: { tipo: string; titulo: string }[] = []
   const wantsScreen = /proyect|saca|pantalla|directo/i.test(text)
   for (let round = 0; round < ROUNDS; round++) {
-    const r = await api('sion:brainChat', [{ role: 'system', content: systemPrompt(id, humor) }, ...recent(c.msgs)], BRAIN_TOOLS, 300)
+    const r = await api('sion:brainChat', [{ role: 'system', content: systemPrompt(id, humor, memory) }, ...recent(c.msgs)], BRAIN_TOOLS, 300)
     const m = (r.message ?? {}) as { content?: string | null; tool_calls?: ToolCall[] }
     // otro alfabeto (ruso, chino…): el modelo pequeño se ha ido; se descarta y se intenta otra vez
     if (!m.tool_calls?.length && /[\u0400-\u04ff\u0600-\u06ff\u3040-\u9fff]/.test(m.content ?? '')) continue

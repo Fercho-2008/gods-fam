@@ -1,6 +1,7 @@
 import type { SionVoice } from '../sion/tts'
 import type { SionEngineHost } from '../sion/engineHost'
 import type { SionBrain } from '../sion/brain'
+import type { SionMemory } from '../sion/memory'
 import { FALLBACK_VOICE } from '@shared/sion/assistants'
 import { basename } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
@@ -45,6 +46,7 @@ export interface IpcContext {
   sionVoice: SionVoice
   sionEngine: SionEngineHost
   sionBrain: SionBrain
+  sionMemory: SionMemory
   /** Cierra la base de datos y pone en su lugar la copia indicada (guardando antes la actual). */
   restoreDb(backupPath: string): void
   changedSince(iso: string): { songs: number; services: number }
@@ -325,6 +327,9 @@ export function registerIpc(ctx: IpcContext): void {
   handle('sion:brainDownload', () => ctx.sionBrain.download())
   handle('sion:brainChat', (_e, messages, tools, max) => ctx.sionBrain.chat(messages, tools, max))
   handle('sion:brainStop', () => ctx.sionBrain.stop())
+  handle('sion:memList', () => ctx.sionMemory.list())
+  handle('sion:memAdd', (_e, text) => ctx.sionMemory.add(text))
+  handle('sion:memRemove', (_e, id) => ctx.sionMemory.remove(id))
   handle('remote:status', () => remote.status())
   handle('remote:setEnabled', (_e, on) => remote.setEnabled(on))
   handle('remote:newPin', () => remote.newPin())

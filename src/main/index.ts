@@ -13,6 +13,7 @@ import { registerIpc } from './ipc/register'
 import { SionVoice } from './sion/tts'
 import { SionEngineHost } from './sion/engineHost'
 import { SionBrain } from './sion/brain'
+import { SionMemory } from './sion/memory'
 import { installBibles } from './bibles'
 import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
@@ -249,6 +250,7 @@ if (!app.requestSingleInstanceLock()) {
       sionVoice,
       sionEngine,
       sionBrain,
+      sionMemory: new SionMemory(join(paths.root, 'sion', 'memoria.json'), log),
       restoreDb: (p) => {
         closeDb()
         restoreDatabase(paths.db, paths.backups, p)

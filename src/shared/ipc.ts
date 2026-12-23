@@ -427,6 +427,9 @@ export const ipcSchemas = {
     z.number().int().min(16).max(2000).optional()
   ]),
   'sion:brainStop': z.tuple([]),
+  'sion:memList': z.tuple([]),
+  'sion:memAdd': z.tuple([z.string().trim().min(1).max(300)]),
+  'sion:memRemove': z.tuple([z.string().min(1).max(64)]),
   'update:status': z.tuple([]),
   'update:check': z.tuple([]),
   'update:download': z.tuple([]),
@@ -538,6 +541,9 @@ export interface IpcResults {
   'sion:brainDownload': void
   'sion:brainChat': { message: unknown; speed: number | null }
   'sion:brainStop': void
+  'sion:memList': { id: string; text: string; at: string }[]
+  'sion:memAdd': { id: string; text: string; at: string }[]
+  'sion:memRemove': { id: string; text: string; at: string }[]
   'update:status': UpdateStatus
   'update:check': UpdateStatus
   'update:download': UpdateStatus
