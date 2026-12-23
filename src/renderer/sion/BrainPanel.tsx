@@ -3,10 +3,13 @@
  * ver si está cargado y cuánto ocupa, cerrarlo, y una caja para probarlo escribiendo.
  * El cerebro solo existe mientras se usa: apagado = 0 MB (docs/SION-IA.md).
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BRAIN_MODELS, BRAIN_RUNTIME, formatBytes, type BrainStatus } from '@shared/sion/brain'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
+import { chatLines, forgetChat, subscribeChat } from './converse'
+import { sion } from './controller'
+import { useSion } from './store'
 
 const STATE: Record<BrainStatus['state'], string> = {
   off: 'Apagado (no ocupa memoria)',
@@ -20,8 +23,10 @@ const STATE: Record<BrainStatus['state'], string> = {
 export function BrainPanel({ enabled, advanced, assistant, onToggle }: { enabled: boolean; advanced: boolean; assistant: AssistantId; onToggle: (on: boolean) => void }): JSX.Element {
   const [st, setSt] = useState<BrainStatus | null>(null)
   const [ask, setAsk] = useState('')
-  const [answer, setAnswer] = useState('')
-  const [busy, setBusy] = useState(false)
+  const lines = useSyncExternalStore(subscribeChat, () => chatLines(assistant))
+  const busy = ['processing', 'executing'].includes(useSion().status)
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [lines.length])
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
@@ -45,26 +50,12 @@ export function BrainPanel({ enabled, advanced, assistant, onToggle }: { enabled
       setMsg(errMsg(e))
     }
   }
-  const test = async (): Promise<void> => {
+  const send = (): void => {
     const q = ask.trim()
-    if (!q) return
-    setBusy(true)
-    setAnswer('')
+    if (!q || busy) return
+    setAsk('')
     setMsg('')
-    const a = ASSISTANTS[assistant]
-    const t0 = performance.now()
-    try {
-      const r = await api('sion:brainChat', [
-        { role: 'system', content: `Eres ${a.name}, el asistente de GOD'S FAM (programa de proyección de la Iglesia Maranatha). Hablas en español de España, siempre de usted, y llamas «señor» al usuario. Respuestas cortas, de una o dos frases. Nunca escribas versículos de memoria. Si no sabes algo, dilo.` },
-        { role: 'user', content: q }
-      ], [], 200)
-      const m = r.message as { content?: string } | null
-      setAnswer(`${m?.content?.trim() || '(sin respuesta)'}  · ${((performance.now() - t0) / 1000).toFixed(1).replace('.', ',')} s`)
-    } catch (e) {
-      setMsg(errMsg(e))
-    } finally {
-      setBusy(false)
-    }
+    void sion.ask(q)
   }
 
   return (
@@ -102,13 +93,27 @@ export function BrainPanel({ enabled, advanced, assistant, onToggle }: { enabled
               <button onClick={() => void api('sion:brainStop')}>Cerrar ahora</button>
             </div>
           )}
-          {enabled && (st.state === 'off' || st.state === 'ready' || st.state === 'error') && (
-            <div className="sion-brain-test">
-              <input value={ask} placeholder={`Escriba una pregunta para ${ASSISTANTS[assistant].name}…`} maxLength={400} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !busy && void test()} />
-              <button disabled={busy || !ask.trim()} onClick={() => void test()}>{busy ? (st.state === 'ready' ? 'Pensando…' : 'Cargando…') : 'Preguntar'}</button>
+          {enabled && st.state !== 'missing' && st.state !== 'downloading' && (
+            <div className="sion-chat">
+              <div className="sion-chat-log">
+                {!lines.length && <p className="sion-note">Escríbale o háblele con «Oye {ASSISTANTS[assistant].name}». Por ejemplo: «ponme el salmo del buen pastor», «saca la canción de la gracia» o «quita todo de la pantalla».</p>}
+                {lines.map((l, i) => (
+                  <p key={i} className={'sion-msg m-' + l.who}>
+                    {l.who === 'assistant' && <b>{ASSISTANTS[assistant].name}</b>}
+                    {l.text}
+                    {l.did && <small>Hecho: «{l.did}»</small>}
+                  </p>
+                ))}
+                {busy && <p className="sion-msg m-assistant m-wait"><b>{ASSISTANTS[assistant].name}</b>{st.state === 'ready' ? 'Pensando…' : 'Despertando el cerebro…'}</p>}
+                <div ref={end} />
+              </div>
+              <div className="sion-brain-test">
+                <input value={ask} placeholder={`Escriba a ${ASSISTANTS[assistant].name}…`} maxLength={400} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
+                <button disabled={busy || !ask.trim()} onClick={send}>Enviar</button>
+                {!!lines.length && <button title="Empezar una conversación nueva" onClick={() => forgetChat(assistant)}>Nueva</button>}
+              </div>
             </div>
           )}
-          {answer && <p className="sion-brain-answer">{answer}</p>}
         </>
       )}
       {msg && <p className="sion-warn">{msg}</p>}

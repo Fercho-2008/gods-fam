@@ -123,3 +123,12 @@
 .sion-brain-test { display: flex; gap: 8px; }
 .sion-brain-test input { flex: 1; min-width: 0; }
 .sion-brain-answer { margin: 0; padding: 8px 10px; background: #1b1e23; border-left: 3px solid var(--sion-a); font-size: 13px; line-height: 1.45; }
+/* chat del modo avanzado: colores del asistente elegido (los mismos de su esfera) */
+.sion-chat { display: flex; flex-direction: column; gap: 8px; }
+.sion-chat-log { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #1b1e23; border: 1px solid #343941; }
+.sion-msg { margin: 0; padding: 6px 9px; font-size: 13px; line-height: 1.45; max-width: 88%; }
+.sion-msg.m-user { align-self: flex-end; background: #2f343c; }
+.sion-msg.m-assistant { align-self: flex-start; border-left: 3px solid var(--sion-a); background: #23272d; }
+.sion-msg b { display: block; font-size: 11px; color: var(--sion-a); margin-bottom: 1px; }
+.sion-msg small { display: block; font-size: 11px; color: #9aa0aa; margin-top: 2px; }
+.sion-msg.m-wait { color: #9aa0aa; font-style: italic; }
