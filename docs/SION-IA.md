@@ -332,3 +332,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   - ✅ **Deshacer y rehacer por voz**: «deshaz eso» (Ctrl+Z) y «rehaz» / «vuelve a hacerlo» (Ctrl+Mayús+Z) de lo último que hizo SION.
   - ✅ **Registro «lo que hizo SION hoy»**.
   - ❌ Descartadas: resumen de sermón a versículos, traducción de avisos, cuenta atrás al escenario, versículo del día, pulsar-y-hablar.
+- 23-12-2026: **Esfera flotante sobre otros programas** (aprobada): cuando SION escucha/piensa/habla y GOD'S FAM no está delante
+  (OBS, Chrome, Photoshop…), aparece encima de todo la esfera **y también la línea que recorre el borde y el teñido de la pantalla**,
+  como dentro de GOD'S FAM. Ventana transparente, siempre encima, que no recoge clics y solo existe mientras SION está activo (0 al
+  terminar). En los dos modos. Probar con OBS delante (SION ya oye y responde en segundo plano: ventana oculta sin freno).
+- 23-12-2026: **Corregido** (`src/shared/sion/speech.ts`): SION decía otra cita distinta de la proyectada (p. ej. proyectaba Juan 16:16
+  y decía otra cosa) porque la voz de Windows lee «16:16» como una hora. Ahora dice «Juan 16, versículo 16» (y «versículos 1 al 6»).
+  Vale en los dos modos. Pendiente que el usuario lo oiga en su PC.

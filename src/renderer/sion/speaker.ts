@@ -3,6 +3,7 @@
  * Si esa salida no está, NO suena: nunca se cambia sola a otra que pueda oírse en la iglesia o en OBS.
  */
 import { api } from '../api'
+import { speakable } from '@shared/sion/speech'
 
 export class SpeakerMissing extends Error {}
 
@@ -46,7 +47,7 @@ export async function resolveOutput(outId: string, outLabel: string): Promise<st
 export async function speak(text: string, o: { voice: string; rate: number; volume: number; outId: string; outLabel: string }): Promise<void> {
   const sink = await resolveOutput(o.outId, o.outLabel)
   if (!sink) throw new SpeakerMissing('Los cascos del asistente no están conectados')
-  const bytes = await synth(text, o.voice, o.rate)
+  const bytes = await synth(speakable(text), o.voice, o.rate)
   if (!bytes) return
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
   stopSpeaking()
