@@ -12,6 +12,7 @@ import { OutputManager } from './windows/outputWindow'
 import { registerIpc } from './ipc/register'
 import { SionVoice } from './sion/tts'
 import { SionEngineHost } from './sion/engineHost'
+import { SionBrain } from './sion/brain'
 import { installBibles } from './bibles'
 import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
@@ -65,6 +66,8 @@ if (!app.requestSingleInstanceLock()) {
   // GOD'S FAM UPDATE: existe desde el principio para poder ofrecer volver atrás aunque la versión nueva no arranque
   const sionVoice = new SionVoice(log)
   const sionEngine = new SionEngineHost(log, (e) => control?.webContents.send('sion:event', e))
+  // cerebro de SION (modo avanzado): programa aparte que solo existe mientras se usa
+  const sionBrain = new SionBrain(join(paths.root, 'sion', 'brain'), log, (s) => control?.webContents.send('sion:brain', s))
   const updater = new Updater({
     dir: join(paths.root, 'updates'),
     version: APP_VERSION,
@@ -245,6 +248,7 @@ if (!app.requestSingleInstanceLock()) {
       updater,
       sionVoice,
       sionEngine,
+      sionBrain,
       restoreDb: (p) => {
         closeDb()
         restoreDatabase(paths.db, paths.backups, p)
@@ -271,6 +275,7 @@ if (!app.requestSingleInstanceLock()) {
     // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
     control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
     control.webContents.once('did-finish-load', () => void remote.init())
+    { const s = data.settings.get().sion; sionBrain.setEnabled(s.enabled && s.advanced) }
     // arrancó bien → se cierra la actualización pendiente; luego, si está activado, se buscan versiones nuevas
     // (con calma, sin retrasar el arranque, nunca durante la proyección y otra vez cada 12 h)
     control.webContents.once('did-finish-load', () => {
@@ -287,6 +292,7 @@ if (!app.requestSingleInstanceLock()) {
       void remote.stop()
       control = null
       sionEngine.close() // la ventana oculta del motor no debe mantener vivo el programa
+      sionBrain.stop()
       out.close()
     })
 
@@ -302,6 +308,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('will-quit', () => {
     sionVoice.stop()
     sionEngine.close()
+    sionBrain.stop()
     updater.cancel('Descarga pausada al cerrar el programa.')
     closeDb()
     log.info('Cierre ordenado')

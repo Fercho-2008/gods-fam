@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type { CheckReport, MonitorSnapshot } from './check'
 import type { RemoteStatus } from './remote'
+import type { BrainStatus } from './sion/brain'
 import type { Alert } from './overlay'
 import type {
   Feed,
@@ -194,6 +195,8 @@ export const SettingsSchema = z.object({
       wake: z.boolean().default(true),
       button: z.boolean().default(true),
       assistant: z.enum(['sion', 'shalom', 'eden']).default('sion'),
+      /** Modo avanzado (cerebro local con IA). Apagado por defecto; apagado = el cerebro no existe (0 MB). */
+      advanced: z.boolean().default(false),
       /** Dispositivos elegidos (id del navegador + nombre para reencontrarlo si cambia el id). Vacío = sin elegir. */
       micId: z.string().max(300).default(''),
       micLabel: z.string().max(300).default(''),
@@ -413,6 +416,15 @@ export const ipcSchemas = {
       z.object({ cmd: z.enum(['listen', 'mute', 'resume', 'cancel', 'stop']) })
     ])
   ]),
+  'sion:brain': z.tuple([]),
+  'sion:brainDownload': z.tuple([]),
+  /** conversación con el cerebro: mensajes (formato chat) y herramientas permitidas; el cerebro solo PIDE herramientas */
+  'sion:brainChat': z.tuple([
+    z.array(z.looseObject({ role: z.enum(['system', 'user', 'assistant', 'tool']), content: z.string().max(20000).nullable().optional() })).min(1).max(80),
+    z.array(z.looseObject({ type: z.literal('function') })).max(40),
+    z.number().int().min(16).max(2000).optional()
+  ]),
+  'sion:brainStop': z.tuple([]),
   'update:status': z.tuple([]),
   'update:check': z.tuple([]),
   'update:download': z.tuple([]),
@@ -520,6 +532,10 @@ export interface IpcResults {
   'sion:speak': { wav: string; voice: string }
   'sion:stop': void
   'sion:engine': void
+  'sion:brain': BrainStatus
+  'sion:brainDownload': void
+  'sion:brainChat': { message: unknown; speed: number | null }
+  'sion:brainStop': void
   'update:status': UpdateStatus
   'update:check': UpdateStatus
   'update:download': UpdateStatus

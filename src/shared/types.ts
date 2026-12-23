@@ -163,6 +163,8 @@ export interface Settings {
     wake: boolean
     button: boolean
     assistant: import('./sion/assistants').AssistantId
+    /** modo avanzado (cerebro local con IA) */
+    advanced: boolean
     micId: string
     micLabel: string
     outId: string
