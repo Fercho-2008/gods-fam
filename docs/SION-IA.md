@@ -1,0 +1,78 @@
+# SION con inteligencia (modo avanzado) — decisiones, reglas y plan
+
+Documento de continuidad del proyecto «SION inteligente». Especificación completa del usuario: *GOD'S FAM — Documento maestro
+unificado de SION, SHALOM y EDÉN* (v1.0, 23-12-2026; copia del usuario en `D:\Descargas\GODS_FAM_Documento_Maestro_Unificado_SION.txt`).
+Aquí se apunta **lo decidido, las reglas que no se rompen y el estado real**. Leerlo antes de tocar nada de SION.
+
+Rama de trabajo: `jarvis`. `main` no recibe nada de esto hasta que el usuario lo valide.
+
+## 1. Decisiones del usuario (23-12-2026)
+
+| Tema | Decisión |
+|---|---|
+| Ordenadores | **Iglesia**: i5-9600K + RTX 2060 (memoria de vídeo por confirmar con `nvidia-smi`). **Pruebas y visto bueno**: i7-6700K + GeForce 940M. Todo debe funcionar y poder aprobarse en el de la 940M, aunque allí vaya más lento y con un modelo más pequeño. |
+| Modelo | Se puede **descargar por Internet una vez** (2-5 GB), avisando antes del tamaño. Se comprueba con huella SHA-256. Debe poder cambiarse por uno mejor más adelante (es un archivo). |
+| Internet y IA externa | **Aplazados** a otra versión (búsquedas en la web y modo híbrido). |
+| Venta | No se comercializa de momento. Anotar la licencia de cada modelo y voz por si cambia. |
+| Micrófono | El elegido en el menú de SION. |
+| Primera versión | Imprescindible: **conversar con contexto** («que tenga cerebro»), **usar INSIGHT** («¿qué versículos van con el arrepentimiento?» → los dice) y **ofrecer acciones** («¿quiere que lo añada al servicio o lo proyecte?»). Asistencia guiada sí; documentos (Word/Excel/PDF) más adelante. |
+| Personalidades | SION, SHALOM y EDÉN según la sección 20 del documento maestro; siempre «usted». No volver a pedirlas. |
+
+## 2. Recursos: reglas que no se rompen
+
+Petición del usuario: **al apagar SION o su modo avanzado se tiene que notar la diferencia**; y en la iglesia GOD'S FAM convive
+con **OBS** y **Google Chrome** (transmisión en YouTube), que no se pueden sobrecargar.
+
+1. **Apagado de verdad, no en pausa.**
+   - SION apagado: sin micrófono, sin reconocimiento, sin vigilar dispositivos (ya es así desde la 0.5.0) y sin cerebro.
+   - Modo avanzado apagado: el programa del cerebro **no existe** (proceso cerrado): 0 MB de RAM y 0 MB de memoria de vídeo.
+   - Criterio de aceptación: con SION apagado la memoria de GOD'S FAM es la misma que sin SION (±10 MB), medida con `tests/lab/memoria.mjs`.
+2. **El cerebro es un programa aparte** (llama.cpp, licencia MIT) que GOD'S FAM arranca y cierra. Si se cuelga o se queda sin
+   memoria, la proyección sigue y SION pasa al modo clásico. Al cerrar GOD'S FAM, se cierra también.
+3. **Se descarga de la memoria cuando no se usa**: tras unos minutos sin hablarle (tiempo por decidir con el usuario) se cierra
+   y libera RAM y memoria de vídeo; la siguiente pregunta lo vuelve a cargar (unos segundos).
+4. **Convivir con OBS y Chrome en la iglesia**:
+   - Prioridad baja del proceso del cerebro (Windows le da antes el procesador a OBS, Chrome y la proyección).
+   - Límite de hilos del procesador (deja núcleos libres) y límite de memoria de vídeo: el modelo se elige para que quede
+     **reserva para OBS, Chrome y la proyección** (cifra a medir en el PC de la iglesia con todo abierto).
+   - Vigilancia con lo que ya mide CHECK (GPU por `typeperf`, fotogramas perdidos de la proyección `perf:report`): si sube
+     demasiado mientras piensa, baja la carga o espera y avisa. **La transmisión y la proyección van siempre primero.**
+5. **Perfil por ordenador**, detectado solo (tarjeta y memoria): modelo pequeño en el procesador para la 940M, modelo mayor
+   en la tarjeta para la RTX 2060. Se puede cambiar a mano.
+6. **Se ve lo que gasta**: la ventana de SION muestra si el cerebro está cargado y cuánto ocupa.
+
+## 3. Arquitectura acordada (resumen)
+
+- **Órdenes conocidas = modo clásico actual** (instantáneas, sin IA). La IA solo entra cuando el clásico no entiende o es una conversación.
+- **Herramientas** con lista cerrada, parámetros validados (zod, como el resto del IPC) y permisos: consultar libre; proyectar solo
+  si se pide; borrar o cambiar ajustes, con confirmación. Reutiliza `src/renderer/sion/executor.ts` y los canales existentes.
+- **INSIGHT, Biblia, canciones, servicio, fondos y CHECK** como primeras herramientas.
+- **Memoria** en tablas propias de la base de datos (búsqueda FTS5 que ya usamos), consultable y borrable por el usuario.
+- **Chat de texto** dentro de la ventana de SION (misma conversación que la voz). Sin segunda esfera ni ventana nueva.
+- **Asistencia guiada**: SION lee la propia interfaz de GOD'S FAM (es nuestra), sin OCR ni capturas de pantalla.
+
+## 4. Lo difícil o limitado (dicho al usuario)
+
+- Con la 940M el modo avanzado irá lento (segundos por respuesta) y la voz libre entenderá peor que el chat escrito.
+- En la iglesia, la RTX 2060 se comparte con OBS: el tamaño del modelo lo decide la reserva que hay que dejar.
+- Micrófono de sala con eco = reconocimiento pobre (el móvil o un micro de solapa lo arreglan).
+- Voces neuronales: velocidad y pausas sí; énfasis y entonación por palabra, prácticamente no. Licencias de voces por revisar
+  (la versión reciente de Piper cambió a GPL).
+- GitHub no admite archivos de más de 2 GB: el modelo se baja de su página original, comprobado con huella.
+- No existe «pantalla de escenario» en GOD'S FAM; la detección de vídeo congelado es parcial. SION no controla lo que no existe.
+
+## 5. Plan de la primera versión
+
+| Paso | Qué | Estado |
+|---|---|---|
+| 1 | Cerebro aparte (llama.cpp), perfiles por PC, descarga con aviso, cierre al apagar y por inactividad, prioridad baja | ⏳ |
+| 2 | Conversación: chat en la ventana de SION + voz, contexto, «usted», personalidades | ⏳ |
+| 3 | Herramientas con permisos: INSIGHT, Biblia, canciones, servicio, preparar/proyectar, fondos, CHECK | ⏳ |
+| 4 | Memoria duradera (ver, corregir, borrar) | ⏳ |
+| Después | Voz libre mejor (Whisper) y voces naturales, preparación del culto, avisos, asistencia guiada | ⏳ |
+
+Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
+
+## 6. Registro
+
+- 23-12-2026: documento maestro recibido; auditoría inicial, respuestas del usuario y reglas de recursos apuntadas. Sin código aún.

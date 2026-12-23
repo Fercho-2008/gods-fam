@@ -198,6 +198,10 @@ ode:http en el proceso principal, apagado por defecto, eventos SSE + POST, PIN d
 4. Confirmar con el usuario qué significa «un estilo en específico» para las Biblias (interpretación actual: .ewb importado + estilo visual fijo).
 
 ## ▶ PUNTO DE CONTINUACIÓN (leer primero)
+**23-12-2026: proyecto «SION inteligente» (modo avanzado con IA local) en marcha en la rama `jarvis`.** Decisiones del usuario,
+reglas de recursos (apagado = 0 MB; convive con OBS y Chrome en la iglesia) y plan en **`docs/SION-IA.md`**: leerlo antes de seguir
+y apuntar allí cada avance. Empieza tras el reinicio del plan semanal (24-12-2026, 02:00).
+
 **Sesión del 22-12-2026 cerrada por el usuario. Para el 23-12-2026 pidió, en este orden:**
 1. **GOD'S FAM CHECK comprueba a SION** (motor de voz, modelo presente, micrófono elegido, voz de Windows, etc.).
 2. **Perfiles «como en EasyWorship»**: cambiar entre diferentes perfiles. Ya existe `displayProfiles` (perfiles de pantalla);
