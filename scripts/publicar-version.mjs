@@ -39,10 +39,14 @@ const sec = sections.find((s) => s.startsWith(`[${version}]`)) ?? sections.find(
 const bullets = (title) => {
   const part = sec.split(/^### /m).find((p) => p.toLowerCase().startsWith(title))
   if (!part) return []
-  return part
-    .split('\n')
-    .filter((l) => l.startsWith('- '))
-    .map((l) => l.slice(2).replace(/\*\*/g, '').replace(/`/g, '').trim())
+  // una novedad puede ocupar varias líneas (las siguientes van con sangría): se juntan en una sola
+  const items = []
+  for (const l of part.split('\n')) {
+    if (l.startsWith('- ')) items.push(l.slice(2))
+    else if (/^\s+\S/.test(l) && items.length) items[items.length - 1] += ' ' + l.trim().replace(/^- /, '')
+  }
+  return items
+    .map((l) => l.replace(/\*\*/g, '').replace(/`/g, '').replace(/\s+/g, ' ').trim())
     .map((l) => (l.length > 480 ? l.slice(0, 477) + '…' : l))
     .slice(0, 40)
 }
