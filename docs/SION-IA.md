@@ -16,6 +16,9 @@ Rama de trabajo: `jarvis`. `main` no recibe nada de esto hasta que el usuario lo
 | Venta | No se comercializa de momento. Anotar la licencia de cada modelo y voz por si cambia. |
 | Micrófono | El elegido en el menú de SION. |
 | Primera versión | Imprescindible: **conversar con contexto** («que tenga cerebro»), **usar INSIGHT** («¿qué versículos van con el arrepentimiento?» → los dice) y **ofrecer acciones** («¿quiere que lo añada al servicio o lo proyecte?»). Asistencia guiada sí; documentos (Word/Excel/PDF) más adelante. |
+| Con OBS transmitiendo | **Se adapta solo**: detecta OBS / la transmisión y usa menos tarjeta y procesador (responde algo más lento); la emisión nunca se resiente. |
+| Descargar el cerebro | **A los 5 minutos** sin hablarle (se libera RAM y memoria de vídeo; volver a cargarlo tarda unos segundos). |
+| OBS en la iglesia | Codifica con la **tarjeta (NVENC)**: la IA debe dejar hueco de sobra en la RTX 2060 (memoria de vídeo y uso). |
 | Personalidades | SION, SHALOM y EDÉN según la sección 20 del documento maestro; siempre «usted». No volver a pedirlas. |
 
 ## 2. Recursos: reglas que no se rompen
@@ -29,7 +32,7 @@ con **OBS** y **Google Chrome** (transmisión en YouTube), que no se pueden sobr
    - Criterio de aceptación: con SION apagado la memoria de GOD'S FAM es la misma que sin SION (±10 MB), medida con `tests/lab/memoria.mjs`.
 2. **El cerebro es un programa aparte** (llama.cpp, licencia MIT) que GOD'S FAM arranca y cierra. Si se cuelga o se queda sin
    memoria, la proyección sigue y SION pasa al modo clásico. Al cerrar GOD'S FAM, se cierra también.
-3. **Se descarga de la memoria cuando no se usa**: tras unos minutos sin hablarle (tiempo por decidir con el usuario) se cierra
+3. **Se descarga de la memoria cuando no se usa**: tras 5 minutos sin hablarle (decisión del usuario) se cierra
    y libera RAM y memoria de vídeo; la siguiente pregunta lo vuelve a cargar (unos segundos).
 4. **Convivir con OBS y Chrome en la iglesia**:
    - Prioridad baja del proceso del cerebro (Windows le da antes el procesador a OBS, Chrome y la proyección).
