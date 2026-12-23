@@ -54,6 +54,20 @@ con **OBS** y **Google Chrome** (transmisión en YouTube), que no se pueden sobr
 - **Chat de texto** dentro de la ventana de SION (misma conversación que la voz). Sin segunda esfera ni ventana nueva.
 - **Asistencia guiada**: SION lee la propia interfaz de GOD'S FAM (es nuestra), sin OCR ni capturas de pantalla.
 
+### Tres asistentes, un solo cerebro
+
+- SION, SHALOM y EDÉN usan **el mismo modelo**, cargado una sola vez. Lo que cambia es su **ficha de personalidad** (instrucciones
+  + ejemplos de cómo habla, sacados de la sección 20 del documento maestro) y su **voz**. Cambiar de asistente no gasta más memoria:
+  solo cambia la ficha (como mucho, unos segundos la primera respuesta).
+- Cada uno lleva su propia conversación activa (al cambiar, el nuevo empieza de cero); comparten la memoria duradera autorizada.
+- En el modo clásico, cada uno tiene también sus frases propias (sin IA).
+- Las fichas son archivos de texto del programa: se pueden pulir sin tocar el código ni el modelo.
+
+### Regla de oro con la Biblia
+
+- **El modelo nunca escribe versículos de memoria** (los modelos pequeños se los inventan o los cambian). Todo texto bíblico y
+  toda cita sale de las Biblias instaladas o de INSIGHT mediante herramientas; si no lo encuentra, lo dice.
+
 ## 4. Lo difícil o limitado (dicho al usuario)
 
 - Con la 940M el modo avanzado irá lento (segundos por respuesta) y la voz libre entenderá peor que el chat escrito.
