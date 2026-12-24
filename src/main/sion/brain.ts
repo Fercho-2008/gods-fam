@@ -1,6 +1,6 @@
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { cpus, totalmem, setPriority, constants as osc } from 'node:os'
 import { join } from 'node:path'
@@ -259,42 +259,94 @@ export function memoryOf(pid: number): Promise<number | undefined> {
   )
 }
 
+/** Tiempo máximo para que el servidor empiece a responder, y sin recibir nada a mitad de la descarga. */
+const CONNECT_MS = 30000
+const STALL_MS = 60000
+const ATTEMPTS = 4
+
 /**
  * Descarga con comprobación: solo https y servidores permitidos (también en cada redirección), tamaño exacto y huella SHA-256.
  * Se guarda como .part y solo se renombra si todo cuadra.
+ * - El límite de tiempo es para conectar y para estar sin recibir datos, NO para el archivo entero (un modelo de 1 GB tarda
+ *   minutos: antes se cortaba siempre a los 30 s).
+ * - Si se corta, se reintenta y SIGUE donde se quedó (petición por trozos); si el servidor no lo permite, empieza de cero.
  */
-export async function fetchVerified(f: BrainFile, dest: string, onProgress: (n: number) => void): Promise<void> {
-  let url = f.url
-  let res: Response | null = null
-  for (let hop = 0; hop < 6; hop++) {
-    if (!brainHostAllowed(url)) throw new Error(`Servidor no permitido: ${new URL(url).hostname}`)
-    res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(30000) })
-    if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
-      url = new URL(res.headers.get('location')!, url).toString()
-      continue
-    }
-    break
-  }
-  if (!res || !res.ok || !res.body) throw new Error(`Descarga fallida (${res?.status ?? 'sin respuesta'})`)
+export async function fetchVerified(f: BrainFile, dest: string, onProgress: (n: number) => void, opts: { connectMs?: number; stallMs?: number; attempts?: number; retryMs?: number } = {}): Promise<void> {
   const part = dest + '.part'
-  const hash = createHash('sha256')
-  let n = 0
-  let last = 0
-  const src = Readable.fromWeb(res.body as never)
-  src.on('data', (c: Buffer) => {
-    hash.update(c)
-    n += c.length
-    if (n > f.bytes) src.destroy(new Error('El archivo es más grande de lo esperado.'))
-    if (Date.now() - last > 250) {
-      last = Date.now()
-      onProgress(n)
+  let lastErr: unknown = null
+  const attempts = opts.attempts ?? ATTEMPTS
+  for (let i = 0; i < attempts; i++) {
+    try {
+      await fetchOnce(f, part, onProgress, opts.connectMs ?? CONNECT_MS, opts.stallMs ?? STALL_MS)
+      if (statSync(part).size !== f.bytes || (await fileHash(part)) !== f.sha256) {
+        rmSync(part, { force: true })
+        throw new Error('La huella del archivo descargado no coincide: no se usa.')
+      }
+      renameSync(part, dest)
+      onProgress(f.bytes)
+      return
+    } catch (e) {
+      lastErr = e
+      // un archivo que no cuadra no se reintenta: sería otra vez el mismo
+      if (e instanceof Error && /huella|más grande|no permitido/.test(e.message)) throw e
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, opts.retryMs ?? 2000 * (i + 1)))
     }
-  })
-  await pipeline(src, createWriteStream(part))
-  if (statSync(part).size !== f.bytes || hash.digest('hex') !== f.sha256) {
-    rmSync(part, { force: true })
-    throw new Error('La huella del archivo descargado no coincide: no se usa.')
   }
-  renameSync(part, dest)
-  onProgress(n)
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr))
+}
+
+async function fileHash(file: string): Promise<string> {
+  const hash = createHash('sha256')
+  await pipeline(createReadStream(file), hash)
+  return hash.digest('hex')
+}
+
+/** Un intento: sigue el .part si ya hay algo descargado. */
+async function fetchOnce(f: BrainFile, part: string, onProgress: (n: number) => void, connectMs: number, stallMs: number): Promise<void> {
+  let have = existsSync(part) ? statSync(part).size : 0
+  if (have >= f.bytes) {
+    if (have > f.bytes) rmSync(part, { force: true })
+    if (have === f.bytes) return
+    have = 0
+  }
+  const ctl = new AbortController()
+  let timer = setTimeout(() => ctl.abort(new Error('El servidor no responde.')), connectMs)
+  const stall = (): void => {
+    clearTimeout(timer)
+    timer = setTimeout(() => ctl.abort(new Error('La descarga se ha quedado parada.')), stallMs)
+  }
+  try {
+    let url = f.url
+    let res: Response | null = null
+    for (let hop = 0; hop < 6; hop++) {
+      if (!brainHostAllowed(url)) throw new Error(`Servidor no permitido: ${new URL(url).hostname}`)
+      res = await fetch(url, { redirect: 'manual', signal: ctl.signal, headers: have ? { Range: `bytes=${have}-` } : {} })
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        url = new URL(res.headers.get('location')!, url).toString()
+        continue
+      }
+      break
+    }
+    if (!res || !res.body || (res.status !== 200 && res.status !== 206)) throw new Error(`Descarga fallida (${res?.status ?? 'sin respuesta'})`)
+    // 206 = sigue donde se quedó; 200 = el servidor manda el archivo entero: se empieza de cero
+    const resume = res.status === 206 && have > 0
+    if (!resume) have = 0
+    stall()
+    let n = have
+    let last = 0
+    const src = Readable.fromWeb(res.body as never)
+    src.on('data', (c: Buffer) => {
+      stall()
+      n += c.length
+      if (n > f.bytes) src.destroy(new Error('El archivo es más grande de lo esperado.'))
+      if (Date.now() - last > 250) {
+        last = Date.now()
+        onProgress(n)
+      }
+    })
+    await pipeline(src, createWriteStream(part, { flags: resume ? 'a' : 'w' }))
+    onProgress(n)
+  } finally {
+    clearTimeout(timer)
+  }
 }
