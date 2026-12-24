@@ -65,6 +65,8 @@ interface Memory {
 /** El contexto (para «ahora el 29» o «sí») caduca: nunca se actúa sobre algo antiguo o dudoso. */
 /** Una pregunta sigue en pie 45 s desde que se termina de hacer (touchPending), no desde que empezó la orden. */
 const PENDING_MS = 45000
+/** Más letras que esto: el pasaje no se lee entero (se resume en modo avanzado). */
+const LONG_VERSE = 300
 /** Preparando el servicio se piensa más los títulos: se espera más la respuesta. */
 const PREP_MS = 60000
 /** «Déjame pensar»: espera en silencio hasta 2 minutos. */
@@ -642,7 +644,20 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       const r2 = { ...ref, to }
       const label = refLabel(r2)
       mem.bible = { bibleId: bible.id, abbrev: bible.abbrev, ref: r2 }
-      const read = `${label} dice: «${text}».`
+      // pasaje largo (petición del usuario): en vez de leerlo entero, un resumen breve (modo avanzado) o solo el principio
+      let read = `${label} dice: «${text}».`
+      if (text.length > LONG_VERSE) {
+        const first = (p?.verses[0]?.text ?? '').trim()
+        read = `${label} es largo. Empieza así: «${first.length > LONG_VERSE ? first.slice(0, first.lastIndexOf(' ', LONG_VERSE)) + '…' : first}».`
+        if (settings?.sion?.advanced) {
+          const r = await api('sion:brainChat', [
+            { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Hablas de usted y en español.' },
+            { role: 'user', content: `Resume en una o dos frases cortas lo que dice este pasaje, fiel al texto, sin explicarlo ni añadir nada.\n${label}: «${text}»` }
+          ], [], 140).catch(() => null)
+          const sum = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
+          if (sum) read = `${label}, en resumen: ${sum}`
+        }
+      }
       if (intent.explain) {
         const ex = await run({ kind: 'verseExplain', ref: r2, label, text }, settings, null, actions)
         return { say: `${read} ${ex.say}`, ask: ex.ask }

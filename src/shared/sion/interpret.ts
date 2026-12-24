@@ -272,6 +272,9 @@ const REOPEN_CAMERA = /^(vuelve|vuelva|volver)( a)? (abrir|abrirla|abrirlas|abre
 export function yesNo(text: string): 'yes' | 'no' | null {
   const t = norm(text).replace(/\b(por favor|porfa|gracias|senor)\b/g, ' ').replace(/\s+/g, ' ').trim()
   if (!t) return null
+  // una palabrita suelta delante, mal oída («se explícamelo», «c explícalo»)
+  const w = t.split(' ')
+  if (w.length > 1 && w[0].length <= 2 && !/^(si|no)$/.test(w[0])) return yesNo(w.slice(1).join(' '))
   if (/^(no|nop|nada|mejor no|de momento no|ahora no|todavia no|dejalo|deja|para|cancela|olvidalo|ni hablar|tampoco)\b/.test(t)) return 'no'
   if (/^(si|sip|vale|claro|venga|dale|hazlo|adelante|de acuerdo|ok|okey|correcto|exacto|eso es|eso|perfecto|por supuesto|bueno|afirmativo|sin problema)\b/.test(t)) return 'yes'
   // el verbo de lo preguntado con «-lo/-la» («vacíalo», «explícamelo», «proyéctalo», «bórralo», «ponlo», «hazlo»)
@@ -300,6 +303,9 @@ export function interpret(text: string): Intent {
 
 function interpretRaw(text: string): Intent {
   const t = norm(text)
+    // Whisper junta «qué dice» → «quedice»; el reconocedor oye «se explícamelo», «c explícalo»
+    .replace(/\bquedice\b/g, 'que dice')
+    .replace(/^(se|c|ce|si) (explica\w*|vacia\w*|borra\w*)/, '$2')
     .replace(/\b(por favor|porfa|a ver|eh|em|oye)\b/g, ' ')
     // el reconocimiento separa «proyéctalo» en «proyecta lo»: se vuelven a unir (solo al final: «pon la canción…» no)
     .replace(/\b(proyecta|muestra|quita|manda|desactiva|apaga|pasa|saca|pon|deja|olvida|detén|deten|pausa) (lo|la|le|me|te|nos)$/, '$1$2')
@@ -556,7 +562,8 @@ function looseIntent(t: string): Intent | null {
 
 // ---------------------------------------------------------------- vocabulario para el reconocimiento guiado
 
-const BASE_WORDS = `obs escena escenas transicion fundido corte desvanecer graba grabar grabacion emite emitir emision directo transmision transmitir segundos milisegundos
+const BASE_WORDS = `que dice dime lee leeme explica explicame explicalo explicamelo significa quiere decir vacia vacialo borra borralo elimina
+obs escena escenas transicion fundido corte desvanecer graba grabar grabacion emite emitir emision directo transmision transmitir segundos milisegundos
 prepara preparame preparemos preparar monta servicio culto reunion ninguna ninguno nada dejalo cancion canciones fuente fuentes video videos imagen imagenes
 deshaz deshazlo deshacer rehaz rehazlo rehacer anula equivocado hecho hiciste antes estaba guarda favorito fondo siempre
 vuelve volver abrir abrirla reconecta reconectar reinicia reiniciar otra vez cámara cámaras

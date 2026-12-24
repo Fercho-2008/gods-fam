@@ -48,12 +48,57 @@ export async function resolveOutput(outId: string, outLabel: string): Promise<st
   return byLabel?.deviceId ?? null
 }
 
-/** Habla y espera a que termine. Lanza SpeakerMissing si los cascos no están. */
+/**
+ * Parte un texto largo en trozos de frases enteras (máx. `max` letras). Antes, un versículo con su explicación
+ * (más de 400 letras) se rechazaba y no sonaba nada.
+ */
+export function speechChunks(text: string, max = 360): string[] {
+  const out: string[] = []
+  let cur = ''
+  const sentences = text.match(/[^.!?]*[.!?]+[»"')\]]*\s*|[^.!?]+$/g) ?? [text]
+  for (const s of sentences) {
+    let piece = s.trim()
+    while (piece.length > max) {
+      // frase larguísima: se corta en la última coma o espacio antes del máximo
+      const cut = Math.max(piece.lastIndexOf(', ', max), piece.lastIndexOf(' ', max))
+      const at = cut > max / 2 ? cut + 1 : max
+      if (cur) {
+        out.push(cur)
+        cur = ''
+      }
+      out.push(piece.slice(0, at).trim())
+      piece = piece.slice(at).trim()
+    }
+    if (!piece) continue
+    if (cur && (cur + ' ' + piece).length > max) {
+      out.push(cur)
+      cur = piece
+    } else cur = cur ? cur + ' ' + piece : piece
+  }
+  if (cur) out.push(cur)
+  return out.filter(Boolean)
+}
+
+let speakSeq = 0
+
+/** Habla y espera a que termine. Lanza SpeakerMissing si los cascos no están. Los textos largos van por trozos. */
 export async function speak(text: string, o: { voice: string; rate: number; volume: number; outId: string; outLabel: string }): Promise<void> {
   const sink = await resolveOutput(o.outId, o.outLabel)
   if (!sink) throw new SpeakerMissing('Los cascos del asistente no están conectados')
-  const got = await synth(speakable(text), o.voice, o.rate)
-  if (!got) return
+  const parts = speechChunks(speakable(text))
+  const seq = ++speakSeq
+  let next: Promise<Voiced | null> = parts.length ? synth(parts[0], o.voice, o.rate) : Promise.resolve(null)
+  for (let i = 0; i < parts.length; i++) {
+    const got = await next
+    // el siguiente trozo se prepara mientras suena este
+    next = i + 1 < parts.length ? synth(parts[i + 1], o.voice, o.rate).catch(() => null) : Promise.resolve(null)
+    if (seq !== speakSeq) return // se mandó callar
+    if (got) await playOne(got, sink, o.volume)
+    if (seq !== speakSeq) return
+  }
+}
+
+async function playOne(got: Voiced, sink: string, volume: number): Promise<void> {
   const { bytes, pitch } = got
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
   stopSpeaking()
@@ -63,7 +108,7 @@ export async function speak(text: string, o: { voice: string; rate: number; volu
   try {
     // primero la salida y después el audio: así nunca llega ni un instante a otro dispositivo
     await (el as HTMLAudioElement & { setSinkId(id: string): Promise<void> }).setSinkId(sink)
-    el.volume = Math.max(0, Math.min(1, o.volume))
+    el.volume = Math.max(0, Math.min(1, volume))
     el.src = url
     if (pitch !== 1) {
       // tono más agudo: más rápido sin conservar el tono (como en la prueba de voces de EDÉN)
@@ -142,6 +187,7 @@ export function clearVoiceCache(): void {
 }
 
 export function stopSpeaking(): void {
+  speakSeq++
   if (current) {
     current.pause()
     current = null

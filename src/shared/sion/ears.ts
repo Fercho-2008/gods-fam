@@ -169,7 +169,7 @@ export function isCompleteOrder(i: Intent): boolean {
 
 /** Cuánto detalle trae una orden de la Biblia (libro, capítulo, versículo, hasta). */
 function bibleDetail(i: Intent): number {
-  if (i.kind !== 'bible') return 0
+  if (i.kind !== 'bible' && i.kind !== 'verseRead') return 0
   return 1 + Number(i.ref.chapter != null) + Number(i.ref.from != null) + Number(i.ref.to != null && i.ref.to !== i.ref.from)
 }
 
@@ -189,6 +189,8 @@ export const WHISPER_CHAT_CONF = 0.85
 export function pickHeard(whisper: string, classic: string, titles: string[], conf = 1): 'whisper' | 'classic' {
   if (!classic.trim()) return 'whisper'
   if (!whisper.trim()) return 'classic'
+  // Whisper repitiendo la frase («qué dice juan 36 qué dice juan 36…») o palabras («lo lo»): se ha atascado
+  if (isRepeating(whisper)) return 'classic'
   const iw = interpret(whisper)
   const ic = interpret(classic)
   const sure = conf >= WHISPER_MIN_CONF
@@ -197,7 +199,10 @@ export function pickHeard(whisper: string, classic: string, titles: string[], co
   // repeldimento» al 74 % frente a «me versos del arrepentimiento»): solo gana si está muy seguro
   if (ic.kind === 'unknown') return iw.kind !== 'unknown' ? (sure ? 'whisper' : 'classic') : conf >= WHISPER_CHAT_CONF ? 'whisper' : 'classic'
   if (iw.kind === 'unknown') return 'classic'
-  if (ic.kind === 'bible' || iw.kind === 'bible') return bibleDetail(iw) > bibleDetail(ic) && sure ? 'whisper' : 'classic'
+  // «qué dice Juan 3:16» frente a «elige Juan 3:16»: preguntar por un versículo es más seguro que prepararlo
+  if (iw.kind === 'verseRead' && ic.kind === 'bible' && iw.ref.book === ic.ref.book) return 'whisper'
+  if (ic.kind === 'verseRead' && iw.kind === 'bible' && iw.ref.book === ic.ref.book) return 'classic'
+  if (ic.kind === 'bible' || iw.kind === 'bible' || ic.kind === 'verseRead' || iw.kind === 'verseRead') return bibleDetail(iw) > bibleDetail(ic) && sure ? 'whisper' : 'classic'
   if (iw.kind !== ic.kind) return sure ? 'whisper' : 'classic'
   const qc = queryOf(ic)
   if (qc) {
@@ -218,4 +223,12 @@ export function whisperConfidence(v: { segments?: { words?: { word: string; prob
   if (words.length) return words.reduce((a, w) => a + w.probability, 0) / words.length
   const lp = (v.segments ?? []).map((s) => s.avg_logprob).filter((x): x is number => typeof x === 'number')
   return lp.length ? Math.exp(lp.reduce((a, x) => a + x, 0) / lp.length) : 1
+}
+
+/** Whisper atascado: la misma palabra dos veces seguidas o la misma frase (2+ palabras) repetida. */
+export function isRepeating(text: string): boolean {
+  const w = norm(text).split(' ').filter(Boolean)
+  for (let i = 1; i < w.length; i++) if (w[i] === w[i - 1] && w[i].length > 1 && !/^(no|si)$/.test(w[i])) return true
+  for (let n = 2; n <= w.length / 2; n++) if (w.slice(0, n).join(' ') === w.slice(n, 2 * n).join(' ')) return true
+  return false
 }

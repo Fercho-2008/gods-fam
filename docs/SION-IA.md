@@ -537,3 +537,9 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - La pregunta dura 45 s desde que se termina de decir (touchPending tras hablar).
 - explainLast («explícalo», «¿qué significa eso?»): explica el último versículo del que se habló, sin volver a leerlo.
 - Probado en directo: «borra el servicio» → «Sí, bórralo» → borrado al momento.
+
+### 24-12-2026 ✅ Segunda prueba del usuario (registro 14:47–14:53)
+- «qué dice Juan 3:16» → el reconocedor de siempre oyó «elige Juan 3:16» (no conocía «qué dice») y preguntaba si proyectarlo. Añadidas al vocabulario: qué dice, léeme, explícame, explícalo, significa, vacíalo, bórralo… pickHeard prefiere «qué dice» (verseRead) a «elige» del mismo libro.
+- «Explícame Juan 3:16» se quedaba mudo: versículo + explicación > 400 letras y sion:speak lo rechazaba. speaker.ts habla por trozos de frases (speechChunks), preparando el siguiente mientras suena el actual.
+- Pasaje largo (> 300 letras, petición del usuario): en modo avanzado el cerebro lo resume en 1–2 frases; en clásico dice solo cómo empieza.
+- Whisper atascado repitiendo («qué dice juan 36 qué dice juan 36…», «lo lo») → isRepeating → se usa el de siempre. «quedice» → «que dice». «se explícamelo», «c explícalo» = explícalo / sí.
