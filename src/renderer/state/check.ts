@@ -8,6 +8,9 @@ import type { CheckItem, CheckReport, MonitorAlert, MonitorSnapshot } from '@sha
 import type { FeedConfig, MediaItem } from '@shared/types'
 import { api } from '../api'
 import { acquireFeed, releaseFeed } from './feeds'
+import { sionIssues } from '@shared/sion/check'
+import { ASSISTANTS } from '@shared/sion/assistants'
+import { getSion } from '../sion/store'
 
 interface CheckState {
   report: CheckReport | null
@@ -55,6 +58,7 @@ export async function runCheck(startup = false): Promise<CheckReport> {
     await checkVideos(items, skipped).catch((e) => skipped.push(`Reproducción de vídeos: ${e instanceof Error ? e.message : e}`))
     if (startup) skipped.push('Cámaras: se prueban al pulsar «Volver a comprobar» (no se abren al iniciar).')
     else await checkFeeds(items, skipped).catch((e) => skipped.push(`Cámaras: ${e instanceof Error ? e.message : e}`))
+    await checkSion(items).catch((e) => skipped.push(`Asistente de voz: ${e instanceof Error ? e.message : e}`))
     const order = { error: 0, warning: 1, tip: 2 }
     items.sort((a, b) => order[a.level] - order[b.level])
     const report: CheckReport = { ranAt: Date.now(), items, skipped }
@@ -169,4 +173,29 @@ async function probeFeed(f: FeedConfig): Promise<{ error?: string; black?: boole
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('no responde (tiempo agotado)')), ms))])
+}
+
+// ------------------------------------------------------------ asistente de voz (SION / SHALOM / EDÉN)
+
+/** Micrófono, cascos, oídos, voces, cerebro y silencio. Solo si el asistente está encendido. */
+async function checkSion(items: CheckItem[]): Promise<void> {
+  const settings = await api('settings:get')
+  const c = settings.sion
+  if (!c?.enabled) return
+  const safe = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null)
+  const [devices, ears, natural, brain, voices] = await Promise.all([
+    safe(navigator.mediaDevices?.enumerateDevices() ?? Promise.resolve([] as MediaDeviceInfo[])),
+    c.ears ? safe(api('sion:ears')) : null,
+    c.natural ? safe(api('sion:natural')) : null,
+    c.advanced ? safe(api('sion:brain')) : null,
+    safe(api('sion:voices'))
+  ])
+  const v = getSion()
+  const a = ASSISTANTS[c.assistant] ?? ASSISTANTS.sion
+  for (const i of sionIssues({
+    enabled: true, name: a.name, status: v.status, statusText: v.text, micProblem: v.micProblem, outProblem: v.outProblem,
+    mics: (devices ?? []).filter((d) => d.kind === 'audioinput').length,
+    earsOn: !!c.ears, ears, naturalOn: !!c.natural, natural, advanced: !!c.advanced, brain, silent: !!c.silent,
+    windowsVoices: Array.isArray(voices) ? voices.length : 1
+  })) items.push(i)
 }

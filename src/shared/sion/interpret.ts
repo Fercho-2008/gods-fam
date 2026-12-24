@@ -321,7 +321,7 @@ function bgTarget(s: string): 'both' | 'song' | 'bible' {
 }
 
 function toolIntent(t: string): Intent | null {
-  if (/^(haz|hazme|pasa|pasame|lanza|abre|ejecuta)\s+(el\s+)?(check|chequeo|chek|control)(\s+de antes del culto)?$|^(comprueba|revisa)\s+(todo|el sistema|que todo va bien|los equipos)$/.test(t)) return { kind: 'check' }
+  if (/^(haz|hazme|hace|haga|hagame|pasa|pasame|lanza|abre|ejecuta)\s+((el|un|una)\s+)?(check|chequeo|chek|control|comprobacion|revision)(\s+(de antes del culto|general|de todo))?$|^(comprueba|revisa|chequea)\s+(todo|el sistema|que todo (va|este|esta) bien|los equipos)$|^(esta|va) todo (bien|listo)$/.test(t)) return { kind: 'check' }
   if (/^(pon|ponme|muestra|saca|activa)\s+(el reloj|la hora)(\s+en pantalla)?$/.test(t)) return { kind: 'clock', on: true }
   if (/^(quita|quitame|oculta|apaga|desactiva)\s+(el reloj|la hora)$/.test(t)) return { kind: 'clock', on: false }
   if (/^(quita|quitame|oculta|borra)\s+(el aviso|la alerta|el mensaje|el anuncio)$/.test(t)) return { kind: 'alert', text: '' }

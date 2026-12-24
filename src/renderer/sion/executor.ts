@@ -18,6 +18,8 @@ import { projection } from '../state/projection'
 import { bibleToPresentation, itemToPresentation, songToPresentation } from '../state/loaders'
 import { alertConfig } from '../state/alerts'
 import { applyBackground } from '../state/media'
+import { runCheck } from '../state/check'
+import { checkSummary } from '@shared/sion/check'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
 export type Pending =
@@ -344,10 +346,13 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'clock':
       projection.setClock(intent.on ? (settings?.clock ?? DEFAULT_CLOCK) : null)
       return { say: intent.on ? 'Reloj en pantalla.' : 'Reloj quitado.' }
-    case 'check':
-      if (!actions?.openDialog) return { say: 'No puedo abrir la comprobación desde aquí.' }
-      actions.openDialog('check')
-      return { say: "Abro GOD'S FAM CHECK." }
+    case 'check': {
+      // «haz un chequeo»: revisa todo (también el propio asistente), abre CHECK con el detalle y lo resume en voz alta
+      const report = await runCheck().catch(() => null)
+      actions?.openDialog?.('check')
+      if (!report) return { say: 'No he podido hacer la comprobación. Ábrala desde el botón Check.' }
+      return { say: checkSummary(report.items) }
+    }
     case 'memAdd': {
       await api('sion:memAdd', intent.text)
       void refreshMemory()

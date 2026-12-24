@@ -39,7 +39,7 @@ export async function runMainChecks(env: CheckEnv): Promise<Omit<CheckReport, 'r
     add({ level: 'warning', area: 'service', title: 'No hay ningún servicio abierto', fix: 'Crea uno con «Nuevo servicio» o abre uno anterior.' })
   } else {
     if (!service.items.length)
-      add({ level: 'warning', area: 'service', title: `El servicio «${service.name}» está vacío`, fix: 'Añade las canciones, versículos y medios del culto (doble clic en la biblioteca).' })
+      add({ level: 'warning', area: 'service', title: `El servicio «${service.name}» está vacío`, fix: 'Añade las canciones, versículos y medios del culto: arrástralos desde la biblioteca o usa «Añadir al servicio».' })
     for (const it of service.items) {
       const where = `Elemento ${it.position + 1} del servicio`
       if (it.kind === 'song') {

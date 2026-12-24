@@ -5,7 +5,7 @@
 import { sectionLabel, unknownOrderParts } from './slides'
 
 export type CheckLevel = 'error' | 'warning' | 'tip'
-export type CheckArea = 'songs' | 'bible' | 'media' | 'screens' | 'feeds' | 'service' | 'system'
+export type CheckArea = 'songs' | 'bible' | 'media' | 'screens' | 'feeds' | 'service' | 'system' | 'sion'
 
 export interface CheckItem {
   level: CheckLevel
@@ -27,7 +27,7 @@ export interface CheckReport {
 
 export const CHECK_AREA_LABEL: Record<CheckArea, string> = {
   songs: 'Canciones', bible: 'Biblia', media: 'Imágenes y vídeos', screens: 'Pantallas y proyección',
-  feeds: 'Cámaras y fuentes', service: 'Servicio', system: 'Equipo'
+  feeds: 'Cámaras y fuentes', service: 'Servicio', system: 'Equipo', sion: 'Asistente de voz'
 }
 
 // ---------------------------------------------------------------- letra
