@@ -140,12 +140,42 @@ const TU_FIXES: [RegExp, string][] = [
   [/¿y tú\?/gi, '¿y usted?'],
   [/\bcontigo\b/gi, 'con usted'],
   [/\btu (canción|servicio|pregunta|lista|biblia|pantalla|equipo|iglesia)\b/gi, 'su $1'],
-  [/\btus (canciones|preguntas|listas|servicios)\b/gi, 'sus $1']
+  [/\btus (canciones|preguntas|listas|servicios)\b/gi, 'sus $1'],
+  // prueba del usuario (24-12-2026): «lo que necesites», «tú puede tomar», «¡Y tú también puede hacerlo!»
+  [/\btú (puede|tiene|está|es|sabe|quiere|necesita|va|cree|siente|hace)\b/gi, 'usted $1'],
+  [/\b(y|que|si|porque|aunque|pero) tú\b/gi, '$1 usted'],
+  [/\btú eres\b/gi, 'usted es'],
+  [/\beres\b/gi, 'es'],
+  [/\bsientes\b/gi, 'siente'],
+  [/\bcrees\b/gi, 'cree'],
+  [/\bhaces\b/gi, 'hace'],
+  [/\bvives\b/gi, 'vive'],
+  [/\bpiensas\b/gi, 'piensa'],
+  [/\bconfías\b/gi, 'confía'],
+  [/\bnecesites\b/gi, 'necesite'],
+  [/\bquieras\b/gi, 'quiera'],
+  [/\bpuedas\b/gi, 'pueda'],
+  [/\btengas\b/gi, 'tenga'],
+  [/\bestés\b/gi, 'esté'],
+  [/\bsientas\b/gi, 'sienta'],
+  [/\bhagas\b/gi, 'haga'],
+  [/\bseas\b/gi, 'sea'],
+  [/\bsepas\b/gi, 'sepa'],
+  [/\bte (ayuda|ayudará|fortalece|sostiene|da|dará|ama|cuida|guía|acompaña|protege|sientes|pasa|preocupa|espera|llama|invita|anima)\b/gi, 'le $1'],
+  [/\btu (vida|corazón|fe|familia|día|camino|mente|alma|fuerza|problema|situación|trabajo|casa)\b/gi, 'su $1'],
+  [/\btus (problemas|fuerzas|miedos|días|dudas|planes|sueños)\b/gi, 'sus $1']
 ]
+
+/**
+ * `\b` de JavaScript no reconoce las letras con tilde («tú», «estás», «estés» nunca se corregían): cada regla se
+ * convierte a un límite de palabra que sí las entiende.
+ */
+const WORD_EDGE = '(?:(?<![\\p{L}\\p{N}])(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}])(?![\\p{L}\\p{N}]))'
+const TU_FIXES_U: [RegExp, string][] = TU_FIXES.map(([re, rep]) => [new RegExp(re.source.replace(/\\b/g, WORD_EDGE), re.flags.includes('u') ? re.flags : re.flags + 'u'), rep])
 
 export function fixUsted(text: string): string {
   let t = text
-  for (const [re, rep] of TU_FIXES) t = t.replace(re, (m, g1?: string) => keepCase(m, typeof g1 === 'string' ? rep.replace('$1', g1) : rep))
+  for (const [re, rep] of TU_FIXES_U) t = t.replace(re,(m, g1?: string) => keepCase(m, typeof g1 === 'string' ? rep.replace('$1', g1) : rep))
   return t
 }
 
@@ -170,7 +200,14 @@ export function cleanSay(text: string): string {
  * - ayuda («cómo se hace…»): bromas ligeras según el nivel, sin quitar claridad a los pasos;
  * - Biblia (leer, resumir, explicar): tono cálido y cercano, NUNCA bromas sobre el texto bíblico.
  */
+/** El cerebro pequeño mezcla tú y usted: se le recuerda con ejemplos (y fixUsted corrige lo que se escape). */
+export const USTED_RULE = 'Trate al oyente SIEMPRE de usted: «usted puede», «lo que necesite», «le ayuda», «su vida»; nunca «tú», «necesites», «te ayuda» ni «tu vida».'
+
 export function humorLine(humor: 'none' | 'subtle' | 'more' = 'subtle', place: 'help' | 'bible'): string {
+  return humorText(humor, place) + ' ' + USTED_RULE
+}
+
+function humorText(humor: 'none' | 'subtle' | 'more', place: 'help' | 'bible'): string {
   if (place === 'bible') {
     if (humor === 'none') return 'Tono sereno y respetuoso.'
     return humor === 'more'
