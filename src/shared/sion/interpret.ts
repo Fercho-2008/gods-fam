@@ -55,6 +55,8 @@ export type Intent =
   | { kind: 'clock'; on: boolean }
   /** Abrir GOD'S FAM CHECK. */
   | { kind: 'check' }
+  /** Volver a abrir las cámaras (tras desconectarse). label = la que se desconectó, si se sabe. */
+  | { kind: 'reopenCamera'; label?: string }
   | { kind: 'memAdd'; text: string }
   | { kind: 'memList' }
   | { kind: 'memForget'; query: string }
@@ -233,6 +235,8 @@ function contentIntent(rest: string, project: boolean): Intent {
 }
 
 /** Texto reconocido (ya sin «oye …») → intención. */
+const REOPEN_CAMERA = /^(vuelve|vuelva|volver)( a)? (abrir|abrirla|abrirlas|abre|conectar|conectarla|poner|ponerla)( la| las| el| los)? ?(camaras?|fuentes?|capturadoras?)$|^(abre|abreme|pon|conecta) (otra vez|de nuevo) (la |las |el )?(camaras?|fuentes?|capturadoras?)$|^(reconecta|reinicia|recarga|reabre)( la| las| el| los)? (camaras?|fuentes?|capturadoras?)$/
+
 export function interpret(text: string): Intent {
   const t = norm(text)
     .replace(/\b(por favor|porfa|a ver|eh|em|oye)\b/g, ' ')
@@ -244,6 +248,8 @@ export function interpret(text: string): Intent {
   const mem = memoryIntent(text, t)
   if (mem) return mem
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }
+  // antes que «vuelve atrás»: el reconocimiento oye «vuelve abrirla cámara», «vuelve a abrir la cámara»…
+  if (REOPEN_CAMERA.test(t)) return { kind: 'reopenCamera' }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
   const svc = serviceIntent(t) ?? toolIntent(t)
   if (svc) return svc
@@ -441,7 +447,8 @@ function looseIntent(t: string): Intent | null {
 
 // ---------------------------------------------------------------- vocabulario para el reconocimiento guiado
 
-const BASE_WORDS = `
+const BASE_WORDS = `vuelve volver abrir abrirla reconecta reconectar reinicia reiniciar otra vez cámara cámaras
+
 pon ponme ponlo ponla prepara prepárame busca búscame quiero ver abre ábreme carga selecciona ve vete vamos con llévame dame necesito
 encuentra enséñame muéstrame muestra saca sácame cambia pasa ir elige escoge lee léeme toca cantamos cantar siguiente es ahora
 proyecta proyectar directo pantalla aire manda mándalo envía envíalo lanza sube

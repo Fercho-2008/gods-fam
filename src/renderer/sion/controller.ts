@@ -8,16 +8,19 @@ import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
-import { execute, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
+import { execute, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
 import { converse, noteExchange, pickInsight, setHumor, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
 import { AlertTracker, ALERT_TEXT } from '@shared/sion/alerts'
 import { dueReminder } from '@shared/sion/reminders'
+import { findFix, fixMemoryText, LEARN_WITHIN_MS, offerText } from '@shared/sion/fixes'
+import { api } from '../api'
+import { refreshMemory } from './memoryStore'
 import { timerValue } from '@shared/timer'
 import { getProjection } from '../state/projection'
-import { liveVideo, onFeedLost } from '../state/liveWatch'
+import { liveVideo, onFeedBack, onFeedLost } from '../state/liveWatch'
 
 /** Pausa entre órdenes (evita encadenar frases y que la cola de su propia voz lo reactive). */
 const COOLDOWN_MS = 350
@@ -39,6 +42,7 @@ class Controller {
   private alerts = new AlertTracker()
   private alertTimer: ReturnType<typeof setInterval> | null = null
   private offLost: (() => void) | null = null
+  private offBack: (() => void) | null = null
   private remTimer: ReturnType<typeof setInterval> | null = null
   private remSaid = new Set<string>()
   private starting: Promise<void> | null = null
@@ -165,11 +169,13 @@ class Controller {
       if (this.alertTimer) clearInterval(this.alertTimer)
       this.alertTimer = null
       this.offLost?.()
-      this.offLost = null
+      this.offBack?.()
+      this.offLost = this.offBack = null
       return
     }
     this.alertTimer = setInterval(() => this.tickAlerts(), 1000)
-    this.offLost = onFeedLost((label) => void this.notify(ALERT_TEXT.camera(label)))
+    this.offLost = onFeedLost((label) => void this.cameraLost(label))
+    this.offBack = onFeedBack((label, ms) => void this.learnCamera(label, ms))
   }
 
   private tickAlerts(): void {
@@ -180,6 +186,23 @@ class Controller {
     const v = liveVideo()
     const video = v ? { key: v.currentSrc + ':' + p.video.restart, left: v.duration - v.currentTime, duration: v.duration } : null
     for (const text of this.alerts.check({ timer, video })) void this.notify(text)
+  }
+
+  /** Cámara desconectada: si ya sabe cómo se arregló la otra vez, lo propone (y solo lo hace con un «sí»). */
+  private async cameraLost(label: string): Promise<void> {
+    const memory = await api('sion:memList').then((l) => l.map((x) => x.text)).catch(() => [] as string[])
+    const fix = findFix(memory, 'camera', label)
+    if (!fix) return this.notify(ALERT_TEXT.camera(label))
+    await this.notify(offerText(fix), false, { type: 'confirm-intent', intent: { kind: 'reopenCamera', label } })
+  }
+
+  /** La cámara volvió a dar imagen poco después de avisar: se apunta qué la arregló (volver a abrirla), una sola vez. */
+  private async learnCamera(label: string, afterMs: number): Promise<void> {
+    if (!this.cfg?.enabled || afterMs > LEARN_WITHIN_MS) return
+    const memory = await api('sion:memList').then((l) => l.map((x) => x.text)).catch(() => null)
+    if (!memory || findFix(memory, 'camera', label)) return
+    await api('sion:memAdd', fixMemoryText({ problem: 'camera', subject: label, action: 'reopen-camera' })).catch(() => {})
+    void refreshMemory()
   }
 
   /** Recordatorios amables: se mira cada 20 s si toca avisar de un culto (una vez por culto y día). */
@@ -198,7 +221,7 @@ class Controller {
   }
 
   /** Aviso hablado: espera a que termine lo que esté haciendo (sin cortar una orden) y lo dice una vez. */
-  private async notify(text: string, reminder = false): Promise<void> {
+  private async notify(text: string, reminder = false, ask?: Pending): Promise<void> {
     if (!this.cfg?.enabled || (!reminder && this.cfg.alerts === false)) return
     for (let i = 0; (this.busy || getSion().status === 'listening') && i < 24; i++) await new Promise((r) => setTimeout(r, 250))
     if (this.busy || !this.cfg?.enabled) return
@@ -206,10 +229,15 @@ class Controller {
     this.engine.mute()
     try {
       await this.say(text)
-      await new Promise((r) => setTimeout(r, COOLDOWN_MS))
+      if (!ask) await new Promise((r) => setTimeout(r, COOLDOWN_MS))
     } finally {
       this.busy = false
-      this.idle()
+      if (ask && this.cfg?.enabled) {
+        // pregunta: el «sí» ejecuta el arreglo; el micrófono se abre para la respuesta, sin «Oye …»
+        setPendingQuestion(ask)
+        this.engine.resume()
+        this.engine.listenCommand()
+      } else this.idle()
     }
   }
 

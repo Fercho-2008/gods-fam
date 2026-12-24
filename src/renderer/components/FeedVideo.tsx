@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { FeedConfig } from '@shared/types'
-import { acquireFeed, releaseFeed } from '../state/feeds'
+import { acquireFeed, releaseFeed, useFeedGeneration } from '../state/feeds'
 import './slideview.css'
 
 /**
@@ -12,7 +12,8 @@ export function FeedVideo({ src, audio = false, onError }: { src: FeedConfig; au
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
-  const key = `${src.videoDeviceId}|${src.videoLabel}|${src.audioDeviceId}|${src.width}|${src.height}|${src.fps}|${audio}`
+  const gen = useFeedGeneration()
+  const key = `${src.videoDeviceId}|${src.videoLabel}|${src.audioDeviceId}|${src.width}|${src.height}|${src.fps}|${audio}|${gen}`
 
   useEffect(() => {
     let alive = true

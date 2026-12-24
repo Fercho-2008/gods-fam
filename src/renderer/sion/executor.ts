@@ -19,6 +19,8 @@ import { bibleToPresentation, itemToPresentation, songToPresentation } from '../
 import { alertConfig } from '../state/alerts'
 import { applyBackground } from '../state/media'
 import { runCheck } from '../state/check'
+import { reopenFeeds } from '../state/feeds'
+import { lostFeeds } from '../state/liveWatch'
 import { checkSummary } from '@shared/sion/check'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
@@ -303,6 +305,12 @@ function doProject(): Reply {
   return { say: `Proyectando ${titleOf(s.preview)}.` }
 }
 
+/** Deja una pregunta pendiente hecha fuera de una orden (p. ej. un aviso que ofrece un arreglo): el «sí» la ejecuta. */
+export function setPendingQuestion(p: Pending): void {
+  mem.pending = p
+  mem.at = Date.now()
+}
+
 /** Ejecuta una intención. `settings` = ajustes actuales del programa. */
 export async function execute(intent: Intent, settings: Settings | null, actions?: Actions): Promise<Reply> {
   const now = Date.now()
@@ -352,6 +360,17 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       actions?.openDialog?.('check')
       if (!report) return { say: 'No he podido hacer la comprobación. Ábrala desde el botón Check.' }
       return { say: checkSummary(report.items) }
+    }
+    case 'reopenCamera': {
+      // las vistas sanas reutilizan su imagen; las que se quedaron muertas piden una nueva
+      const before = lostFeeds()
+      reopenFeeds()
+      if (!before.length) return { say: 'Vuelvo a abrir las cámaras.' }
+      await new Promise((r) => setTimeout(r, 4000))
+      const still = lostFeeds().filter((l) => before.includes(l))
+      return still.length
+        ? { say: `Sigue sin imagen la cámara ${still[0]}. Revise el cable y que esté encendida.` }
+        : { say: before.length === 1 ? `Ya vuelve a verse la cámara ${before[0]}.` : 'Ya vuelven a verse las cámaras.' }
     }
     case 'memAdd': {
       await api('sion:memAdd', intent.text)

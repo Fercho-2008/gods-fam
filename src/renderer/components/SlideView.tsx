@@ -14,7 +14,7 @@ import { FeedVideo } from './FeedVideo'
 import { TimerView } from './TimerView'
 import { OverlayLayer } from './OverlayLayer'
 import type { AlertRun, ClockConfig } from '@shared/overlay'
-import { acquireFeed, feedIsReady, feedKey, releaseFeed } from '../state/feeds'
+import { acquireFeed, feedIsReady, feedKey, releaseFeed, useFeedGeneration } from '../state/feeds'
 import { noteLiveVideo } from '../state/liveWatch'
 import type { MotionConfig } from '@shared/motion'
 import { MotionGuard, MotionText } from './MotionText'
@@ -62,7 +62,9 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
   // y entonces se hace el fundido: así la transición no pasa por negro mientras se abre el dispositivo.
   const target = { presentation: pIn, index: iIn, mode: mIn }
   const tFeed = mIn === 'show' && pIn?.style === 'media' ? pIn.slides[iIn]?.feed : undefined
-  const camKey = tFeed ? feedKey(tFeed, !!audio) : ''
+  // al volver a abrir las cámaras se recalcula (la imagen muerta ya no cuenta como lista)
+  const feedGen = useFeedGeneration()
+  const camKey = tFeed ? feedKey(tFeed, !!audio) + '#' + feedGen : ''
   const [gaveUp, setGaveUp] = useState('')
   const [, bump] = useState(0)
   const waiting = !!tFeed && !thumb && (!!motion || !!live) && !feedIsReady(tFeed, !!audio) && gaveUp !== camKey

@@ -1,4 +1,5 @@
-import { feedLost } from './liveWatch'
+import { useSyncExternalStore } from 'react'
+import { feedBack, feedLost } from './liveWatch'
 /** Fuentes en directo (cámaras, capturadoras, cámara virtual de OBS): lista compartida y apertura del dispositivo. */
 import { useEffect, useState } from 'react'
 import type { Feed, FeedConfig } from '@shared/types'
@@ -83,8 +84,15 @@ export function acquireFeed(c: FeedConfig, audio: boolean): Promise<MediaStream>
     entry.p
       .then((s) => {
         entry.ready = true
+        feedBack(c.videoLabel || 'la cámara')
         // cámara arrancada del USB, apagada o tapada por el controlador: se avisa (SION lo dice si está activo)
-        for (const t of s.getVideoTracks()) t.addEventListener('ended', () => pool.get(k) === entry && entry.n > 0 && feedLost(c.videoLabel || 'la cámara'))
+        // y se saca del grupo: al volver a abrirla (reopenFeeds) se pide una imagen nueva en lugar de la muerta
+        for (const t of s.getVideoTracks())
+          t.addEventListener('ended', () => {
+            if (pool.get(k) !== entry) return
+            pool.delete(k)
+            if (entry.n > 0) feedLost(c.videoLabel || 'la cámara')
+          })
       })
       .catch(() => pool.get(k) === entry && pool.delete(k))
     pool.set(k, entry)
@@ -107,6 +115,16 @@ export function releaseFeed(c: FeedConfig, audio: boolean): void {
     void e.p.then((s) => s.getTracks().forEach((t) => t.stop())).catch(() => {})
   }, RELEASE_MS)
 }
+
+// ---------------- Volver a abrir las cámaras ----------------
+let generation = 0
+const genSubs = new Set<() => void>()
+/** Todas las vistas de cámara vuelven a pedir su imagen (las sanas reutilizan la suya; las muertas abren una nueva). */
+export function reopenFeeds(): void {
+  generation++
+  genSubs.forEach((f) => f())
+}
+export const useFeedGeneration = (): number => useSyncExternalStore((f) => (genSubs.add(f), () => void genSubs.delete(f)), () => generation)
 
 /** ¿La cámara ya está abierta y dando imagen en esta ventana? */
 export const feedIsReady = (c: FeedConfig, audio: boolean): boolean => !!pool.get(feedKey(c, audio))?.ready

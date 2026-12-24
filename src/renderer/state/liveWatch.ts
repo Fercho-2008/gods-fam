@@ -24,7 +24,27 @@ const lostSubs = new Set<(label: string) => void>()
 
 /** Una cámara en uso se ha desconectado (la avisa el grupo de flujos de feeds.ts). */
 export function feedLost(label: string): void {
+  lost.set(label, Date.now())
   lostSubs.forEach((f) => f(label))
+}
+
+const lost = new Map<string, number>()
+const backSubs = new Set<(label: string, afterMs: number) => void>()
+
+/** Una cámara que se había desconectado vuelve a dar imagen (SION puede aprender qué lo arregló). */
+export function feedBack(label: string): void {
+  const t = lost.get(label)
+  if (t === undefined) return
+  lost.delete(label)
+  backSubs.forEach((f) => f(label, Date.now() - t))
+}
+
+export const isFeedLost = (label: string): boolean => lost.has(label)
+export const lostFeeds = (): string[] => [...lost.keys()]
+
+export function onFeedBack(f: (label: string, afterMs: number) => void): () => void {
+  backSubs.add(f)
+  return () => void backSubs.delete(f)
 }
 
 export function onFeedLost(f: (label: string) => void): () => void {
