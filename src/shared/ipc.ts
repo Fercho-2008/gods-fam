@@ -209,6 +209,8 @@ export const SettingsSchema = z.object({
       silent: z.boolean().default(false),
       /** Avisos hablados del directo: temporizador a 10 s, vídeo que acaba, cámara desconectada. */
       alerts: z.boolean().default(true),
+      /** Favoritos por voz: nombre → fondo («pon el fondo de siempre»). Los avisos se guardan en la biblioteca de alertas. */
+      favorites: z.array(z.object({ name: z.string().trim().min(1).max(80), kind: z.literal('background'), mediaId: z.string().min(1).max(64) })).max(30).default([]),
       /** Recordatorios amables antes del culto (opcionales, apagados): hora de cada culto por día y antelación. */
       reminders: z
         .object({

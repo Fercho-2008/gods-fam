@@ -454,3 +454,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - Orden nueva «vuelve a abrir la cámara» (también «reconecta/reinicia las cámaras», y lo que oye el reconocedor: «vuelve abrirla cámara»), comprobada antes que «vuelve atrás». Responde si vuelve la imagen o «Sigue sin imagen… revise el cable».
 - ARREGLO DE FALLO: antes, si una cámara se desconectaba, volver a ponerla reutilizaba la imagen muerta (negro). Ahora la imagen muerta sale del grupo de flujos y reopenFeeds() (useFeedGeneration en FeedVideo y SlideView) hace que las vistas pidan una nueva; las sanas reutilizan la suya.
 - Probado: unitarias (240) + tests/lab/sion-arreglos.mjs 7/7 con la cámara simulada y voz generada; e2e 39/39.
+
+### 0.6.0 paso 9 ✅ Órdenes cómodas (24-12-2026)
+- «vuelve atrás» / «pon lo de antes» / «déjalo como estaba»: la pantalla vuelve a lo que había antes del último cambio de contenido o de modo (projection.back(); historial de 20 en projection.ts). «anterior» / «atrás» siguen siendo la diapositiva anterior.
+- «deshaz eso» (también lo que oye el reconocedor: «deshacer eso», «de esa eso»; y «anula eso», «no era eso») / «rehaz», «vuelve a hacerlo»: deshace o rehace lo último que hizo SION. src/renderer/sion/history.ts guarda una foto (proyección, fondos, servicio) antes y después de cada orden que cambia algo (máx. 30) y la restaura.
+- Favoritos por voz: «guarda este fondo como el de siempre» → ajuste sion.favorites; «pon el fondo de siempre» lo usa antes de buscar por nombre de archivo. «guarda este aviso como ofrenda» lo guarda en la biblioteca de Alertas (y «pon el aviso de la ofrenda» ya lo encontraba por nombre).
+- Registro «lo que hizo SION hoy»: localStorage gf.sion.log (empieza de cero cada día, máx. 200); «¿qué has hecho hoy?» resume las tres últimas con la hora. Panel del asistente → «Memoria y registro» (en los dos modos): Lo que recuerda (antes solo en el avanzado), Fondos favoritos y Lo que hizo hoy.
+- Probado: 245 unitarias; voz real generada (tests/lab/sion-ordenes.mjs): negro → «deshaz eso» → «rehaz» → «anula eso» → «¿qué has hecho hoy?», todo correcto; e2e 39/39.

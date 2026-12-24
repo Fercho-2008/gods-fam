@@ -16,13 +16,14 @@ import { sion } from './controller'
 import { speak, speakingLevel, SpeakerMissing } from './speaker'
 import { SionOrb } from './SionOrb'
 import { SionAura } from './SionAura'
-import { BrainPanel, EarsPanel, VoicePanel } from './BrainPanel'
+import { BrainPanel, EarsPanel, MemoryList, VoicePanel } from './BrainPanel'
+import { subscribeLog, todayLog } from './history'
 import { warmOrb } from './orb3d'
 import { getSion, subscribeSion, useSion } from './store'
 import './sion.css'
 
 const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
-const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, tint: 1, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true, natural: true, silent: false, alerts: true, reminders: { on: false, lead: 30, times: [{ day: 0, time: '11:00' }] } }
+const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, tint: 1, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true, natural: true, silent: false, alerts: true, favorites: [], reminders: { on: false, lead: 30, times: [{ day: 0, time: '11:00' }] } }
 
 /** Modo «colocar la esfera arrastrando»: solo se entra desde el apartado Esfera del panel. */
 let placingNow = false
@@ -350,6 +351,7 @@ export function SionDialog(): JSX.Element {
 
         <VoicePanel enabled={cfg.enabled} natural={cfg.natural} assistant={cfg.assistant} onToggle={(on) => set({ natural: on })} />
         <EarsPanel enabled={cfg.enabled} ears={cfg.ears} onToggle={(on) => set({ ears: on })} />
+        {cfg.enabled && <SionRecords favorites={cfg.favorites ?? []} onFavorites={(favorites) => set({ favorites })} />}
         <BrainPanel enabled={cfg.enabled} advanced={cfg.advanced} assistant={cfg.assistant} humor={cfg.humor} onToggle={(on) => set({ advanced: on })} onHumor={(h) => set({ humor: h })} />
 
         <fieldset>
@@ -455,5 +457,49 @@ function RemindersBox({ cfg, name, onChange }: { cfg: Settings['sion']['reminder
         </div>
       )}
     </div>
+  )
+}
+
+/** Lo que recuerda (también lo aprendido de los arreglos), lo que hizo hoy y los fondos favoritos. En los dos modos. */
+function SionRecords({ favorites, onFavorites }: { favorites: Settings['sion']['favorites']; onFavorites(f: Settings['sion']['favorites']): void }): JSX.Element {
+  const log = useSyncExternalStore(subscribeLog, todayLog)
+  const [open, setOpen] = useState(false)
+  return (
+    <fieldset className="sion-records">
+      <legend>Memoria y registro</legend>
+      <MemoryList />
+      <div className="sion-mem">
+        <b>Fondos favoritos</b>
+        {favorites.length ? (
+          <ul>
+            {favorites.map((f) => (
+              <li key={f.name}>
+                <span>«{f.name}»</span>
+                <button title="Quitar este favorito" onClick={() => onFavorites(favorites.filter((x) => x !== f))}>Quitar</button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Ninguno. Con un fondo puesto, diga «guarda este fondo como el de siempre» y luego «pon el fondo de siempre».</p>
+        )}
+      </div>
+      <div className="sion-mem">
+        <b>Lo que hizo hoy ({log.length})</b>
+        {log.length ? (
+          <>
+            <ul>
+              {(open ? log : log.slice(-5)).slice().reverse().map((e) => (
+                <li key={e.at}>
+                  <span><small>{new Date(e.at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</small> {e.said}</span>
+                </li>
+              ))}
+            </ul>
+            {log.length > 5 && <button className="sion-plain" onClick={() => setOpen(!open)}>{open ? 'Ver menos' : 'Ver todo'}</button>}
+          </>
+        ) : (
+          <p>Nada todavía hoy. También puede preguntarle «¿qué has hecho hoy?».</p>
+        )}
+      </div>
+    </fieldset>
   )
 }

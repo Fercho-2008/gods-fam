@@ -163,3 +163,7 @@
 .sion-rem-row input[type=time] { width: 96px; }
 .sion-rem-row select { width: auto; flex: none; min-width: 120px; }
 .sion-rem-row .spacer { flex: 1; }
+
+/* Memoria y registro (0.6.0) */
+.sion-records { display: flex; flex-direction: column; gap: 8px; }
+.sion-records .sion-mem small { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }

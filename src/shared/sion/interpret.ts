@@ -55,6 +55,15 @@ export type Intent =
   | { kind: 'clock'; on: boolean }
   /** Abrir GOD'S FAM CHECK. */
   | { kind: 'check' }
+  /** Pantalla como estaba antes del último cambio. */
+  | { kind: 'back' }
+  /** Deshacer / rehacer lo último que hizo el asistente. */
+  | { kind: 'undo' }
+  | { kind: 'redo' }
+  /** «¿Qué has hecho hoy?» */
+  | { kind: 'log' }
+  /** Guardar como favorito con un nombre («guarda este fondo como el de siempre», «guarda este aviso como ofrenda»). */
+  | { kind: 'favSave'; what: 'background' | 'alert'; name: string }
   /** Volver a abrir las cámaras (tras desconectarse). label = la que se desconectó, si se sabe. */
   | { kind: 'reopenCamera'; label?: string }
   | { kind: 'memAdd'; text: string }
@@ -193,7 +202,12 @@ const RULES: [RegExp, Intent][] = [
   [/^(logo|el logo|pon el logo|muestra el logo|mostrar logo|mostrar el logo|saca el logo)$/, { kind: 'screen', mode: 'logo' }],
   [/^(limpia|limpiar|limpia la pantalla|limpiar pantalla|limpiar la pantalla|quita el texto|quita la letra|pantalla limpia|quita eso|quitalo|quitala|quita todo|fuera|fuera texto|borra|borra la pantalla|sin texto|vacia la pantalla)$/, { kind: 'screen', mode: 'clear' }],
   [/^(siguiente|la siguiente|siguiente diapositiva|diapositiva siguiente|pasa|pasa de diapositiva|adelante una|otra|la otra|siguiente estrofa|sigue|avanza|avanzar|pasala|pasa la|la proxima|proxima|la que sigue|siguiente parte|pasa a la siguiente)$/, { kind: 'next' }],
-  [/^(anterior|la anterior|anterior diapositiva|diapositiva anterior|atras|vuelve atras|vuelve a la anterior|retrocede|para atras|una atras|regresa|vuelve)$/, { kind: 'prev' }],
+  [/^(vuelve atras|vuelve hacia atras|vuelve a lo de antes|vuelve a lo que habia|pon lo de antes|pon lo que habia( antes)?|lo de antes|deja lo de antes|vuelve como estaba|dejalo como estaba)$/, { kind: 'back' }],
+  // «deshaz eso» lo oye el reconocimiento clásico como «de esa eso», «desaz eso»…
+  [/^((deshaz|desaz|deshace|deshacer|de esa|de esas|de shaz|desas|desa)( eso| lo ultimo| esto)?|deshazlo|anula eso|anulalo|anula lo ultimo|eso no era|no era eso|me he equivocado|me equivoque)$/, { kind: 'undo' }],
+  [/^(rehaz|rehazlo|rehacer|rehaz eso|vuelve a hacerlo|vuelve a hacer eso|hazlo otra vez|hazlo de nuevo)$/, { kind: 'redo' }],
+  [/^((dime )?(que|lo que) (has hecho|hiciste)( hoy| hasta ahora)?|resumen de hoy|que has hecho por hoy)$/, { kind: 'log' }],
+  [/^(anterior|la anterior|anterior diapositiva|diapositiva anterior|atras|vuelve a la anterior|retrocede|para atras|una atras|regresa|vuelve)$/, { kind: 'prev' }],
   [/^(reproduce|reproducir|play|dale al play|dale|reproduce el video|continua|continua el video|arranca|arranca el video|sigue el video|quita la pausa|reanuda|reanudar)$/, { kind: 'video', action: 'play' }],
   [/^(pausa|pausar|pausa el video|para el video|pon pausa|pausalo|congela|congela el video|espera el video)$/, { kind: 'video', action: 'pause' }],
   [/^(deten|detener|detenlo|stop|para|parar|deten el video|quita el video)$/, { kind: 'video', action: 'stop' }],
@@ -250,6 +264,8 @@ export function interpret(text: string): Intent {
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }
   // antes que «vuelve atrás»: el reconocimiento oye «vuelve abrirla cámara», «vuelve a abrir la cámara»…
   if (REOPEN_CAMERA.test(t)) return { kind: 'reopenCamera' }
+  const fav = /^(guarda|guardame|apunta) (este|el|esta|la) (fondo|aviso|alerta)( de ahora| que hay)? como (el |la |los |las )?(.+)$/.exec(t)
+  if (fav) return { kind: 'favSave', what: fav[3] === 'fondo' ? 'background' : 'alert', name: fav[6] }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
   const svc = serviceIntent(t) ?? toolIntent(t)
   if (svc) return svc
@@ -447,7 +463,8 @@ function looseIntent(t: string): Intent | null {
 
 // ---------------------------------------------------------------- vocabulario para el reconocimiento guiado
 
-const BASE_WORDS = `vuelve volver abrir abrirla reconecta reconectar reinicia reiniciar otra vez cámara cámaras
+const BASE_WORDS = `deshaz deshazlo deshacer rehaz rehazlo rehacer anula equivocado hecho hiciste antes estaba guarda favorito fondo siempre
+vuelve volver abrir abrirla reconecta reconectar reinicia reiniciar otra vez cámara cámaras
 
 pon ponme ponlo ponla prepara prepárame busca búscame quiero ver abre ábreme carga selecciona ve vete vamos con llévame dame necesito
 encuentra enséñame muéstrame muestra saca sácame cambia pasa ir elige escoge lee léeme toca cantamos cantar siguiente es ahora

@@ -69,8 +69,19 @@ let alertTimer: ReturnType<typeof setTimeout> | undefined
 let beforeRehearsal: Partial<ProjectionState> | null = null
 const OUT_KEYS = ['live', 'liveIndex', 'liveItemId', 'mode', 'liveBackgrounds', 'video', 'timer', 'alert', 'clock'] as const
 
+// «vuelve atrás» (SION): lo que había en la pantalla antes de cada cambio de contenido o de modo (no de diapositiva)
+type Screen = Pick<ProjectionState, 'live' | 'liveIndex' | 'liveItemId' | 'mode' | 'liveBackgrounds' | 'video' | 'timer' | 'alert' | 'clock'>
+const screens: Screen[] = []
+let replaying = false
+const screenOf = (s: ProjectionState): Screen => ({ live: s.live, liveIndex: s.liveIndex, liveItemId: s.liveItemId, mode: s.mode, liveBackgrounds: s.liveBackgrounds, video: s.video, timer: s.timer, alert: s.alert, clock: s.clock })
+
 function set(patch: Partial<ProjectionState>, push = false): void {
+  const prev = state
   state = { ...state, ...patch }
+  if (push && !state.rehearsal && !replaying && (prev.live?.key !== state.live?.key || prev.mode !== state.mode)) {
+    screens.push(screenOf(prev))
+    if (screens.length > 20) screens.shift()
+  }
   subs.forEach((f) => f())
   // en modo ensayo nada llega a la pantalla del público
   if (push && !state.rehearsal) void api('output:update', { mode: state.mode, presentation: state.live, index: state.liveIndex, backgrounds: state.liveBackgrounds, transitionMs: state.transitionMs, motion: state.motion, video: state.video, timer: state.timer, alert: state.alert, clock: state.clock }).catch(() => {})
@@ -118,6 +129,21 @@ export const projection = {
       beforeRehearsal = null
       set({ ...back, rehearsal: false }, true)
     }
+  },
+  /** Devuelve la pantalla a lo que había antes del último cambio. false = no hay nada a lo que volver. */
+  back(): boolean {
+    const s = screens.pop()
+    if (!s) return false
+    replaying = true
+    set({ ...s }, true)
+    replaying = false
+    return true
+  },
+  /** Pone un estado guardado tal cual (deshacer / rehacer de SION). */
+  restore(p: Partial<ProjectionState>): void {
+    replaying = true
+    set(p, true)
+    replaying = false
   },
   setPreview(p: Presentation | null, itemId: string | null = null, index = 0): void {
     set({ preview: p, previewItemId: itemId, previewIndex: Math.max(0, Math.min(index, (p?.slides.length ?? 1) - 1)) })

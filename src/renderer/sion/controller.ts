@@ -18,6 +18,8 @@ import { dueReminder } from '@shared/sion/reminders'
 import { findFix, fixMemoryText, LEARN_WITHIN_MS, offerText } from '@shared/sion/fixes'
 import { api } from '../api'
 import { refreshMemory } from './memoryStore'
+import { addLog } from './history'
+import { worthLogging } from '@shared/sion/log'
 import { timerValue } from '@shared/timer'
 import { getProjection } from '../state/projection'
 import { liveVideo, onFeedBack, onFeedLost } from '../state/liveWatch'
@@ -342,6 +344,8 @@ class Controller {
         if (this.cfg) noteExchange(this.cfg.assistant, lead ? lead[2] : text, reply.say)
       }
       console.info('SION responde:', reply.say)
+      // registro «lo que hizo hoy»: solo lo que de verdad hizo (no preguntas ni consultas)
+      if (intent.kind !== 'log' && intent.kind !== 'memList' && intent.kind !== 'status' && worthLogging(reply.say)) addLog(lead ? lead[2] : text, reply.say)
       await this.say(reply.say)
       if (intent.kind === 'disable') {
         this.actions?.update({ sion: { enabled: false } })

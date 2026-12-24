@@ -15,7 +15,7 @@ import { useSion } from './store'
 import { forgetMemory, getMemory, refreshMemory, subscribeMemory } from './memoryStore'
 
 /** Lo que el asistente recuerda (compartido por los tres), con un botón para olvidar cada cosa. */
-function MemoryList(): JSX.Element {
+export function MemoryList(): JSX.Element {
   const items = useSyncExternalStore(subscribeMemory, getMemory)
   useEffect(() => {
     void refreshMemory()
@@ -275,7 +275,6 @@ export function BrainPanel({ enabled, advanced, assistant, humor, onToggle, onHu
           )}
         </>
       )}
-      {advanced && <MemoryList />}
       {msg && <p className="sion-warn">{msg}</p>}
     </fieldset>
   )

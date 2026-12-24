@@ -21,6 +21,8 @@ import { applyBackground } from '../state/media'
 import { runCheck } from '../state/check'
 import { reopenFeeds } from '../state/feeds'
 import { lostFeeds } from '../state/liveWatch'
+import { recordStep, redoLast, snapshot, todayLog, undoLast } from './history'
+import { findFavorite, logSummary } from '@shared/sion/log'
 import { checkSummary } from '@shared/sion/check'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
@@ -269,7 +271,7 @@ async function doService(intent: Intent, settings: Settings | null, actions?: Ac
 }
 
 /** Fondo por defecto (como en la pestaña Fondos), por su nombre. */
-async function doBackground(query: string, target: 'both' | 'song' | 'bible', actions?: Actions): Promise<Reply> {
+async function doBackground(query: string, target: 'both' | 'song' | 'bible', actions?: Actions, favorites: Settings['sion']['favorites'] = []): Promise<Reply> {
   if (!actions) return { say: 'No puedo cambiar el fondo desde aquí.' }
   const save = async (patch: Record<string, unknown>): Promise<void> => actions.update(patch)
   const where = target === 'song' ? ' de las canciones' : target === 'bible' ? ' de la Biblia' : ''
@@ -279,6 +281,13 @@ async function doBackground(query: string, target: 'both' | 'song' | 'bible', ac
     return { say: `Fondo${where} quitado.` }
   }
   const all = await api('media:list', undefined, 'backgrounds').catch(() => [])
+  // favorito por voz («el de siempre») antes que buscar por el nombre del archivo
+  const fav = findFavorite(favorites, query)
+  const favM = fav && all.find((m) => m.id === fav.mediaId)
+  if (favM) {
+    await applyBackground(favM, target, save)
+    return { say: `Fondo${where}: ${fav.name}.` }
+  }
   const top = all.map((m) => ({ m, s: nameScore(query, bare(m.name)) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s)[0]
   if (!top) return { say: `No encuentro el fondo «${query}».` }
   await applyBackground(top.m, target, save)
@@ -311,6 +320,8 @@ export function setPendingQuestion(p: Pending): void {
   mem.at = Date.now()
 }
 
+const UNDOABLE = new Set<Intent['kind']>(['bible', 'named', 'project', 'next', 'prev', 'slide', 'screen', 'background', 'alert', 'clock', 'serviceAdd', 'serviceRemove', 'choose', 'yes', 'back', 'verse', 'chapter'])
+
 /** Ejecuta una intención. `settings` = ajustes actuales del programa. */
 export async function execute(intent: Intent, settings: Settings | null, actions?: Actions): Promise<Reply> {
   const now = Date.now()
@@ -318,7 +329,10 @@ export async function execute(intent: Intent, settings: Settings | null, actions
   mem.pending = null
   if (mem.bible && now - mem.at > CONTEXT_MS) mem.bible = null
   mem.at = now
+  // deshacer de SION: foto antes y después de cada orden que puede cambiar algo
+  const before = UNDOABLE.has(intent.kind) ? snapshot(actions) : null
   const reply = await run(intent, settings, pending, actions)
+  if (before) recordStep(before, snapshot(actions), reply.say)
   if (reply.ask) mem.pending = reply.ask
   return reply
 }
@@ -337,7 +351,7 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'serviceList':
       return doService(intent, settings, actions)
     case 'background':
-      return doBackground(intent.query, intent.target, actions)
+      return doBackground(intent.query, intent.target, actions, settings?.sion.favorites)
     case 'alert': {
       if (!intent.text) {
         projection.clearAlert()
@@ -360,6 +374,32 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       actions?.openDialog?.('check')
       if (!report) return { say: 'No he podido hacer la comprobación. Ábrala desde el botón Check.' }
       return { say: checkSummary(report.items) }
+    }
+    case 'back':
+      return projection.back() ? { say: 'Pantalla como estaba antes.' } : { say: 'No hay nada anterior a lo que volver.' }
+    case 'undo': {
+      const what = await undoLast(actions)
+      return what ? { say: `Deshecho: ${what.replace(/[.!]+$/, '').toLowerCase()}.` } : { say: 'No hay nada mío que deshacer.' }
+    }
+    case 'redo': {
+      const what = await redoLast(actions)
+      return what ? { say: `Hecho otra vez: ${what.replace(/[.!]+$/, '').toLowerCase()}.` } : { say: 'No hay nada que rehacer.' }
+    }
+    case 'log':
+      return { say: logSummary(todayLog()) }
+    case 'favSave': {
+      const name = intent.name.replace(/[.!?]+$/, '').trim()
+      if (intent.what === 'alert') {
+        const a = s.alert
+        if (!a) return { say: 'No hay ningún aviso en pantalla para guardar.' }
+        await api('alerts:save', { text: a.text, mode: a.mode, pos: a.pos, seconds: a.seconds, repeat: a.repeat, color: a.color, bg: a.bg, size: a.size, name })
+        return { say: `Guardado. Diga «pon el aviso de ${name}» cuando lo necesite.` }
+      }
+      const id = s.backgrounds.song?.mediaId ?? s.backgrounds.bible?.mediaId
+      if (!id || !actions) return { say: 'No hay ningún fondo puesto para guardar.' }
+      const favs = (settings?.sion.favorites ?? []).filter((f) => f.name.toLowerCase() !== name.toLowerCase())
+      actions.update({ sion: { favorites: [...favs, { name, kind: 'background', mediaId: id }].slice(-30) } })
+      return { say: `Guardado. Diga «pon el fondo ${name}» cuando lo quiera.` }
     }
     case 'reopenCamera': {
       // las vistas sanas reutilizan su imagen; las que se quedaron muertas piden una nueva

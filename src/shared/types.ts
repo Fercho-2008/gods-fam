@@ -170,6 +170,7 @@ export interface Settings {
     natural: boolean
     silent: boolean
     alerts: boolean
+    favorites: import('./sion/log').Favorite[]
     reminders: { on: boolean; lead: number; times: import('./sion/reminders').ServiceTime[] }
     micId: string
     micLabel: string
