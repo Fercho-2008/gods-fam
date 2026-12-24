@@ -157,6 +157,7 @@ export interface Settings {
   check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
   assistant: { songsOnStartup: boolean }
   remote: { enabled: boolean; port: number; pin: string; layout: import('./remote').RemoteLayout }
+  obs: { enabled: boolean; port: number; pass: string }
   /** Asistente de voz (SION / SHALOM / EDÉN). */
   sion: {
     enabled: boolean

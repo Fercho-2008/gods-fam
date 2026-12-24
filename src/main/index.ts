@@ -24,6 +24,7 @@ import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
 import { Monitor } from './monitor'
 import { RemoteControl } from './remote/control'
+import { createObs } from './obs/control'
 import { Updater } from './update/updater'
 import { UPDATE_PUBLIC_KEYS } from './update/keys'
 import { changedSince, installKind, launchInstaller, restoreDatabase } from './update/system'
@@ -277,6 +278,9 @@ if (!app.requestSingleInstanceLock()) {
       }
     })
 
+    // OBS (apagado por defecto): conexión local para vigilar la emisión y cambiar escenas
+    const obs = createObs({ data, log, onStatus: (s) => control?.webContents.send('obs:status', s), onAlert: (a) => control?.webContents.send('obs:alert', a) })
+
     registerIpc({
       data,
       paths,
@@ -284,6 +288,7 @@ if (!app.requestSingleInstanceLock()) {
       output: out,
       monitor,
       remote,
+      obs,
       updater,
       sionVoice,
       sionEngine,
@@ -318,6 +323,7 @@ if (!app.requestSingleInstanceLock()) {
     // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
     control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
     control.webContents.once('did-finish-load', () => void remote.init())
+    control.webContents.once('did-finish-load', () => obs.link.reconfigure())
     { const s = data.settings.get().sion; sionBrain.setEnabled(s.enabled && s.advanced); sionEars.setEnabled(s.enabled && s.ears); sionNatural.setEnabled(s.enabled && s.natural) }
     // arrancó bien → se cierra la actualización pendiente; luego, si está activado, se buscan versiones nuevas
     // (con calma, sin retrasar el arranque, nunca durante la proyección y otra vez cada 12 h)

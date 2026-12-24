@@ -29,6 +29,7 @@ import { APP_VERSION } from '../version'
 import type { Logger } from '../logger'
 import type { Paths } from '../paths'
 import { PDF_EXT, PPT_EXT, importPresentation, removePresentation } from '../presentations'
+import type { createObs } from '../obs/control'
 import { SERVICE_EXT, buildServiceExport, importServiceFile, importSongTexts, writeServiceExport } from '../transfer'
 
 const STARTED = Date.now()
@@ -45,6 +46,7 @@ export interface IpcContext {
   output: OutputManager
   monitor: Monitor
   remote: RemoteControl
+  obs: ReturnType<typeof createObs>
   updater: Updater
   sionVoice: SionVoice
   sionEngine: SionEngineHost
@@ -134,6 +136,8 @@ export function registerIpc(ctx: IpcContext): void {
       ctx.sionNatural.setEnabled(s.sion.enabled && s.sion.natural)
       if (!s.sion.enabled) ctx.sionFloat.close()
     }
+    // OBS: activar, desactivar o cambiar el puerto reconecta (la contraseña va por obs:setPassword)
+    if (patch && typeof patch === 'object' && 'obs' in patch) ctx.obs.link.reconfigure()
     // la forma de las vistas previas sigue a la pantalla de proyección elegida
     if (patch && typeof patch === 'object' && 'outputs' in patch) {
       // si se proyecta y se elige otra pantalla (o un perfil), la proyección se mueve a ella
@@ -360,6 +364,10 @@ export function registerIpc(ctx: IpcContext): void {
   handle('sion:memRemove', (_e, id) => ctx.sionMemory.remove(id))
   handle('remote:status', () => remote.status())
   handle('remote:setEnabled', (_e, on) => remote.setEnabled(on))
+  // --- OBS
+  handle('obs:status', () => ctx.obs.link.current)
+  handle('obs:setPassword', (_e, plain) => ctx.obs.setPassword(plain))
+  handle('obs:do', (_e, a) => ctx.obs.link.run(a))
   handle('remote:newPin', () => remote.newPin())
   handle('remote:setPort', (_e, port) => remote.setPort(port))
   handle('remote:kick', (_e, id) => remote.kick(id))

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type { CheckReport, MonitorSnapshot } from './check'
 import type { RemoteStatus } from './remote'
+import type { ObsResult, ObsStatus } from './obs'
 import type { BrainStatus } from './sion/brain'
 import type { EarsStatus } from './sion/ears'
 import type { VoiceStatus } from './sion/voices'
@@ -187,6 +188,14 @@ export const SettingsSchema = z.object({
       pin: z.string().regex(/^(\d{6})?$/).default(''),
       /** Qué aparece en el móvil. */
       layout: z.object(Object.fromEntries(['live', 'preview', 'service', 'next', 'golive', 'arrows', 'black', 'white', 'logo', 'clear', 'media'].map((k) => [k, z.boolean().default(true)])) as Record<'live' | 'preview' | 'service' | 'next' | 'golive' | 'arrows' | 'black' | 'white' | 'logo' | 'clear' | 'media', z.ZodDefault<z.ZodBoolean>>).prefault({})
+    })
+    .prefault({}),
+  /** Conexión con OBS (obs-websocket, solo 127.0.0.1). `pass` = contraseña cifrada con la protección de Windows (safeStorage). */
+  obs: z
+    .object({
+      enabled: z.boolean().default(false),
+      port: z.number().int().min(1024).max(65535).default(4455),
+      pass: z.string().max(2000).default('')
     })
     .prefault({}),
   /** Asistente de voz (SION, SHALOM o EDÉN). Desactivado por defecto; todo local. */
@@ -423,6 +432,19 @@ export const ipcSchemas = {
   'perf:report': z.tuple([z.number().int().min(0).max(1e9), z.number().int().min(0).max(1e9)]),
   'remote:status': z.tuple([]),
   'remote:setEnabled': z.tuple([z.boolean()]),
+  'obs:status': z.tuple([]),
+  /** Guarda la contraseña de OBS (cifrada). Vacía = quitarla. Nunca se devuelve a la ventana. */
+  'obs:setPassword': z.tuple([z.string().max(200)]),
+  'obs:do': z.tuple([
+    z.discriminatedUnion('type', [
+      z.object({ type: z.literal('scenes') }),
+      z.object({ type: z.literal('setScene'), name: z.string().min(1).max(300) }),
+      z.object({ type: z.literal('transitions') }),
+      z.object({ type: z.literal('setTransition'), name: z.string().min(1).max(300).optional(), ms: z.number().int().min(50).max(20000).optional() }),
+      z.object({ type: z.literal('record'), on: z.boolean() }),
+      z.object({ type: z.literal('stream'), on: z.boolean() })
+    ])
+  ]),
   'remote:newPin': z.tuple([]),
   'remote:setPort': z.tuple([z.number().int().min(1024).max(65535)]),
   'remote:kick': z.tuple([z.string().min(1).max(64)]),
@@ -568,6 +590,9 @@ export interface IpcResults {
   'perf:report': void
   'remote:status': RemoteStatus
   'remote:setEnabled': RemoteStatus
+  'obs:status': ObsStatus
+  'obs:setPassword': ObsStatus
+  'obs:do': ObsResult
   'remote:newPin': RemoteStatus
   'remote:setPort': RemoteStatus
   'remote:kick': void
