@@ -1,0 +1,31 @@
+/**
+ * Frases tal como las oyó SION en el PC del usuario (24-12-2026): INSIGHT con palabras mal oídas y CHECK del ordenador.
+ */
+import { describe, expect, it } from 'vitest'
+import { interpret } from '../../src/shared/sion/interpret'
+import { insightFor, insightQuestion } from '../../src/shared/sion/insightTool'
+
+describe('Frases reales del usuario', () => {
+  it('pregunta de INSIGHT aunque venga mal oída o con restos delante', () => {
+    expect(insightQuestion('dime versó sobre el arrepentimiento')).toBe('arrepentimiento')
+    expect(insightQuestion('que me digas versó sobre el arrepentimiento')).toBe('arrepentimiento')
+    expect(insightQuestion('olecione dime versos sobre el arrepentimiento')).toBe('arrepentimiento')
+    expect(insightQuestion('dime algún verso de la fe')).toBe('fe')
+    // una cita no es un tema
+    expect(insightQuestion('proyecta el versículo de juan 3 16')).toBeNull()
+  })
+  it('INSIGHT encuentra el tema aunque la palabra llegue mal («repentimiento», «repeldimento»)', () => {
+    for (const q of ['repentimiento', 'la repentimiento', 'arrepentimiento']) {
+      const f = insightFor(q)
+      expect(f.items.length, q).toBeGreaterThan(0)
+      expect(f.topic?.toLowerCase(), q).toContain('arrepent')
+    }
+    // algo que no se parece a nada sigue sin inventar
+    expect(insightFor('xqzwv').items.length).toBe(0)
+  })
+  it('«chequea el ordenador», «haz check del pc» → CHECK', () => {
+    for (const s of ['chequea el ordenador', 'haz check del pc', 'haz un check al ordenador', 'haz jack el ordenador', 'revisa el equipo', 'chequea el pc']) {
+      expect(interpret(s).kind, s).toBe('check')
+    }
+  })
+})

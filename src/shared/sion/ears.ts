@@ -175,6 +175,8 @@ function bibleDetail(i: Intent): number {
 
 /** Confianza mínima de Whisper (media de las palabras, 0 a 1) para que gane al reconocedor de siempre. */
 export const WHISPER_MIN_CONF = 0.6
+/** En conversación (ninguno de los dos es una orden), Whisper necesita estar muy seguro. */
+export const WHISPER_CHAT_CONF = 0.85
 
 /**
  * Elige entre lo que escribió Whisper y lo que oyó el reconocedor de siempre (que solo escribe palabras reales y conoce
@@ -191,7 +193,9 @@ export function pickHeard(whisper: string, classic: string, titles: string[], co
   const ic = interpret(classic)
   const sure = conf >= WHISPER_MIN_CONF
   // «bien» (de siempre) frente a «bien proyecta pon tres y seis» (Whisper al 47 %): sin seguridad, gana el de siempre
-  if (ic.kind === 'unknown') return sure ? 'whisper' : 'classic'
+  // conversación (ninguno es una orden): con el micrófono del usuario Whisper base escribía peor («dime versos de la
+  // repeldimento» al 74 % frente a «me versos del arrepentimiento»): solo gana si está muy seguro
+  if (ic.kind === 'unknown') return iw.kind !== 'unknown' ? (sure ? 'whisper' : 'classic') : conf >= WHISPER_CHAT_CONF ? 'whisper' : 'classic'
   if (iw.kind === 'unknown') return 'classic'
   if (ic.kind === 'bible' || iw.kind === 'bible') return bibleDetail(iw) > bibleDetail(ic) && sure ? 'whisper' : 'classic'
   if (iw.kind !== ic.kind) return sure ? 'whisper' : 'classic'

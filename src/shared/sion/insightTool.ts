@@ -5,7 +5,7 @@
  */
 import { buildIndex, search, RELEVANCE_LABEL, type InsightIndex } from '../insight/engine'
 import { refLabel } from '../insight/books'
-import type { BibleTarget } from './interpret'
+import { interpret, type BibleTarget } from './interpret'
 
 export interface InsightItem {
   label: string
@@ -45,11 +45,16 @@ export function insightSay(f: InsightFound): string {
 }
 
 /** «¿Qué versículos hablan del perdón?», «pasajes sobre la fe», «versos para el arrepentimiento» → tema. */
+// «dime versó sobre el arrepentimiento» (como lo oye el reconocedor), «que me digas algún verso de…», «olecione dime versos…»:
+// delante puede haber cualquier cosa (restos del nombre, «que me digas», «puedes decirme»); el singular solo con verso/versículo/pasaje
 const ASK_RE =
-  /^(?:(?:que|cuales|dime|dame|busca|buscame|muestrame|ensename)\s+)?(?:(?:los|unos|algunos)\s+)?(?:versiculos|versos|pasajes|textos|citas|lecturas)\s+(?:biblicos\s+)?(?:que\s+)?(?:hablan|hable|habla|van|vayan|traten|tratan)?\s*(?:sobre|de|del|de la|con|con el|con la|para|para el|para la|acerca de)\s+(.+)$/
+  /(?:^|\s)(?:(?:los|unos|algunos|algun|alguno|un|una)\s+)?(?:versiculos?|versos?|pasajes?|textos|citas|lecturas)\s+(?:biblicos?\s+)?(?:que\s+)?(?:hablan|hable|habla|van|vaya|vayan|traten|tratan|trate)?\s*(?:sobre|de|del|de la|con|con el|con la|para|para el|para la|acerca de|acerca del)\s+(.+)$/
 
 export function insightQuestion(text: string): string | null {
   const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,]/g, '').replace(/\s+/g, ' ').trim()
   const m = ASK_RE.exec(t)
-  return m ? m[1].replace(/^(el|la|los|las)\s+/, '').trim() || null : null
+  if (!m) return null
+  // «proyecta el versículo de Juan 3:16»: es una cita, no un tema
+  if (/\d/.test(m[1]) || interpret(text).kind === 'bible') return null
+  return m[1].replace(/^(el|la|los|las)\s+/, '').trim() || null
 }

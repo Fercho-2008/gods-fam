@@ -504,3 +504,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 2. Fallo: en la pregunta de fuentes/cámaras, al decir «sí» contesta que no encuentra la fuente «sí» (parsePrepAnswer toma «sí» como título). «Sí» debe preguntar cuál.
 3. Explicar versículos («¿qué dice Juan 3:16?» → lo lee y pregunta si lo explica).
 4. Preguntas sobre SION y el programa («¿quién eres?», «¿para qué sirve este programa?», «¿cómo se hace esto?»): más adelante; ayuda local revisada, sin Internet.
+
+### 24-12-2026 ✅ INSIGHT y CHECK con frases reales del usuario
+- insightQuestion acepta restos delante y el singular («dime versó sobre…», «que me digas algún verso de…»); una cita («el versículo de Juan 3:16») no es un tema.
+- INSIGHT tolera palabras mal oídas: si no hay ningún tema, cada raíz de 6+ letras se cambia por la más parecida de los temas (contenida con ≤3 letras de diferencia o distancia de edición ≤ 1 cada 4 letras). «repentimiento» → Arrepentimiento; palabras a medias («humil») siguen dando solo sugerencias.
+- CHECK: «chequea el ordenador», «haz check del pc», «haz jack el ordenador» (como lo oye Vosk), «revisa el equipo».
+- El cerebro ya no puede afirmar una acción sin hacerla («Señor, proyectando versículos…»): se le avisa y repite; si insiste, dice que no ha sabido hacerlo.
+- En conversación Whisper necesita seguridad ≥ 0,85 (WHISPER_CHAT_CONF). Prueba: tests/unit/sion-frases-usuario.test.ts.

@@ -149,9 +149,51 @@ function topicScore(t: Topic, q: string[]): { score: number; words: Set<string> 
   return { score: best ? Math.min(1.3, best + 0.05 * (hits - 1)) : 0, words }
 }
 
+/** Distancia de edición (para palabras mal oídas: «repentimiento», «repeldimento» → «arrepentimiento»). */
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]
+    d[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = d[j]
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = tmp
+    }
+  }
+  return d[b.length]
+}
+
+/** Sin ningún tema: cada palabra larga se cambia por la palabra de los temas más parecida (si se parece de verdad). */
+function fuzzyStems(index: InsightIndex, q: string[]): string[] {
+  const vocab = new Set<string>()
+  for (const t of index.topics.values()) for (const list of [t.aliasStems, t.keyStems]) for (const p of list) p.forEach((w) => vocab.add(w))
+  return q.map((w) => {
+    // solo palabras largas: una corta o a medias («humil») da sugerencias, no resultados
+    if (w.length < 6 || vocab.has(w)) return w
+    let best = w
+    let bestD = Infinity
+    for (const v of vocab) {
+      if (v.length < 4) continue
+      // una contiene a la otra («repentim» dentro de «arrepentim») o casi iguales (hasta 1 fallo cada 4 letras)
+      const d = (v.includes(w) || w.includes(v)) && Math.abs(v.length - w.length) <= 3 ? Math.abs(v.length - w.length) * 0.25 : editDistance(w, v)
+      if (d < bestD && d <= Math.max(1, Math.floor(Math.max(w.length, v.length) / 4))) {
+        best = v
+        bestD = d
+      }
+    }
+    return best
+  })
+}
+
 export function search(index: InsightIndex, query: string): InsightAnswer {
-  const q = queryStems(query)
-  const scored = [...index.topics.values()].map((t) => ({ t, ...topicScore(t, q) })).filter((x) => x.score > 0)
+  let q = queryStems(query)
+  const score = (qq: string[]) => [...index.topics.values()].map((t) => ({ t, ...topicScore(t, qq) })).filter((x) => x.score > 0)
+  let scored = score(q)
+  if (!scored.length) {
+    q = fuzzyStems(index, q)
+    scored = score(q)
+  }
   // un tema más concreto manda: si otro solo explica una parte de sus palabras («fe» dentro de «fe en tiempos difíciles»),
   // ese otro queda como apoyo
   for (const x of scored) {

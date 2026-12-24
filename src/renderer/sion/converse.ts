@@ -41,6 +41,9 @@ export function pickInsight(n: number, project = false): Intent | null {
   return it ? { kind: 'bible', ref: it.ref, project } : null
 }
 
+/** Frases con las que el cerebro afirma una acción («proyectando…», «he preparado…», «listo, ya está en pantalla»). */
+const CLAIMS_ACTION = /^\s*(?:(?:señor|vale|de acuerdo|claro|perfecto|muy bien)[,.!]?\s*)*(?:proyectando|preparando|poniendo|añadiendo|quitando|mostrando|he (?:proyectado|preparado|puesto|añadido|quitado)|ya (?:está|esta) (?:en pantalla|proyectad|preparad)|listo[,.!]|hecho[,.!])/i
+
 const ORDINALS: [RegExp, number][] = [
   [/\b(primer[oa]?|uno|una|1)\b/, 1], [/\b(segund[oa]|dos|2)\b/, 2], [/\b(tercer[oa]?|tres|3)\b/, 3],
   [/\b(cuart[oa]|cuatro|4)\b/, 4], [/\b(quint[oa]|cinco|5)\b/, 5], [/\b(ultim[oa])\b/, -1]
@@ -240,6 +243,17 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
       const name = written[1].toLowerCase()
       calls.push({ function: { name, arguments: name === 'orden' ? { frase: written[2] } : name === 'insight' ? { tema: written[2] } : { texto: written[2], tipo: written[3] ?? 'todo' } } })
       m.content = null
+    }
+    // dice que lo está haciendo («Señor, proyectando versículos…») sin pedir ninguna orden: nunca afirma algo que no pasó
+    if (!calls.length && CLAIMS_ACTION.test(m.content ?? '')) {
+      if (round < ROUNDS - 1) {
+        c.msgs.push({ role: 'assistant', content: m.content ?? '' })
+        c.msgs.push({ role: 'user', content: '(Aviso del programa: no has hecho nada todavía. Usa una herramienta para hacerlo, o di con sencillez que no puedes.)' })
+        continue
+      }
+      const say = 'Perdone, señor, no he sabido hacerlo. Dígamelo de otra forma.'
+      addLine(id, { who: 'assistant', text: say })
+      return { say, chat: true }
     }
     if (!calls.length) {
       const say = cleanSay(m.content ?? '') || 'Perdone, señor, no sabría qué decirle.'
