@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog, Menu, screen } from 'electron'
+import { app, BrowserWindow, dialog, Menu, screen, session } from 'electron'
 import { openDatabase, type Database } from '@database/index'
 import { createBackup } from '@database/backup'
 import { setupPaths } from './paths'
@@ -95,8 +95,8 @@ if (!app.requestSingleInstanceLock()) {
     if (!audio || !sionEars.isEnabled) return void control?.webContents.send('sion:event', rest)
     const hint = hintNow()
     void sionEars.transcribe(audio, EARS_TIMEOUT_MS, hint.text).then((heard) => {
-      const w = heard ? stripWakeLoose(heard) : ''
-      const use = w && pickHeard(w, rest.text ?? '', hint.titles) === 'whisper' ? w : ''
+      const w = heard ? stripWakeLoose(heard.text) : ''
+      const use = w && pickHeard(w, rest.text ?? '', hint.titles, heard?.conf) === 'whisper' ? w : ''
       if (w) log.info(`SION oídos: «${w}» · de siempre: «${rest.text}» → se usa ${use ? 'Whisper' : 'el de siempre'}`)
       control?.webContents.send('sion:event', use ? { ...rest, text: use } : rest)
     })
@@ -195,6 +195,10 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null)
     applySecurity(log)
+    // El motor de voz (librería Vosk) guarda una copia del modelo (17 MB) en el almacén del navegador cada vez que arranca,
+    // con un nombre nuevo, y nunca la borra: en dos días eran 110 copias (1 GB). GOD'S FAM no usa ese almacén para nada,
+    // así que se vacía al abrir, antes de que arranque el motor (como mucho queda la copia de la sesión actual).
+    await session.defaultSession.clearStorageData({ storages: ['indexdb'] }).catch((e) => log.warn(`No se pudo vaciar la caché del motor de voz: ${String(e)}`))
     const sionModel = app.isPackaged ? join(process.resourcesPath, 'resources', 'sion', 'modelo-es.tar.gz') : join(__dirname, '../../resources/sion/modelo-es.tar.gz')
     handleMediaProtocol(() => data, log, paths.presentations, sionModel)
     const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')

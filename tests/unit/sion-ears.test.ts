@@ -54,3 +54,39 @@ describe('SION: oídos mejorados (Whisper)', () => {
     expect(pickHeard('siguiente', '', titles)).toBe('whisper')
   })
 })
+
+describe('Elegir lo oído (frases reales del 24-12-2026)', () => {
+  it('Juan 3:16: gana el que trae el versículo, no «Juan tres y fíces» (3:1)', async () => {
+    const { pickHeard: pick } = await import('../../src/shared/sion/ears')
+    expect(pick('proyecta juan tres y fíces', 'proyecta juan tres dieciséis', [], 0.9)).toBe('classic')
+    // Whisper con más detalle y seguro: gana él
+    expect(pick('proyecta juan 316', 'proyecta juan tres', [], 0.9)).toBe('whisper')
+  })
+  it('conversación: Whisper inseguro no gana («queta queta listos» por «qué tal estás»)', async () => {
+    const { pickHeard: pick } = await import('../../src/shared/sion/ears')
+    expect(pick('queta queta listos', 'qué tal estás', [], 0.4)).toBe('classic')
+    expect(pick('chetán', 'qué tal', [], 0.3)).toBe('classic')
+    expect(pick('qué tal estás', 'qué tal esta', [], 0.9)).toBe('whisper')
+  })
+  it('seguridad de Whisper: media de las palabras (sin signos)', async () => {
+    const { whisperConfidence } = await import('../../src/shared/sion/ears')
+    expect(whisperConfidence({ segments: [{ words: [{ word: ' ¿', probability: 0.1 }, { word: 'Qué', probability: 0.9 }, { word: ' tal', probability: 0.7 }, { word: '?', probability: 0.1 }] }] })).toBeCloseTo(0.8)
+    expect(whisperConfidence({ segments: [{ avg_logprob: Math.log(0.5) }] })).toBeCloseTo(0.5)
+  })
+  it('«Juan 316» (como lo escribe Whisper) es Juan 3:16; Salmo 119 sigue siendo el capítulo 119', async () => {
+    const { interpret: it2 } = await import('../../src/shared/sion/interpret')
+    expect(it2('proyecta juan 316')).toMatchObject({ kind: 'bible', ref: { book: 43, chapter: 3, from: 16 } })
+    expect(it2('proyecta romanos 828')).toMatchObject({ kind: 'bible', ref: { book: 45, chapter: 8, from: 28 } })
+    expect(it2('pon el salmo 119')).toMatchObject({ kind: 'bible', ref: { book: 19, chapter: 119 } })
+  })
+  it('orden completa: se hace sin esperar a que termine de hablar', async () => {
+    const { isCompleteOrder } = await import('../../src/shared/sion/ears')
+    const { interpret: it2 } = await import('../../src/shared/sion/interpret')
+    expect(isCompleteOrder(it2('proyecta juan tres dieciséis'))).toBe(true)
+    expect(isCompleteOrder(it2('siguiente'))).toBe(true)
+    expect(isCompleteOrder(it2('pasa a limpio'))).toBe(true)
+    expect(isCompleteOrder(it2('proyecta juan tres'))).toBe(false) // puede que diga el versículo
+    expect(isCompleteOrder(it2('pon la canción'))).toBe(false)
+    expect(isCompleteOrder(it2('qué tal estás'))).toBe(false)
+  })
+})

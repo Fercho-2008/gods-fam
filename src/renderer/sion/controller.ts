@@ -54,6 +54,8 @@ class Controller {
   private misses = 0
   /** Restos cortos ignorados en esta escucha (el «Oye SION» suelto, un ruido): se sigue esperando la orden. */
   private scraps = 0
+  /** en conversación con el cerebro: tras contestar se sigue escuchando sin «Oye …»; si no dice nada, vuelve a esperar en silencio */
+  private chatting = false
   private vocabTimer: ReturnType<typeof setInterval> | null = null
   private warmKey = ''
 
@@ -70,7 +72,11 @@ class Controller {
         setSion({ status: 'listening', text: 'Escuchando…' })
       } else if (e.type === 'timeout') {
         this.scraps = 0
-        void this.miss()
+        if (this.chatting) {
+          // no ha contestado: la conversación termina sin decir nada
+          this.chatting = false
+          this.idle()
+        } else void this.miss()
       } else if (e.type === 'command') {
         void this.handle(e.text)
       } else if (e.type === 'mic') {
@@ -307,7 +313,9 @@ class Controller {
       }
       // preparando el servicio: la frase es la respuesta (títulos, «ninguna», «déjalo»), salvo deshacer y apagar el asistente
       if (preparing() && intent.kind !== 'undo' && intent.kind !== 'disable') intent = { kind: 'prepAnswer', text: lead ? lead[2] : text }
-      if (!typed && intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
+      const inChat = this.chatting
+      this.chatting = false
+      if (!typed && !inChat && intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
         // tras «Oye SION» y una pausa llega solo el nombre o un ruido: no es la orden, se sigue escuchando en silencio
         this.scraps++
         this.busy = false
@@ -319,6 +327,7 @@ class Controller {
       // «la segunda» tras una lista de INSIGHT: ese pasaje (vale también en modo clásico)
       if (intent.kind === 'choose') intent = pickInsight(intent.index) ?? intent
       let reply: Reply | null = null
+      let chat = false
       if (this.wantsBrain(intent)) {
         setSion({ text: 'Pensando…' })
         const run = (i: Intent): Promise<Reply> => {
@@ -333,6 +342,7 @@ class Controller {
         if (ans) {
           intent = ans.intent ?? { kind: 'unknown', text }
           reply = ans.reply ?? { say: ans.say }
+          chat = !!ans.chat
         }
       }
       if (!reply && intent.kind === 'unknown') {
@@ -374,6 +384,13 @@ class Controller {
       }
       if (reply.ask && this.cfg?.enabled) {
         // pregunta: el micrófono se reabre para la respuesta, sin «Oye …»
+        this.engine.resume()
+        this.engine.listenCommand()
+        return
+      }
+      if (chat && !typed && this.cfg?.enabled) {
+        // conversación («¿qué tal estás?» → «Bien, ¿y usted?»): sigue escuchando la respuesta, sin «Oye …»
+        this.chatting = true
         this.engine.resume()
         this.engine.listenCommand()
         return

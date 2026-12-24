@@ -152,6 +152,8 @@ window.gf?.on?.('sion:brain', (s) => {
 
 export interface BrainAnswer {
   say: string
+  /** respuesta de conversación (sin orden): el micrófono sigue abierto para que el usuario conteste */
+  chat?: boolean
   /** si se ejecutó una orden: la intención y la respuesta del ejecutor (puede traer una pregunta) */
   intent?: Intent
   reply?: Reply
@@ -209,7 +211,7 @@ export async function converse(id: AssistantId, text: string, run: (i: Intent) =
       const say = cleanSay(m.content ?? '') || 'Perdone, señor, no sabría qué decirle.'
       c.msgs.push({ role: 'assistant', content: say })
       addLine(id, { who: 'assistant', text: say })
-      return { say }
+      return { say, chat: true }
     }
     const call = calls[0]
     const callId = call.id || `c${Date.now()}`

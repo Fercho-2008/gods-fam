@@ -4,7 +4,7 @@ import { cpus, setPriority, constants as osc } from 'node:os'
 import { join } from 'node:path'
 import type { Logger } from '../logger'
 import {
-  EARS_IDLE_MS, EARS_MAX_SECONDS, EARS_MODELS, EARS_RUNTIME, audioCtxFor, cleanTranscript, earsThreads, pickEarsModel, wavFromPcm16,
+  EARS_IDLE_MS, EARS_MAX_SECONDS, EARS_MODELS, EARS_RUNTIME, audioCtxFor, cleanTranscript, earsThreads, whisperConfidence, pickEarsModel, wavFromPcm16,
   type EarsModelId, type EarsStatus
 } from '@shared/sion/ears'
 import type { BrainFile } from '@shared/sion/brain'
@@ -200,7 +200,7 @@ export class SionEars {
    * Texto de una frase (PCM 16 bits, 16 kHz, mono). Devuelve null si no está encendido, no está listo a tiempo o falla:
    * entonces el asistente usa lo que oyó el reconocedor de siempre.
    */
-  async transcribe(pcm: Uint8Array, timeoutMs: number, prompt?: string): Promise<string | null> {
+  async transcribe(pcm: Uint8Array, timeoutMs: number, prompt?: string): Promise<{ text: string; conf: number } | null> {
     if (!this.enabled || pcm.length < 3200) return null
     const t0 = Date.now()
     try {
@@ -210,7 +210,7 @@ export class SionEars {
       const audio = pcm.length > max ? pcm.subarray(pcm.length - max) : pcm
       const form = new FormData()
       form.append('file', new Blob([wavFromPcm16(audio) as BlobPart], { type: 'audio/wav' }), 'frase.wav')
-      form.append('response_format', 'text')
+      form.append('response_format', 'verbose_json')
       form.append('language', 'es')
       form.append('audio_ctx', String(audioCtxFor(audio.length / 32000)))
       if (prompt) form.append('prompt', prompt)
@@ -218,9 +218,11 @@ export class SionEars {
       const r = await fetch(`http://127.0.0.1:${this.port}/inference`, { method: 'POST', body: form, signal: AbortSignal.timeout(left) })
       this.touch()
       if (!r.ok) throw new Error(`respuesta ${r.status}`)
-      const text = cleanTranscript(await r.text())
-      this.log.info(`SION oídos: ${(audio.length / 32000).toFixed(1)} s de voz en ${Date.now() - t0} ms`)
-      return text || null
+      const v = (await r.json()) as { text?: string; segments?: { words?: { word: string; probability: number }[]; avg_logprob?: number }[] }
+      const text = cleanTranscript(v.text ?? '')
+      const conf = whisperConfidence(v)
+      this.log.info(`SION oídos: ${(audio.length / 32000).toFixed(1)} s de voz en ${Date.now() - t0} ms (seguridad ${Math.round(conf * 100)} %)`)
+      return text ? { text, conf } : null
     } catch (e) {
       this.log.warn(`SION oídos: se usa el reconocedor de siempre (${e instanceof Error ? e.message : e})`)
       return null

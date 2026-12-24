@@ -260,7 +260,26 @@ function contentIntent(rest: string, project: boolean): Intent {
 /** Texto reconocido (ya sin «oye …») → intención. */
 const REOPEN_CAMERA = /^(vuelve|vuelva|volver)( a)? (abrir|abrirla|abrirlas|abre|conectar|conectarla|poner|ponerla)( la| las| el| los)? ?(camaras?|fuentes?|capturadoras?)$|^(abre|abreme|pon|conecta) (otra vez|de nuevo) (la |las |el )?(camaras?|fuentes?|capturadoras?)$|^(reconecta|reinicia|recarga|reabre)( la| las| el| los)? (camaras?|fuentes?|capturadoras?)$/
 
+/** Capítulos de cada libro (1 = Génesis … 66 = Apocalipsis), para separar «Juan 316» en 3:16. */
+const CHAPTERS = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22]
+const chapterOk = (i: Intent): boolean => i.kind === 'bible' && i.ref.chapter != null && i.ref.chapter <= (CHAPTERS[i.ref.book - 1] ?? 150)
+
+/**
+ * Entiende una frase. Whisper escribe las citas juntas («Proyecta Juan 316»): si el número no cabe como capítulo de ese
+ * libro, se prueba a partirlo (3:16, 31:6) y se queda la primera forma que existe.
+ */
 export function interpret(text: string): Intent {
+  const r = interpretRaw(text)
+  const m = /^(.*\D)(\d{3,4})(\D*)$/.exec(norm(text))
+  if (!m || (r.kind === 'bible' && chapterOk(r)) || (r.kind !== 'bible' && r.kind !== 'named')) return r
+  for (let cut = 1; cut < m[2].length; cut++) {
+    const alt = interpretRaw(`${m[1]}${m[2].slice(0, cut)} ${m[2].slice(cut)}${m[3]}`)
+    if (alt.kind === 'bible' && chapterOk(alt) && alt.ref.from != null) return alt
+  }
+  return r
+}
+
+function interpretRaw(text: string): Intent {
   const t = norm(text)
     .replace(/\b(por favor|porfa|a ver|eh|em|oye)\b/g, ' ')
     // el reconocimiento separa «proyéctalo» en «proyecta lo»: se vuelven a unir (solo al final: «pon la canción…» no)

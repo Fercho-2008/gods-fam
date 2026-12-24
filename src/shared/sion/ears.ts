@@ -151,23 +151,66 @@ export function titleScore(q: string, titles: string[]): number {
 }
 
 /**
- * Elige entre lo que escribió Whisper y lo que oyó el reconocedor de siempre (que conoce los títulos reales).
- * Normalmente gana Whisper; gana el de siempre si Whisper no se entiende como orden y el otro sí, o si el de siempre
- * nombra una canción que existe y Whisper no.
+ * Orden ya completa: se puede hacer al momento, sin esperar a que termine de hablar (petición del usuario: «si le dices
+ * proyecta Juan 3:16 no espera a que digas más cosas»). Una cita sin versículo, un título o un texto libre NO lo son:
+ * puede que siga diciendo el resto.
  */
-export function pickHeard(whisper: string, classic: string, titles: string[]): 'whisper' | 'classic' {
+export function isCompleteOrder(i: Intent): boolean {
+  switch (i.kind) {
+    case 'bible':
+      return i.ref.from != null
+    case 'next': case 'prev': case 'screen': case 'video': case 'project': case 'back': case 'undo': case 'redo':
+    case 'clock': case 'check': case 'disable': case 'yes': case 'no': case 'verse': case 'slide': case 'choose':
+      return true
+    default:
+      return false
+  }
+}
+
+/** Cuánto detalle trae una orden de la Biblia (libro, capítulo, versículo, hasta). */
+function bibleDetail(i: Intent): number {
+  if (i.kind !== 'bible') return 0
+  return 1 + Number(i.ref.chapter != null) + Number(i.ref.from != null) + Number(i.ref.to != null && i.ref.to !== i.ref.from)
+}
+
+/** Confianza mínima de Whisper (media de las palabras, 0 a 1) para que gane al reconocedor de siempre. */
+export const WHISPER_MIN_CONF = 0.6
+
+/**
+ * Elige entre lo que escribió Whisper y lo que oyó el reconocedor de siempre (que solo escribe palabras reales y conoce
+ * los títulos y los números). Probado con lo que oyó en el PC del usuario (24-12-2026): Whisper base se equivocaba con
+ * números («Juan tres y fíces» → 3:1 en vez de 3:16) y con frases cortas («queta queta listos» por «qué tal estás»).
+ * - Si los dos entienden una orden: Whisper solo si está seguro (y con un título que existe, el que lo nombre).
+ * - En la Biblia, el que trae más detalle (versículo); empate: el de siempre (los números los oye mejor).
+ * - Si ninguno es una orden (conversación): Whisper solo si está seguro (conf ≥ 0,6).
+ */
+export function pickHeard(whisper: string, classic: string, titles: string[], conf = 1): 'whisper' | 'classic' {
   if (!classic.trim()) return 'whisper'
   if (!whisper.trim()) return 'classic'
   const iw = interpret(whisper)
   const ic = interpret(classic)
-  if (iw.kind === 'unknown' && ic.kind !== 'unknown') return 'classic'
+  const sure = conf >= WHISPER_MIN_CONF
+  if (ic.kind === 'unknown') return iw.kind !== 'unknown' || sure ? 'whisper' : 'classic'
+  if (iw.kind === 'unknown') return 'classic'
+  if (ic.kind === 'bible' || iw.kind === 'bible') return bibleDetail(iw) > bibleDetail(ic) && sure ? 'whisper' : 'classic'
+  if (iw.kind !== ic.kind) return sure ? 'whisper' : 'classic'
   const qc = queryOf(ic)
   if (qc) {
     const sc = titleScore(qc, titles)
     const qw = queryOf(iw)
     const sw = qw ? titleScore(qw, titles) : 0
-    // empate sin título completo: gana el de siempre (solo conoce títulos reales)
-    if (sc >= 0.75 && (sw < sc || (sw === sc && sc < 1))) return 'classic'
+    if (sw > sc && sure) return 'whisper'
+    // un título de verdad, o Whisper inseguro: el de siempre
+    if (sc >= 0.75 || !sure) return 'classic'
+    return 'whisper'
   }
-  return 'whisper'
+  return sure ? 'whisper' : 'classic'
+}
+
+/** Confianza de una respuesta de whisper-server en formato verbose_json: media de la probabilidad de cada palabra. */
+export function whisperConfidence(v: { segments?: { words?: { word: string; probability: number }[]; avg_logprob?: number }[] }): number {
+  const words = (v.segments ?? []).flatMap((s) => s.words ?? []).filter((w) => /[\p{L}\p{N}]/u.test(w.word))
+  if (words.length) return words.reduce((a, w) => a + w.probability, 0) / words.length
+  const lp = (v.segments ?? []).map((s) => s.avg_logprob).filter((x): x is number => typeof x === 'number')
+  return lp.length ? Math.exp(lp.reduce((a, x) => a + x, 0) / lp.length) : 1
 }

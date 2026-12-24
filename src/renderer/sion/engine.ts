@@ -9,6 +9,7 @@
  */
 import { isWakeCall, stripWake, stripWakeLoose, wakeGrammar, wakeMinConf } from '@shared/sion/assistants'
 import { interpret, textAgreement } from '@shared/sion/interpret'
+import { isCompleteOrder } from '@shared/sion/ears'
 
 type VoskModule = typeof import('vosk-browser')
 type Model = Awaited<ReturnType<VoskModule['createModel']>>
@@ -28,6 +29,8 @@ const RATE = 16000
 const MODEL_URL = 'gfmedia://sion/modelo-es.tar.gz'
 /** Máximo de audio guardado de la frase en curso (para no perder la orden dicha de un tirón tras «Oye …»). */
 const MAX_UTTER = RATE * 10
+/** Orden completa oída: tiempo sin cambios antes de hacerla (sin esperar al silencio). */
+const EARLY_MS = 500
 /** Tiempo para empezar a decir la orden tras «Oye …» (petición del usuario: más margen). */
 const COMMAND_MS = 12000
 /** Mientras se está hablando, margen extra tras la última palabra oída. */
@@ -75,6 +78,8 @@ export class SionEngine {
   private cmdAudioLen = 0
   private mode: 'off' | 'wake' | 'command' | 'muted' = 'off'
   private cmdTimer: ReturnType<typeof setTimeout> | null = null
+  private earlyTimer: ReturnType<typeof setTimeout> | null = null
+  private lastPartial = ''
   private listeners = new Set<(e: EngineEvent) => void>()
   private wakeEnabled = true
   private sensitivity = 3
@@ -415,7 +420,21 @@ export class SionEngine {
     // si está hablando, no se le corta: cada palabra oída da más margen
     rec.on('partialresult', (m) => {
       const p = stripWakeLoose((m as unknown as ResultMsg).result.partial ?? '')
-      if (p && this.cmdRec === rec && this.mode === 'command') this.armTimeout(SPEAKING_MS)
+      if (!p || this.cmdRec !== rec || this.mode !== 'command') return
+      this.armTimeout(SPEAKING_MS)
+      // orden ya completa («proyecta Juan 3:16», «siguiente», «pantalla en negro»): si en medio segundo no cambia,
+      // se hace al momento, sin esperar a que se calle ni juntarla con lo que diga después
+      if (p === this.lastPartial) return
+      this.lastPartial = p
+      if (this.earlyTimer) clearTimeout(this.earlyTimer)
+      this.earlyTimer = null
+      if (!isCompleteOrder(interpret(p))) return
+      this.earlyTimer = setTimeout(() => {
+        this.earlyTimer = null
+        if (this.cmdRec !== rec || this.mode !== 'command' || this.lastPartial !== p) return
+        rec.retrieveFinalResult()
+        this.guideRec?.retrieveFinalResult()
+      }, EARLY_MS)
     })
     this.cmdRec = rec
     this.mode = 'command'
@@ -469,6 +488,9 @@ export class SionEngine {
   private endCommand(): void {
     if (this.cmdTimer) clearTimeout(this.cmdTimer)
     this.cmdTimer = null
+    if (this.earlyTimer) clearTimeout(this.earlyTimer)
+    this.earlyTimer = null
+    this.lastPartial = ''
     if (this.decideTimer) clearTimeout(this.decideTimer)
     this.decideTimer = null
     this.cmdRec?.remove()
