@@ -498,3 +498,9 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 ### 24-12-2026 ✅ INSIGHT por voz sigue escuchando tras «¿Preparo alguno?»
 - Antes se cortaba (insightReply no reabría el micrófono). Ahora devuelve chat: true y el controlador sigue escuchando; insightAnswer (converse.ts) entiende «sí, el segundo», «prepara el tercero», «proyecta la primera», «el de Juan», «el último»; «sí» solo → «¿Cuál?» y sigue escuchando; «no» → «De acuerdo» y termina. Prueba: tests/unit/sion-insight-respuesta.test.ts.
 - pickHeard: si el de siempre no entiende una orden, Whisper solo gana si está seguro («bien» frente a «bien proyecta pon tres y seis» al 47 %).
+
+### ⏳ Pedido por el usuario (24-12-2026), en este orden tras sus pruebas
+1. Preparar el servicio por voz SOLO en modo avanzado, con el cerebro entendiendo frases libres, no solo respuestas fijas: «déjame pensar» (espera sin cortar), «pon esta primero» (reordena), cambios de orden, quitar, etc.
+2. Fallo: en la pregunta de fuentes/cámaras, al decir «sí» contesta que no encuentra la fuente «sí» (parsePrepAnswer toma «sí» como título). «Sí» debe preguntar cuál.
+3. Explicar versículos («¿qué dice Juan 3:16?» → lo lee y pregunta si lo explica).
+4. Preguntas sobre SION y el programa («¿quién eres?», «¿para qué sirve este programa?», «¿cómo se hace esto?»): más adelante; ayuda local revisada, sin Internet.
