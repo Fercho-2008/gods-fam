@@ -55,6 +55,9 @@ export type Intent =
   | { kind: 'clock'; on: boolean }
   /** Abrir GOD'S FAM CHECK. */
   | { kind: 'check' }
+  /** «Prepara el servicio»: pregunta canciones, fuentes y medios; `prepAnswer` = la respuesta tal cual. */
+  | { kind: 'prepare' }
+  | { kind: 'prepAnswer'; text: string }
   /** Pantalla como estaba antes del último cambio. */
   | { kind: 'back' }
   /** Deshacer / rehacer lo último que hizo el asistente. */
@@ -266,6 +269,7 @@ export function interpret(text: string): Intent {
   if (REOPEN_CAMERA.test(t)) return { kind: 'reopenCamera' }
   const fav = /^(guarda|guardame|apunta) (este|el|esta|la) (fondo|aviso|alerta)( de ahora| que hay)? como (el |la |los |las )?(.+)$/.exec(t)
   if (fav) return { kind: 'favSave', what: fav[3] === 'fondo' ? 'background' : 'alert', name: fav[6] }
+  if (/^(prepara|preparame|preparemos|vamos a preparar|ayudame a preparar|quiero preparar|monta|montame|montemos|organiza|organizame)( el| un| los| la)? (servicio|culto|reunion|programa|cultos)( de hoy| del domingo| de manana| entero| completo| de esta semana)?$/.test(t)) return { kind: 'prepare' }
   for (const [re, intent] of RULES) if (re.test(t)) return intent
   const svc = serviceIntent(t) ?? toolIntent(t)
   if (svc) return svc
@@ -463,7 +467,8 @@ function looseIntent(t: string): Intent | null {
 
 // ---------------------------------------------------------------- vocabulario para el reconocimiento guiado
 
-const BASE_WORDS = `deshaz deshazlo deshacer rehaz rehazlo rehacer anula equivocado hecho hiciste antes estaba guarda favorito fondo siempre
+const BASE_WORDS = `prepara preparame preparemos preparar monta servicio culto reunion ninguna ninguno nada dejalo cancion canciones fuente fuentes video videos imagen imagenes
+deshaz deshazlo deshacer rehaz rehazlo rehacer anula equivocado hecho hiciste antes estaba guarda favorito fondo siempre
 vuelve volver abrir abrirla reconecta reconectar reinicia reiniciar otra vez cámara cámaras
 
 pon ponme ponlo ponla prepara prepárame busca búscame quiero ver abre ábreme carga selecciona ve vete vamos con llévame dame necesito

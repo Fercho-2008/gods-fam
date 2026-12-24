@@ -31,7 +31,7 @@ window.sionHost.onCommand(async (raw) => {
         break
       case 'listen':
         if (c.pc) engine.fromPc()
-        engine.listenCommand()
+        engine.listenCommand([], true)
         break
       case 'mute':
         engine.mute()

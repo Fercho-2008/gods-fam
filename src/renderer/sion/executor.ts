@@ -23,6 +23,7 @@ import { reopenFeeds } from '../state/feeds'
 import { lostFeeds } from '../state/liveWatch'
 import { recordStep, redoLast, snapshot, todayLog, undoLast } from './history'
 import { findFavorite, logSummary } from '@shared/sion/log'
+import { parsePrepAnswer, prepQuestion, type PrepStage } from '@shared/sion/prepare'
 import { checkSummary } from '@shared/sion/check'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
@@ -30,6 +31,8 @@ export type Pending =
   | { type: 'confirm-project'; label: string }
   | { type: 'choose-item'; options: Candidate[]; project: boolean }
   | { type: 'confirm-intent'; intent: Intent }
+  /** Preparando el servicio: en qué paso va (canciones, fuentes, medios) y si ya añadió algo en él. */
+  | { type: 'prep'; stage: PrepStage; again: boolean; added: number }
 
 /** Acciones de la interfaz que el asistente puede pedir (las da la ventana principal). */
 export interface Actions {
@@ -58,6 +61,8 @@ interface Memory {
 
 /** El contexto (para «ahora el 29» o «sí») caduca: nunca se actúa sobre algo antiguo o dudoso. */
 const PENDING_MS = 25000
+/** Preparando el servicio se piensa más los títulos: se espera más la respuesta. */
+const PREP_MS = 60000
 const CONTEXT_MS = 3 * 60000
 const mem: Memory = { bible: null, pending: null, at: 0 }
 
@@ -270,6 +275,56 @@ async function doService(intent: Intent, settings: Settings | null, actions?: Ac
   return { say: say || 'No he añadido nada.' }
 }
 
+/** Un paso de «prepara el servicio»: añade lo dicho y pregunta lo siguiente. */
+async function doPrepare(text: string, p: Extract<Pending, { type: 'prep' }>, settings: Settings | null, actions?: Actions): Promise<Reply> {
+  const svc = actions?.service?.()
+  if (!svc || !actions?.setService) return { say: 'No hay ningún servicio abierto.' }
+  const ans = parsePrepAnswer(text)
+  const finish = (added: number): Reply => {
+    const n = actions.service?.()?.items.length ?? 0
+    return { say: added ? `Listo. He añadido ${added === 1 ? 'una cosa' : `${added} cosas`}; el servicio tiene ${n === 1 ? 'un elemento' : `${n} elementos`}.` : 'De acuerdo, no añado nada más.' }
+  }
+  if (ans.type === 'stop') return finish(p.added)
+  const nextStage = async (added: number, lead = ''): Promise<Reply> => {
+    if (p.stage === 2) return { say: `${lead}${finish(added).say}`.trim() }
+    const stage = (p.stage + 1) as PrepStage
+    const names = stage === 1 ? (await loadCatalog()).filter((c) => c.kind === 'camera').map((c) => c.title) : []
+    // sin cámaras configuradas no se pregunta por ellas
+    if (stage === 1 && !names.length) return nextStageFrom(2, added, lead)
+    return { say: `${lead}${prepQuestion(stage, false, names)}`, ask: { type: 'prep', stage, again: false, added } }
+  }
+  const nextStageFrom = (stage: PrepStage, added: number, lead: string): Reply => ({ say: `${lead}${prepQuestion(stage, false)}`, ask: { type: 'prep', stage, again: false, added } })
+  if (ans.type === 'skip') return nextStage(p.added)
+  // títulos: primero todo junto (el título puede llevar «y»), luego por partes
+  const kinds: NamedHint[] = p.stage === 0 ? ['song'] : p.stage === 1 ? ['camera'] : ['video', 'image']
+  const pool = (await loadCatalog()).filter((c) => kinds.includes(c.kind))
+  const best = (q: string): Candidate | null => pool.map((c) => ({ c, s: nameScore(q, c.title) })).filter((x) => x.s >= 0.6).sort((a, b) => b.s - a.s)[0]?.c ?? null
+  const whole = ans.names.length > 1 ? pool.find((c) => Math.min(nameScore(ans.whole, c.title), nameScore(c.title, ans.whole)) >= 0.9) : null
+  const wanted = whole ? [{ q: ans.whole, c: whole }] : ans.names.map((q) => ({ q, c: best(q) }))
+  let cur = svc
+  const added: string[] = []
+  const missing: string[] = []
+  for (const w of wanted) {
+    if (!w.c) {
+      missing.push(w.q)
+      continue
+    }
+    const r = await serviceInput({ kind: 'named', query: w.c.title, hint: w.c.kind, project: false }, settings)
+    if (typeof r === 'string') {
+      missing.push(w.q)
+      continue
+    }
+    const before = new Set(cur.items.map((x) => x.id))
+    cur = await api('services:addItem', cur.id, r.input)
+    lastAdded.push(...cur.items.filter((x) => !before.has(x.id)).map((x) => x.id))
+    added.push(w.c.title)
+  }
+  if (added.length) actions.setService(cur)
+  const total = p.added + added.length
+  const lead = [added.length ? `Añadido: ${listJoin(added)}.` : '', missing.length ? `No encuentro ${listJoin(missing.map((m) => `«${m}»`))}.` : ''].filter(Boolean).join(' ')
+  return { say: `${lead} ${prepQuestion(p.stage, true)}`.trim(), ask: { type: 'prep', stage: p.stage, again: true, added: total } }
+}
+
 /** Fondo por defecto (como en la pestaña Fondos), por su nombre. */
 async function doBackground(query: string, target: 'both' | 'song' | 'bible', actions?: Actions, favorites: Settings['sion']['favorites'] = []): Promise<Reply> {
   if (!actions) return { say: 'No puedo cambiar el fondo desde aquí.' }
@@ -315,17 +370,29 @@ function doProject(): Reply {
 }
 
 /** Deja una pregunta pendiente hecha fuera de una orden (p. ej. un aviso que ofrece un arreglo): el «sí» la ejecuta. */
+/** ¿Está preparando el servicio? (la siguiente frase es la respuesta tal cual, no una orden) */
+export function preparing(): boolean {
+  return mem.pending?.type === 'prep' && Date.now() - mem.at < PREP_MS
+}
+
+/** No se oyó la respuesta: sigue esperando (`keep`) o deja de preparar. */
+export function prepMissed(keep: boolean): void {
+  if (mem.pending?.type !== 'prep') return
+  if (keep) mem.at = Date.now()
+  else mem.pending = null
+}
+
 export function setPendingQuestion(p: Pending): void {
   mem.pending = p
   mem.at = Date.now()
 }
 
-const UNDOABLE = new Set<Intent['kind']>(['bible', 'named', 'project', 'next', 'prev', 'slide', 'screen', 'background', 'alert', 'clock', 'serviceAdd', 'serviceRemove', 'choose', 'yes', 'back', 'verse', 'chapter'])
+const UNDOABLE = new Set<Intent['kind']>(['bible', 'named', 'project', 'next', 'prev', 'slide', 'screen', 'background', 'alert', 'clock', 'serviceAdd', 'serviceRemove', 'prepAnswer', 'choose', 'yes', 'back', 'verse', 'chapter'])
 
 /** Ejecuta una intención. `settings` = ajustes actuales del programa. */
 export async function execute(intent: Intent, settings: Settings | null, actions?: Actions): Promise<Reply> {
   const now = Date.now()
-  const pending = mem.pending && now - mem.at < PENDING_MS ? mem.pending : null
+  const pending = mem.pending && now - mem.at < (mem.pending.type === 'prep' ? PREP_MS : PENDING_MS) ? mem.pending : null
   mem.pending = null
   if (mem.bible && now - mem.at > CONTEXT_MS) mem.bible = null
   mem.at = now
@@ -375,15 +442,20 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       if (!report) return { say: 'No he podido hacer la comprobación. Ábrala desde el botón Check.' }
       return { say: checkSummary(report.items) }
     }
+    case 'prepare':
+      if (!actions?.service?.()) return { say: 'No hay ningún servicio abierto.' }
+      return { say: `Vamos a preparar el servicio. ${prepQuestion(0, false)}`, ask: { type: 'prep', stage: 0, again: false, added: 0 } }
+    case 'prepAnswer':
+      return doPrepare(intent.text, pending?.type === 'prep' ? pending : { type: 'prep', stage: 0, again: false, added: 0 }, settings, actions)
     case 'back':
       return projection.back() ? { say: 'Pantalla como estaba antes.' } : { say: 'No hay nada anterior a lo que volver.' }
     case 'undo': {
       const what = await undoLast(actions)
-      return what ? { say: `Deshecho: ${what.replace(/[.!]+$/, '').toLowerCase()}.` } : { say: 'No hay nada mío que deshacer.' }
+      return what ? { say: `Deshecho: ${what}.` } : { say: 'No hay nada mío que deshacer.' }
     }
     case 'redo': {
       const what = await redoLast(actions)
-      return what ? { say: `Hecho otra vez: ${what.replace(/[.!]+$/, '').toLowerCase()}.` } : { say: 'No hay nada que rehacer.' }
+      return what ? { say: `Hecho otra vez: ${what}.` } : { say: 'No hay nada que rehacer.' }
     }
     case 'log':
       return { say: logSummary(todayLog()) }

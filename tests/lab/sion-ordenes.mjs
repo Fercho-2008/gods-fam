@@ -64,7 +64,8 @@ try {
   await page.keyboard.press('Escape')
   await page.evaluate(() => { window.__s = []; setInterval(() => { const x = document.querySelector('.sion-orb-text')?.textContent; if (x && window.__s.at(-1) !== x) window.__s.push(x) }, 100) })
 
-  const idle = () => page.waitForFunction(() => !/(processing|executing|speaking|listening|waking)/.test(document.querySelector('[data-sion-status]')?.getAttribute('data-sion-status') ?? ''), null, { timeout: 30000 }).catch(() => {})
+  // «listening» cuenta como listo: tras una pregunta, SION espera la respuesta (si se espera a que deje de escuchar, se pierde)
+  const idle = () => page.waitForFunction(() => !/(processing|executing|speaking|waking)/.test(document.querySelector('[data-sion-status]')?.getAttribute('data-sion-status') ?? ''), null, { timeout: 30000 }).catch(() => {})
   let i = 0
   for (const p of phrases) {
     const wav = join(dataDir, `orden${++i}.wav`)

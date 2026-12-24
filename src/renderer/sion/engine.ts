@@ -60,6 +60,8 @@ export class SionEngine {
   private cmdRec: Recognizer | null = null
   /** Reconocedor guiado por el vocabulario de GOD'S FAM (órdenes, números, libros, nombres reales). */
   private guideRec: Recognizer | null = null
+  /** La escucha actual es la respuesta a una pregunta (o el botón), no lo que sigue a «Oye …». */
+  private cmdAnswer = false
   private vocab: string[] = []
   private heard: { free?: string; guide?: string; guideOk?: boolean; guideConf?: number } = {}
   private decideTimer: ReturnType<typeof setTimeout> | null = null
@@ -370,8 +372,10 @@ export class SionEngine {
   }
 
   /** Escucha una orden sin «Oye …» (botón o respuesta a una pregunta). Dos reconocedores a la vez: libre y guiado. */
-  listenCommand(buffered: Float32Array[] = []): void {
+  listenCommand(buffered: Float32Array[] = [], answer = false): void {
     if (!this.model || this.mode === 'off') return
+    // respuesta a una pregunta o botón: un título suelto («Sublime gracia», «ninguna») es la respuesta, no un resto de «Oye …»
+    this.cmdAnswer = answer
     this.cmdRec?.remove()
     this.guideRec?.remove()
     this.guideRec = null
@@ -381,7 +385,7 @@ export class SionEngine {
       const text = stripWakeLoose((m as unknown as ResultMsg).result.text ?? '')
       if (!text || text === '[unk]' || this.cmdRec !== rec) return // solo dijo el nombre: sigue escuchando
       // tras «Oye SION» y una pausita, el nombre mal oído llega como frase suelta («oyes cien»): no es la orden, se sigue escuchando
-      if (isScrap(text)) return
+      if (!this.cmdAnswer && isScrap(text)) return
       this.heard.free = text
       this.decide()
     })
@@ -394,7 +398,7 @@ export class SionEngine {
           const words = (r.result ?? []).filter((w) => w.word !== '[unk]')
           const all = r.result?.length ?? 0
           const text = stripWakeLoose(words.map((w) => w.word).join(' '))
-          if (!text || this.guideRec !== g || isScrap(text)) return
+          if (!text || this.guideRec !== g || (!this.cmdAnswer && isScrap(text))) return
           const conf = words.reduce((s, w) => s + w.conf, 0) / words.length
           // fiable: confianza alta, casi sin palabras desconocidas, y forma una orden que se entiende
           this.heard.guide = text

@@ -127,7 +127,11 @@ export function SionHost(): JSX.Element | null {
     sion.apply(settings, {
       update: (patch) => void updateSettings(patch),
       service: () => svcRef.current,
-      setService: (s) => setService(s),
+      // se apunta al momento: lo siguiente que haga el asistente (deshacer, otra respuesta) ya ve el servicio nuevo
+      setService: (s) => {
+        svcRef.current = s
+        setService(s)
+      },
       openDialog: (name) => setDialog(name),
       newSong: (title) => {
         setLibraryTab('songs')

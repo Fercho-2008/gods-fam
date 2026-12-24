@@ -36,10 +36,17 @@ export function snapshot(actions?: Actions): Snap {
 const sig = (x: Snap): string =>
   JSON.stringify([x.proj.preview?.key, x.proj.previewIndex, x.proj.live?.key, x.proj.liveIndex, x.proj.mode, x.proj.backgrounds, x.proj.liveBackgrounds, x.proj.alert?.run, x.proj.clock, x.service?.items.map((i) => i.id)])
 
+/** Lo que se dirá al deshacer: sin las preguntas y en forma de acción («Añadido: X» → «añadir X»). */
+export function stepLabel(said: string): string {
+  const s = said.replace(/¿[^?]*\?/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '')
+  const t = s.replace(/^Añadido( al servicio)?: /i, 'añadir ').replace(/^Quitado del servicio: ([^.]*).*$/i, 'quitar $1')
+  return t.charAt(0).toLowerCase() + t.slice(1)
+}
+
 /** Tras una orden: si cambió algo, se apunta para poder deshacerlo. */
 export function recordStep(before: Snap, after: Snap, said: string): void {
   if (sig(before) === sig(after)) return
-  past.push({ before, after, said })
+  past.push({ before, after, said: stepLabel(said) })
   if (past.length > MAX) past.shift()
   future.length = 0
 }

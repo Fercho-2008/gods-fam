@@ -8,7 +8,7 @@ import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
-import { execute, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
+import { execute, prepMissed, preparing, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
 import { converse, noteExchange, pickInsight, setHumor, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
@@ -300,6 +300,8 @@ class Controller {
         const alt = interpret(words.slice(k).join(' '))
         if (alt.kind !== 'unknown') intent = alt
       }
+      // preparando el servicio: la frase es la respuesta (títulos, «ninguna», «déjalo»), salvo deshacer y apagar el asistente
+      if (preparing() && intent.kind !== 'undo' && intent.kind !== 'disable') intent = { kind: 'prepAnswer', text: lead ? lead[2] : text }
       if (!typed && intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
         // tras «Oye SION» y una pausa llega solo el nombre o un ruido: no es la orden, se sigue escuchando en silencio
         this.scraps++
@@ -389,6 +391,21 @@ class Controller {
     this.engine.mute()
     try {
       this.misses++
+      if (preparing()) {
+        // preparando el servicio: se repite qué puede decir; a la segunda, lo deja (no insiste)
+        prepMissed(this.misses <= 1)
+        if (this.misses <= 1) {
+          await this.say('¿Perdone? Diga los títulos, «no» para pasar, o «déjalo».')
+          this.engine.resume()
+          this.engine.listenCommand()
+          return
+        }
+        this.misses = 0
+        await this.say('No le oigo bien. Lo dejo aquí; el servicio se queda como está.')
+        await new Promise((r) => setTimeout(r, COOLDOWN_MS))
+        this.idle()
+        return
+      }
       if (this.misses <= 1) {
         // muy corto y escucha al momento: no hay que esperar a que termine una frase larga
         await this.say('¿Perdone?')
