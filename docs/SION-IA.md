@@ -575,3 +575,15 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 ### 24-12-2026 ✅ Otros cambios de la 0.6.0 (fuera de SION)
 - Solo queda el estilo Mac (petición del usuario): AppState pone siempre data-look="mac", sin selector en Ajustes → General, looks.css sin Clásico/Moderno. El esquema sigue aceptando 'clasico'/'moderno' para leer ajustes antiguos.
 - Guía rápida del primer arranque: modules/tour/FirstRunTour.tsx (4 pasos: servicio, Preparado, Enviar a directo, Negro; recuadro + tarjeta), ajuste ui.tourDone, Ayuda → Guía rápida para empezar. El asistente de canciones espera a que termine. e2e la recorre entera.
+
+### 24-12-2026 ✅ External Projection (0.6.0, petición del usuario)
+- La letra de lo que se proyecta para OBS, vMix, Streamlabs o cualquier programa con fuente «Navegador». Va sola (sigue a la proyección). Sale todo el texto (versículos, canciones, textos) y las alertas; nunca temporizadores, vídeos, imágenes, cámaras ni presentaciones; con Negro/Logo/Limpiar no sale letra (las alertas sí, como en la pantalla).
+- Reglas puras: src/shared/external.ts (externalView, allowedMedia, refText, externalUrl, EXTERNAL_PRESETS). Ajustes settings.external (apagada por defecto).
+- Servidor propio solo de lectura: src/main/external/server.ts (puerto 8766; «Este ordenador» = 127.0.0.1; «Otro ordenador» = red local, IPs privadas, Host comprobado, clave ?k= en tiempo constante). Sirve external.html, assets, SSE /api/events y /api/media/<id> (solo fondos que se ven). output:update → external.setState.
+- Página: src/renderer/external.html + external.tsx (entrada de Vite). Dibujo común con la vista previa: modules/external/ExternalStage.tsx (franja, letra ajustada a 3 líneas, fundido, marco a gusto: borde/líneas, color, grosor, esquinas, separación; «Igual que la proyección» usa SlideView con mediaSrc → servidor).
+- Ventana: botón «External» (.tb-external) → modules/external/ExternalDialog.tsx (encender, este/otro ordenador, copiar enlace, puerto, clave, 3 estilos, fondo transparente/color/archivo, transparencia, alto, posición, marco, fuente, tamaño, color, efecto, cita, números, qué sale, vista previa en vivo, pasos para OBS/vMix/Streamlabs/otro).
+- Pruebas: tests/unit/external.test.ts (reglas + servidor) y paso e2e (página real capturada con marco). 🔌 Falta probarlo con OBS de verdad.
+
+### 24-12-2026 ✅ Cerebro: si la tarjeta gráfica falla, pasa al procesador
+- SionBrain: si el arranque con Vulkan falla o se cierra, gpuFailed() guarda gpu-failed.json y repite en el procesador (mismo modelo); las veces siguientes ya va en el procesador. Con perfil de tarjeta se descarga también el motor de procesador de reserva (no impide arrancar si falta). Apagar durante el arranque no cuenta como fallo (contador gen). Prueba: tests/unit/sion-cerebro-respaldo.test.ts.
+- Revisión de código (agente): arreglados enlace sin clave, cancelación vista como fallo de tarjeta, motor de reserva obligatorio, atajos detrás de la guía (data-modal-open), lectores de archivo sin cerrar y cierre colgado del servidor (pipeline + closeAllConnections), campo de puerto.

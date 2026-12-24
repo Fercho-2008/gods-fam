@@ -93,6 +93,8 @@ export const INVOKE_CHANNELS = [
   'remote:perms',
   'remote:state',
   'remote:layout',
+  'external:status',
+  'external:newKey',
   'sion:voices',
   'sion:speak',
   'sion:stop',

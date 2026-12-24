@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { InvokeChannel } from './channels'
 import type { CheckReport, MonitorSnapshot } from './check'
 import type { RemoteStatus } from './remote'
+import type { ExternalStatus } from './external'
 import type { ObsResult, ObsStatus } from './obs'
 import type { BrainStatus } from './sion/brain'
 import type { EarsStatus } from './sion/ears'
@@ -196,6 +197,35 @@ export const SettingsSchema = z.object({
       enabled: z.boolean().default(false),
       port: z.number().int().min(1024).max(65535).default(4455),
       pass: z.string().max(2000).default('')
+    })
+    .prefault({}),
+  /** EXTERNAL PROJECTION: la letra para OBS, vMix, Streamlabs… (src/shared/external.ts). Apagada por defecto. */
+  external: z
+    .object({
+      enabled: z.boolean().default(false),
+      network: z.enum(['local', 'lan']).default('local'),
+      port: z.number().int().min(1024).max(65535).default(8766),
+      key: z.string().regex(/^[a-z0-9]{0,32}$/).default(''),
+      style: z.enum(['band', 'frame', 'mirror']).default('band'),
+      bg: z.enum(['transparent', 'color', 'media']).default('color'),
+      bgColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#0b1a3a'),
+      bgMediaId: z.string().max(64).default(''),
+      bgOpacity: z.number().min(0).max(1).default(0.92),
+      height: z.number().min(10).max(100).default(26),
+      position: z.enum(['bottom', 'top']).default('bottom'),
+      frame: z.enum(['none', 'box', 'lines', 'top', 'bottom']).default('none'),
+      frameColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#d8b25a'),
+      frameWidth: z.number().int().min(1).max(30).default(4),
+      frameRadius: z.number().int().min(0).max(80).default(0),
+      margin: z.number().int().min(0).max(300).default(0),
+      font: z.string().trim().min(1).max(80).default('Arial'),
+      size: z.number().int().min(20).max(120).default(46),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#ffffff'),
+      bold: z.boolean().default(false),
+      effect: z.enum(['none', 'shadow', 'outline']).default('none'),
+      refPos: z.enum(['below', 'right', 'inline']).default('below'),
+      verseNumbers: z.boolean().default(true),
+      show: z.object({ bible: z.boolean().default(true), song: z.boolean().default(true), text: z.boolean().default(true), alert: z.boolean().default(true) }).prefault({})
     })
     .prefault({}),
   /** Asistente de voz (SION, SHALOM o EDÉN). Desactivado por defecto; todo local. */
@@ -453,6 +483,8 @@ export const ipcSchemas = {
   'remote:perms': z.tuple([z.string().min(1).max(64), z.object({ project: z.boolean(), navigate: z.boolean(), media: z.boolean() })]),
   'remote:state': z.tuple([z.record(z.string(), z.unknown())]),
   'remote:layout': z.tuple([z.record(z.string(), z.boolean())]),
+  'external:status': z.tuple([]),
+  'external:newKey': z.tuple([]),
   'sion:voices': z.tuple([]),
   'sion:speak': z.tuple([z.string().trim().min(1).max(400), z.string().max(40), z.number().min(0.6).max(1.6)]),
   'sion:stop': z.tuple([]),
@@ -603,6 +635,8 @@ export interface IpcResults {
   'remote:perms': void
   'remote:state': void
   'remote:layout': RemoteStatus
+  'external:status': ExternalStatus
+  'external:newKey': ExternalStatus
   'sion:voices': string[]
   'sion:speak': { wav: string; voice: string; pitch?: number }
   'sion:stop': void

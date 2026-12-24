@@ -18,6 +18,7 @@ import { acquireFeed, feedIsReady, feedKey, releaseFeed, useFeedGeneration } fro
 import { noteLiveVideo } from '../state/liveWatch'
 import type { MotionConfig } from '@shared/motion'
 import { MotionGuard, MotionText } from './MotionText'
+import { mediaSrc } from './mediaSrc'
 import './slideview.css'
 
 interface Props {
@@ -124,7 +125,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
   const contentNode =
     mode === 'logo' ? (
       backgrounds?.logo ? (
-        <img className="sv-logo-img" style={{ objectFit: backgrounds.logo.fit ?? 'contain' }} src={`gfmedia://${backgrounds.logo.mediaId}/`} alt="" draggable={false} />
+        <img className="sv-logo-img" style={{ objectFit: backgrounds.logo.fit ?? 'contain' }} src={mediaSrc(backgrounds.logo.mediaId)} alt="" draggable={false} />
       ) : (
         <img className="sv-logo" src={logo} alt="" draggable={false} />
       )
@@ -132,7 +133,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
     : mode === 'show' && tcfg ? (
       <TimerView cfg={tcfg} run={thumb ? null : timer ?? null} still={thumb} />
     ) : mode === 'show' && pres ? (
-      <img className="sv-pres" src={`gfmedia://${pres.id}/p/${pres.n}`} alt="" draggable={false} />
+      <img className="sv-pres" src={mediaSrc(pres.id, `p/${pres.n}`)} alt="" draggable={false} />
     ) : mode === 'show' && feed ? (
       <FeedContent src={feed} active={!thumb && (!!motion || !!live)} audio={!!audio} />
     ) : mode === 'show' && media ? (
@@ -197,7 +198,7 @@ function Fade({ k, ms = 0, children }: { k: string; ms?: number; children: React
 }
 
 function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): JSX.Element {
-  const src = `gfmedia://${bg.mediaId}/`
+  const src = mediaSrc(bg.mediaId)
   // ajuste elegido en el clic derecho de Fondos (por defecto, ampliar para llenar la pantalla)
   const fit = { objectFit: bg.fit ?? 'cover' } as const
   return (
@@ -217,7 +218,7 @@ function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): J
 /** Imagen o vídeo a pantalla completa (sin recortar). El vídeo sigue los controles de En directo. */
 function MediaContent({ m, motion, audio, video }: { m: Background; motion: boolean; audio: boolean; video?: VideoControl }): JSX.Element {
   const ref = useRef<HTMLVideoElement>(null)
-  const src = `gfmedia://${m.mediaId}/`
+  const src = mediaSrc(m.mediaId)
   const paused = video?.paused ?? false
   useEffect(() => {
     if (ref.current) ref.current.volume = Math.max(0, Math.min(1, video?.volume ?? 1))

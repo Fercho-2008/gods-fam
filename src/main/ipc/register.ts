@@ -20,6 +20,7 @@ import { IMAGE_EXT, VIDEO_EXT } from '@database/repositories/media'
 import type { OutputManager } from '../windows/outputWindow'
 import type { Monitor } from '../monitor'
 import type { RemoteControl } from '../remote/control'
+import type { ExternalProjection } from '../external/server'
 import type { Updater } from '../update/updater'
 import { writeFileSync } from 'node:fs'
 import type { SundayState } from '@shared/sunday'
@@ -46,6 +47,7 @@ export interface IpcContext {
   output: OutputManager
   monitor: Monitor
   remote: RemoteControl
+  external: ExternalProjection
   obs: ReturnType<typeof createObs>
   updater: Updater
   sionVoice: SionVoice
@@ -138,6 +140,8 @@ export function registerIpc(ctx: IpcContext): void {
     }
     // OBS: activar, desactivar o cambiar el puerto reconecta (la contraseña va por obs:setPassword)
     if (patch && typeof patch === 'object' && 'obs' in patch) ctx.obs.link.reconfigure()
+    // proyección externa: encender, apagar, cambiar de red o de aspecto se aplica al momento
+    if (patch && typeof patch === 'object' && 'external' in patch) void ctx.external.apply()
     // la forma de las vistas previas sigue a la pantalla de proyección elegida
     if (patch && typeof patch === 'object' && 'outputs' in patch) {
       // si se proyecta y se elige otra pantalla (o un perfil), la proyección se mueve a ella
@@ -266,7 +270,10 @@ export function registerIpc(ctx: IpcContext): void {
     return output.restart()
   })
   handle('output:status', () => output.status())
-  handle('output:update', (_e, state) => output.setState(state))
+  handle('output:update', (_e, state) => {
+    output.setState(state)
+    ctx.external.setState(state)
+  })
   handle('output:get', () => output.getState())
 
   // --- medios (imágenes y vídeos enlazados por su ruta; se muestran con gfmedia://<id>)
@@ -374,6 +381,8 @@ export function registerIpc(ctx: IpcContext): void {
   handle('remote:perms', (_e, id, perms) => remote.setPerms(id, perms))
   handle('remote:state', (_e, s) => remote.setState(s as unknown as SundayState))
   handle('remote:layout', (_e, l) => remote.setLayout(l))
+  handle('external:status', () => ctx.external.status())
+  handle('external:newKey', () => ctx.external.newKey())
 
   // --- GOD'S FAM UPDATE
   const { updater } = ctx

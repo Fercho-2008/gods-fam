@@ -158,6 +158,8 @@ export interface Settings {
   assistant: { songsOnStartup: boolean }
   remote: { enabled: boolean; port: number; pin: string; layout: import('./remote').RemoteLayout }
   obs: { enabled: boolean; port: number; pass: string }
+  /** EXTERNAL PROJECTION (letra para OBS, vMix…). */
+  external: import('./external').ExternalConfig
   /** Asistente de voz (SION / SHALOM / EDÉN). */
   sion: {
     enabled: boolean

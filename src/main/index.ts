@@ -24,6 +24,7 @@ import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
 import { APP_VERSION } from './version'
 import { Monitor } from './monitor'
 import { RemoteControl } from './remote/control'
+import { ExternalProjection } from './external/server'
 import { createObs } from './obs/control'
 import { Updater } from './update/updater'
 import { UPDATE_PUBLIC_KEYS } from './update/keys'
@@ -282,6 +283,9 @@ if (!app.requestSingleInstanceLock()) {
       }
     })
 
+    // EXTERNAL PROJECTION (apagada por defecto): la letra para OBS, vMix, Streamlabs… Solo para ver.
+    const external = new ExternalProjection({ data, log, rendererDir: join(__dirname, '../renderer') })
+
     // OBS (apagado por defecto): conexión local para vigilar la emisión y cambiar escenas
     const obs = createObs({ data, log, onStatus: (s) => control?.webContents.send('obs:status', s), onAlert: (a) => control?.webContents.send('obs:alert', a) })
 
@@ -292,6 +296,7 @@ if (!app.requestSingleInstanceLock()) {
       output: out,
       monitor,
       remote,
+      external,
       obs,
       updater,
       sionVoice,
@@ -327,6 +332,7 @@ if (!app.requestSingleInstanceLock()) {
     // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
     control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
     control.webContents.once('did-finish-load', () => void remote.init())
+    control.webContents.once('did-finish-load', () => void external.apply())
     control.webContents.once('did-finish-load', () => obs.link.reconfigure())
     { const s = data.settings.get().sion; sionBrain.setEnabled(s.enabled && s.advanced); sionEars.setEnabled(s.enabled && s.ears); sionNatural.setEnabled(s.enabled && s.natural) }
     // arrancó bien → se cierra la actualización pendiente; luego, si está activado, se buscan versiones nuevas
@@ -352,6 +358,7 @@ if (!app.requestSingleInstanceLock()) {
     control.on('closed', () => {
       monitor.stop()
       void remote.stop()
+      void external.stop()
       control = null
       sionEngine.close() // la ventana oculta del motor no debe mantener vivo el programa
       sionBrain.stop()

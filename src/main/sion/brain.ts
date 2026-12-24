@@ -31,6 +31,8 @@ export class SionBrain {
   private stopping = false
   /** la tarjeta gráfica falló alguna vez: desde entonces, siempre en el procesador (archivo gpu-failed.json) */
   private gpuOff: boolean
+  /** sube en cada stop(): un arranque cancelado (apagar el modo avanzado, cerrar el programa) no es un fallo de la tarjeta */
+  private gen = 0
 
   constructor(
     private dir: string,
@@ -101,11 +103,12 @@ export class SionBrain {
     return join(this.dir, BRAIN_MODELS[this.profile?.model ?? this.status.model].name)
   }
   /** Lo que falta por descargar (motor y modelo), con su tamaño. */
-  private missing(): BrainFile[] {
+  private missing(withBackup = false): BrainFile[] {
     const out: BrainFile[] = []
     if (!existsSync(this.exe())) out.push(this.runtime())
-    // con tarjeta también el motor de procesador (28 MB): si la tarjeta falla, se sigue sin Internet
-    if (this.profile?.gpu && !existsSync(join(this.dir, BRAIN_RUNTIME.version, BRAIN_RUNTIME.exe))) out.push(BRAIN_RUNTIME)
+    // con tarjeta también el motor de procesador (28 MB) de reserva: si la tarjeta falla, se sigue sin Internet.
+    // Solo se descarga junto con lo demás; si falta, el cerebro arranca igual con la tarjeta.
+    if (withBackup && this.profile?.gpu && !existsSync(join(this.dir, BRAIN_RUNTIME.version, BRAIN_RUNTIME.exe))) out.push(BRAIN_RUNTIME)
     const model = BRAIN_MODELS[this.profile?.model ?? this.status.model]
     if (!existsSync(join(this.dir, model.name))) out.push(model)
     return out
@@ -130,7 +133,7 @@ export class SionBrain {
     if (this.downloading) return this.downloading
     this.downloading = (async () => {
       await this.ensureProfile()
-      const files = this.missing()
+      const files = this.missing(true)
       const total = files.reduce((a, f) => a + f.bytes, 0)
       let base = 0
       try {
@@ -170,11 +173,12 @@ export class SionBrain {
     if (this.starting) return this.starting
     this.starting = (async () => {
       const wasGpu = !!(await this.ensureProfile()).gpu
+      const g = this.gen
       try {
         await this.launch()
       } catch (e) {
         // con la tarjeta gráfica: se intenta otra vez en el procesador (mismo modelo) antes de rendirse
-        if (!wasGpu || (e instanceof Error && e.message === 'missing')) throw e
+        if (g !== this.gen || !wasGpu || (e instanceof Error && e.message === 'missing')) throw e
         this.gpuFailed(e instanceof Error ? e.message : String(e))
         await this.launch()
       }
@@ -226,7 +230,8 @@ export class SionBrain {
         }
         await new Promise((r) => setTimeout(r, 300))
       }
-      this.stop()
+      // cierre propio (no es una cancelación: con la tarjeta, start() lo vuelve a intentar en el procesador)
+      this.halt()
       throw new Error('El cerebro tarda demasiado en arrancar.')
     }
   }
@@ -263,6 +268,11 @@ export class SionBrain {
 
   /** Cierra el proceso del cerebro (libera toda su memoria). */
   stop(): void {
+    this.gen++
+    this.halt()
+  }
+
+  private halt(): void {
     if (this.idle) clearTimeout(this.idle)
     this.idle = null
     const p = this.proc

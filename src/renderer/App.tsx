@@ -33,6 +33,7 @@ const ShortcutsDialog = later(() => import('./modules/help/HelpDialogs'), 'Short
 const ServicesDialog = later(() => import('./modules/services/ServicesDialog'), 'ServicesDialog')
 const CheckDialog = later(() => import('./modules/check/CheckDialog'), 'CheckDialog')
 const SundayDialog = later(() => import('./modules/settings/RemoteSettings'), 'SundayDialog')
+const ExternalDialog = later(() => import('./modules/external/ExternalDialog'), 'ExternalDialog')
 const TemplatesDialog = later(() => import('./modules/templates/TemplatesDialog'), 'TemplatesDialog')
 const TrashDialog = later(() => import('./modules/services/TrashDialog'), 'TrashDialog')
 const UniversalSearch = later(() => import('./modules/search/UniversalSearch'), 'UniversalSearch')
@@ -122,6 +123,7 @@ function Shell(): JSX.Element {
       {dialog === 'services' && <ServicesDialog />}
       {dialog === 'check' && <CheckDialog />}
       {dialog === 'sunday' && <SundayDialog />}
+      {dialog === 'external' && <ExternalDialog />}
       {dialog === 'templates' && <TemplatesDialog />}
       {dialog === 'trash' && <TrashDialog />}
       {dialog === 'search' && <UniversalSearch />}

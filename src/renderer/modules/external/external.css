@@ -1,0 +1,19 @@
+/* EXTERNAL PROJECTION: lienzo de 1920×1080, fondo transparente. Solo opacidad y transform (equipos modestos). */
+.ex-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; transform-origin: 0 0; }
+.ex-mirror { position: absolute; inset: 0; }
+.ex-band { position: absolute; left: 0; right: 0; overflow: hidden; box-sizing: border-box; }
+.ex-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ex-content { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; animation: ex-in 0.4s ease both; }
+.ex-fit { max-width: 100%; line-height: 1.22; }
+.ex-text { white-space: pre-line; }
+.ex-num { font-size: 0.55em; vertical-align: 0.65em; margin-right: 0.08em; }
+.ex-ref { margin-top: 0.15em; font-size: 0.86em; }
+.ex-ref-inline { font-size: 0.86em; white-space: nowrap; }
+.ex-ref-right { position: absolute; font-size: 32px; white-space: nowrap; }
+.ex-alert { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; font-family: Arial, sans-serif; font-weight: 700; }
+.ex-alert.top { top: 0; }
+.ex-alert.bottom { bottom: 0; }
+.ex-alert-run { display: inline-block; padding-left: 100%; animation: ex-run linear infinite; }
+@keyframes ex-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ex-run { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .ex-content { animation: none; } }

@@ -11,6 +11,24 @@ import { parseEwb } from '../../src/database/bible/ewb.ts'
 import { encodeGfb } from '../../src/database/bible/gfb.ts'
 import { writeFileSync } from 'node:fs'
 import { request as tlsRequest } from 'node:https'
+import { request as plainRequest } from 'node:http'
+
+/** GET a la proyección externa; con SSE espera a recibir el texto («view») y corta. */
+function externalGet(port, path) {
+  return new Promise((ok, ko) => {
+    const r = plainRequest({ host: '127.0.0.1', port, path, headers: { host: `127.0.0.1:${port}` } }, (res) => {
+      let body = ''
+      res.on('data', (c) => {
+        body += c
+        if (path.startsWith('/api/events') && body.includes('event: view')) res.destroy(), ok(body)
+      })
+      res.on('end', () => ok(body))
+    })
+    r.on('error', ko)
+    r.setTimeout(5000, () => r.destroy(new Error('sin respuesta')))
+    r.end()
+  })
+}
 // Sunday va cifrado con un certificado propio (autofirmado): el «móvil» de la prueba lo acepta, como al pulsar «Continuar»
 const httpRequest = (o, cb) => tlsRequest({ ...o, rejectUnauthorized: false }, cb)
 
@@ -1142,6 +1160,45 @@ try {
     st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
     assert.equal(st.presentation.title, 'Mensaje de emergencia')
     await page.keyboard.press('c')
+  })
+
+  await step('External Projection: se enciende en su ventana y la página del directo recibe sola lo proyectado', async () => {
+    const port = 20000 + Math.floor(Math.random() * 20000)
+    await page.evaluate(async (p) => window.gf.invoke('settings:update', { external: { port: p } }), port)
+    await page.click('.toolbar .tb-external')
+    await page.waitForSelector('.ex-dialog .exd-preview')
+    await page.click('.exd-on input')
+    await page.waitForSelector('.exd-state:has-text("Encendida")')
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'external.png') })
+    await page.click('.ex-dialog .dialog-foot button:has-text("Cerrar")')
+    assert.match(await externalGet(port, '/'), /<div id="root">/)
+    await page.click('.svc-item >> nth=0')
+    await page.keyboard.press('Enter')
+    let st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
+    if (st.mode !== 'show') await page.keyboard.press(st.mode === 'black' ? 'b' : 'c')
+    st = await page.evaluate(async () => (await window.gf.invoke('output:get')).data)
+    assert.equal(st.mode, 'show', 'proyectando: ' + st.presentation?.style)
+    await page.waitForTimeout(300)
+    const on = await externalGet(port, '/api/events')
+    assert.match(on, /"slide":\{"kind":"(song|bible|text)"/)
+    // con marco a su gusto (borde, esquinas redondeadas y separación) para la captura
+    await page.evaluate(async () => window.gf.invoke('settings:update', { external: { frame: 'box', frameRadius: 24, margin: 40 } }))
+    await page.waitForTimeout(200)
+    // la página tal como la ve OBS (ventana aparte con su propia sesión, sin el bloqueo de Internet del programa)
+    const png = await app.evaluate(async ({ BrowserWindow }, url) => {
+      const w = new BrowserWindow({ show: false, width: 1920, height: 1080, transparent: true, frame: false, webPreferences: { offscreen: true, partition: 'gf-external-test' } })
+      await w.loadURL(url)
+      await new Promise((r) => setTimeout(r, 1200))
+      const img = await w.webContents.capturePage()
+      w.destroy()
+      return img.toPNG().toString('base64')
+    }, `http://127.0.0.1:${port}/`)
+    assert.ok(png.length > 1000)
+    if (shotDir) writeFileSync(join(shotDir, 'external-page.png'), Buffer.from(png, 'base64'))
+    await page.keyboard.press('c')
+    await page.waitForTimeout(300)
+    assert.match(await externalGet(port, '/api/events'), /"slide":null/)
+    await page.evaluate(async () => window.gf.invoke('settings:update', { external: { enabled: false } }))
   })
 
   await step('modo ensayo: se recorre el servicio sin que cambie la pantalla del público', async () => {

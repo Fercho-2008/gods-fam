@@ -6,7 +6,7 @@ import { recordService } from './undo'
 
 export type ToastKind = 'ok' | 'error' | 'info'
 export interface Toast { id: number; kind: ToastKind; text: string }
-export type DialogName = 'settings' | 'about' | 'shortcuts' | 'services' | 'check' | 'sunday' | 'templates' | 'trash' | 'search' | 'sion' | null
+export type DialogName = 'settings' | 'about' | 'shortcuts' | 'services' | 'check' | 'sunday' | 'external' | 'templates' | 'trash' | 'search' | 'sion' | null
 
 interface AppState {
   ready: boolean

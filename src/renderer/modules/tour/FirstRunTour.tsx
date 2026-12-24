@@ -115,7 +115,7 @@ export function FirstRunTour(): JSX.Element | null {
   }
   const pad = 4
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label="Guía rápida">
+    <div className="tour" role="dialog" aria-modal="true" aria-label="Guía rápida" data-modal-open>
       {rect ? (
         <div className="tour-spot" style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
       ) : (

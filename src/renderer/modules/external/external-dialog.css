@@ -1,0 +1,31 @@
+/* Ventana de la External Projection. */
+.ex-dialog { width: min(1180px, 96vw); }
+.exd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; }
+.exd-left, .exd-right { min-width: 0; }
+.exd .rs-h { margin: 14px 0 6px; }
+.exd-on { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.exd-state { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; }
+.exd-row { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.exd-row label { display: flex; align-items: center; gap: 6px; }
+.exd-url { display: flex; gap: 6px; margin-top: 8px; }
+.exd-url input { flex: 1; min-width: 0; font-family: Consolas, monospace; }
+.exd-small { font-size: 12px; line-height: 1.45; margin: 6px 0 0; }
+.exd-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.exd-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; height: auto; padding: 8px; text-align: left; white-space: normal; }
+.exd-preset b { font-size: 12.5px; }
+.exd-preset .muted { font-size: 11.5px; line-height: 1.35; }
+.exd-preset.on { border-color: var(--prep); box-shadow: inset 0 0 0 1px var(--prep); }
+.exd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.exd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.exd-grid label > span { font-size: 11.5px; color: #8e8e96; }
+.exd-grid label.exd-check { flex-direction: row; align-items: center; gap: 6px; }
+.exd-grid input[type='color'] { width: 60px; height: 26px; padding: 0; }
+.exd-preview { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; background: radial-gradient(120% 90% at 50% 30%, #3a4a5e 0%, #1d2530 60%, #11161c 100%); }
+.exd-scale { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.exd-tabs { justify-content: flex-start !important; }
+.exd-steps { margin: 8px 0 0; padding-left: 22px; line-height: 1.5; font-size: 13px; }
+.exd-steps li { margin-bottom: 4px; }
+@media (max-width: 900px) { .exd { grid-template-columns: 1fr; } }
+.exd-port { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; flex-wrap: wrap; }
+.exd-port input { width: 90px; }
+.exd-port .muted { font-size: 11.5px; }

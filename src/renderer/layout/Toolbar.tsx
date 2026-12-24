@@ -1,4 +1,4 @@
-import { Search, Theater, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
+import { Cast, Search, Theater, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
 import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
@@ -13,7 +13,7 @@ import { useApp } from '../state/AppState'
  */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
   const ps = useProjection()
-  const { setDialog } = useApp()
+  const { setDialog, settings } = useApp()
   const { mode, status, preview } = ps
   const pending = backgroundPending(ps)
   const canGoLive = (!!preview && preview.slides.length > 0) || pending
@@ -51,6 +51,10 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
       <button className="tb-btn tb-sunday" onClick={() => setDialog('sunday')} title="GOD'S FAM SUNDAY: controla la proyección desde el móvil (escanea el código QR)">
         <SundayIcon />
         Sunday
+      </button>
+      <button className={'tb-btn tb-external' + (settings?.external.enabled ? ' active' : '')} onClick={() => setDialog('external')} title="External Projection: la letra de lo que se proyecta para el directo (OBS, vMix, Streamlabs…)">
+        <Cast size={22} />
+        External
       </button>
       <SionToolbarButtons />
       <button className={'tb-btn tb-rehearse' + (ps.rehearsal ? ' active' : '')} onClick={() => projection.setRehearsal(!ps.rehearsal)} title={ps.rehearsal ? 'Terminar el ensayo: la pantalla vuelve a responder' : 'Ensayo: recorre el servicio sin que el público lo vea (la pantalla no cambia)'}>
