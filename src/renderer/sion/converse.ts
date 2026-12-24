@@ -41,11 +41,45 @@ export function pickInsight(n: number, project = false): Intent | null {
   return it ? { kind: 'bible', ref: it.ref, project } : null
 }
 
+const ORDINALS: [RegExp, number][] = [
+  [/\b(primer[oa]?|uno|una|1)\b/, 1], [/\b(segund[oa]|dos|2)\b/, 2], [/\b(tercer[oa]?|tres|3)\b/, 3],
+  [/\b(cuart[oa]|cuatro|4)\b/, 4], [/\b(quint[oa]|cinco|5)\b/, 5], [/\b(ultim[oa])\b/, -1]
+]
+
+/**
+ * Respuesta a «¿Preparo alguno?» tras una lista de INSIGHT: «sí, el segundo», «prepara el tercero», «proyecta la primera»,
+ * «el de Juan» → ese pasaje; «sí» solo → pregunta cuál; «no» → nada. null = no es una respuesta a la lista.
+ */
+export function insightAnswer(text: string): { intent: Intent } | { ask: string } | { done: string } | null {
+  if (!lastInsight || Date.now() - lastInsight.at > 3 * 60000) return null
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim()
+  const items = lastInsight.found.items
+  const project = /\b(proyecta|proyectalo|proyectala|saca|sacalo|sacala|en pantalla|en directo)\b/.test(t)
+  for (const [re, n] of ORDINALS) {
+    if (!re.test(t)) continue
+    const it = items[n === -1 ? items.length - 1 : n - 1]
+    if (it) return { intent: { kind: 'bible', ref: it.ref, project } }
+  }
+  // «el de Juan», «el de Romanos»: el pasaje cuyo nombre lo contiene
+  const de = /\b(?:el|la) de ([a-z0-9 ]+)$/.exec(t)
+  if (de) {
+    const hit = items.find((i) => i.label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(de[1].trim()))
+    if (hit) return { intent: { kind: 'bible', ref: hit.ref, project } }
+  }
+  if (/^(si|vale|claro|de acuerdo|venga|ok|por favor|si por favor|si gracias)$/.test(t)) return { ask: '¿Cuál? Dígame el número: el primero, el segundo…' }
+  if (/^(no|no gracias|ninguno|ninguna|nada|dejalo)$/.test(t)) {
+    lastInsight = null
+    return { done: 'De acuerdo, señor.' }
+  }
+  return null
+}
+
 function insightReply(id: AssistantId, f: InsightFound): BrainAnswer {
   lastInsight = { found: f, at: Date.now() }
   const say = insightSay(f)
   addLine(id, { who: 'assistant', text: say, list: f.items.map((i, n) => `${n + 1}. ${i.label} — ${i.why}`) })
-  return { say }
+  // pregunta si prepara alguno: el micrófono sigue abierto para «la segunda», «prepara el primero»…
+  return { say, chat: f.items.length > 0 }
 }
 
 /** Humor elegido en el panel de SION (lo aplica el controlador con los ajustes). */

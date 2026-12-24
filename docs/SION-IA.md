@@ -494,3 +494,7 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 
 ### ⏳ Pedido por el usuario (24-12-2026), modo avanzado: comentar versículos
 - «¿Qué dice Juan 3:16?» → SION lee el versículo (texto de la Biblia instalada) y pregunta «¿Quiere que se lo explique?». Si dice que sí, lo comenta como en una conversación y sigue escuchando la respuesta. Debe hacerlo siempre que se le pregunte por un versículo. Explicación del cerebro local: decir que es una explicación orientativa, sin inventar citas.
+
+### 24-12-2026 ✅ INSIGHT por voz sigue escuchando tras «¿Preparo alguno?»
+- Antes se cortaba (insightReply no reabría el micrófono). Ahora devuelve chat: true y el controlador sigue escuchando; insightAnswer (converse.ts) entiende «sí, el segundo», «prepara el tercero», «proyecta la primera», «el de Juan», «el último»; «sí» solo → «¿Cuál?» y sigue escuchando; «no» → «De acuerdo» y termina. Prueba: tests/unit/sion-insight-respuesta.test.ts.
+- pickHeard: si el de siempre no entiende una orden, Whisper solo gana si está seguro («bien» frente a «bien proyecta pon tres y seis» al 47 %).

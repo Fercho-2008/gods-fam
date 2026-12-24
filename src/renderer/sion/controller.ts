@@ -9,7 +9,7 @@ import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
 import { execute, prepMissed, preparing, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
-import { converse, noteExchange, pickInsight, setHumor, warmBrain } from './converse'
+import { converse, insightAnswer, noteExchange, pickInsight, setHumor, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
@@ -315,6 +315,18 @@ class Controller {
       if (preparing() && intent.kind !== 'undo' && intent.kind !== 'disable') intent = { kind: 'prepAnswer', text: lead ? lead[2] : text }
       const inChat = this.chatting
       this.chatting = false
+      // respuesta a «¿Preparo alguno?» tras una lista de INSIGHT («sí, el segundo», «prepara el tercero», «no»)
+      const ia = inChat ? insightAnswer(lead ? lead[2] : text) : null
+      if (ia && 'intent' in ia) intent = ia.intent
+      else if (ia) {
+        await this.say('ask' in ia ? ia.ask : ia.done)
+        if ('ask' in ia && this.cfg?.enabled && !typed) {
+          this.chatting = true
+          this.engine.resume()
+          this.engine.listenCommand()
+        } else this.idle()
+        return
+      }
       if (!typed && !inChat && intent.kind === 'unknown' && text.split(' ').length <= 2 && this.scraps < 3) {
         // tras «Oye SION» y una pausa llega solo el nombre o un ruido: no es la orden, se sigue escuchando en silencio
         this.scraps++

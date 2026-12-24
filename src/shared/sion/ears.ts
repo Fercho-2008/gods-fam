@@ -190,7 +190,8 @@ export function pickHeard(whisper: string, classic: string, titles: string[], co
   const iw = interpret(whisper)
   const ic = interpret(classic)
   const sure = conf >= WHISPER_MIN_CONF
-  if (ic.kind === 'unknown') return iw.kind !== 'unknown' || sure ? 'whisper' : 'classic'
+  // «bien» (de siempre) frente a «bien proyecta pon tres y seis» (Whisper al 47 %): sin seguridad, gana el de siempre
+  if (ic.kind === 'unknown') return sure ? 'whisper' : 'classic'
   if (iw.kind === 'unknown') return 'classic'
   if (ic.kind === 'bible' || iw.kind === 'bible') return bibleDetail(iw) > bibleDetail(ic) && sure ? 'whisper' : 'classic'
   if (iw.kind !== ic.kind) return sure ? 'whisper' : 'classic'
