@@ -67,6 +67,7 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- 🟡 **0.6.0 «SION inteligente»** (rama `jarvis`, 24-12-2026): SION con IA local (cerebro llama.cpp + Qwen3, oídos Whisper, voz natural), explicar versículos, ayuda «¿cómo se hace…?» (src/shared/sion/help.ts), humor, preparar/borrar servicios por voz, cerebro en la tarjeta gráfica (Vulkan) con tarjeta potente. Estado y pendientes en `docs/SION-IA.md`. Falta: pruebas del usuario con hardware real y su OK para unir a `main` y publicar.
 - ✅ **0.5.0** (23-12-2026): GOD'S FAM MOTION (docs/MOTION.md, migración v14 `songs.motion`), modo ligero (`ui.light`), menos RAM
   al arrancar (devicechange solo con SION, diálogos con React.lazy), fuentes por voz y pulsar-y-hablar en directo del móvil
   (docs/SION.md). Pendiente del usuario: probar MOTION en el proyector real; CHECK de SION y perfiles (aplazados por él).
