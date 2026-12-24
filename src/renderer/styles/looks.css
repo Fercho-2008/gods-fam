@@ -1,123 +1,89 @@
-/* Diseños del programa (Ajustes → General → Diseño del programa). Solo aspecto, sin cambiar la distribución.
-   «Clásico» = global.css tal cual (sin nada aquí). Los otros dos se aplican con <html data-look="…">.
+/* Aspecto del programa: solo queda el estilo Mac (24-12-2026, petición del usuario; antes había Clásico y Moderno).
+   Va encima de global.css con <html data-look="mac"> (lo pone AppState siempre).
    Nada de efectos pesados: sin desenfoques ni transparencias (GeForce 940M). */
 
-/* ============================================================ selector de diseño (Ajustes) */
-.look-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.look-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; height: auto; padding: 8px; white-space: normal; text-align: left; background: var(--bg-deep); border: 1px solid var(--line); box-shadow: none; text-transform: none; letter-spacing: 0; }
-.look-card:hover:not(:disabled) { background: #23272d; }
-.look-card.on { border-color: var(--prep); box-shadow: inset 0 0 0 1px var(--prep); }
-.look-card b { font-size: 13px; color: var(--text); }
-.look-card .muted { font-size: 11.5px; line-height: 1.35; font-weight: 400; }
-.look-mini { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; background: #15171b; overflow: hidden; margin-bottom: 4px; }
-.look-mini i { position: absolute; background: #2c3138; }
-.look-mini .lm-bar { left: 0; right: 0; top: 0; height: 14%; background: #22262c; }
-.look-mini .lm-a { left: 0; top: 16%; width: 24%; height: 50%; }
-.look-mini .lm-b { left: 25%; top: 16%; width: 37%; height: 50%; }
-.look-mini .lm-c { left: 63%; top: 16%; width: 37%; height: 50%; }
-.look-mini .lm-d { left: 0; right: 0; top: 68%; bottom: 0; }
-.look-mini .lm-b::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: 14%; height: 22%; background: #3d8bfd55; }
-.look-mini .lm-c::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: 14%; height: 22%; background: #ff453a66; }
-.lm-moderno { background: #121418; }
-.lm-moderno i { border-radius: 4px; background: #2a2f36; }
-.lm-moderno .lm-bar { border-radius: 0; background: #1c1f24; }
-.lm-moderno .lm-a { left: 3%; top: 18%; width: 21%; height: 46%; }
-.lm-moderno .lm-b { left: 26%; top: 18%; width: 35%; height: 46%; }
-.lm-moderno .lm-c { left: 63%; top: 18%; width: 34%; height: 46%; }
-.lm-moderno .lm-d { left: 3%; right: 3%; top: 67%; bottom: 5%; }
-.lm-mac { background: #1c1c1f; }
-.lm-mac i { border-radius: 6px; background: #2c2c30; }
-.lm-mac .lm-bar { border-radius: 0; background: #252528; }
-.lm-mac .lm-bar::before { content: ''; position: absolute; left: 4%; top: 30%; width: 6px; height: 6px; border-radius: 50%; background: #ff5f57; box-shadow: 9px 0 0 #febc2e, 18px 0 0 #28c840; }
-.lm-mac .lm-a { left: 3%; top: 18%; width: 21%; height: 46%; }
-.lm-mac .lm-b { left: 26%; top: 18%; width: 35%; height: 46%; }
-.lm-mac .lm-c { left: 63%; top: 18%; width: 34%; height: 46%; }
-.lm-mac .lm-d { left: 3%; right: 3%; top: 67%; bottom: 5%; }
-.lm-mac .lm-b::after { background: #0a84ff66; border-radius: 3px; }
-.lm-mac .lm-c::after { border-radius: 3px; }
-
-/* ============================================================ MODERNO y ESTILO MAC (base común) */
-html[data-look='moderno'], html[data-look='mac'] { --radius: 6px; }
+/* ============================================================ base */
+html[data-look='mac'] { --radius: 6px; }
 
 /* botones planos */
-:where([data-look='moderno'], [data-look='mac']) button { background: #363b43; border: 1px solid #454c56; box-shadow: none; }
-:where([data-look='moderno'], [data-look='mac']) button:hover:not(:disabled) { background: #40464f; }
-:where([data-look='moderno'], [data-look='mac']) button:active:not(:disabled) { background: #2d3137; box-shadow: none; }
-:where([data-look='moderno'], [data-look='mac']) button.primary { background: var(--prep); border-color: var(--prep); color: #fff; }
-:where([data-look='moderno'], [data-look='mac']) button.primary:hover:not(:disabled) { filter: brightness(1.1); background: var(--prep); }
-:where([data-look='moderno'], [data-look='mac']) button.go-live { background: var(--brand); border-color: var(--brand-hi); }
-:where([data-look='moderno'], [data-look='mac']) button.go-live:hover:not(:disabled) { background: var(--brand-hi); }
-:where([data-look='moderno'], [data-look='mac']) button.go-live:disabled { background: transparent; border-color: #5a2b2b; }
-:where([data-look='moderno'], [data-look='mac']) button.ghost,
-:is([data-look='moderno'], [data-look='mac']) .tb-btn,
-:is([data-look='moderno'], [data-look='mac']) .menu-btn { background: transparent; border-color: transparent; }
-:is([data-look='moderno'], [data-look='mac']) .tb-btn { border-radius: 8px; }
-:is([data-look='moderno'], [data-look='mac']) .tb-btn:hover:not(:disabled),
-:is([data-look='moderno'], [data-look='mac']) .menu-btn:hover,
-:is([data-look='moderno'], [data-look='mac']) .menu-btn.open { background: #343941; border-color: transparent; }
-:is([data-look='moderno'], [data-look='mac']) .menu-btn { border-radius: 5px; }
-:is([data-look='moderno'], [data-look='mac']) .tb-golive { border-radius: 10px; }
-:where([data-look='moderno'], [data-look='mac']) input,
-:where([data-look='moderno'], [data-look='mac']) select,
-:where([data-look='moderno'], [data-look='mac']) textarea { border-color: #3f454f; }
+:where([data-look='mac']) button { background: #363b43; border: 1px solid #454c56; box-shadow: none; }
+:where([data-look='mac']) button:hover:not(:disabled) { background: #40464f; }
+:where([data-look='mac']) button:active:not(:disabled) { background: #2d3137; box-shadow: none; }
+:where([data-look='mac']) button.primary { background: var(--prep); border-color: var(--prep); color: #fff; }
+:where([data-look='mac']) button.primary:hover:not(:disabled) { filter: brightness(1.1); background: var(--prep); }
+:where([data-look='mac']) button.go-live { background: var(--brand); border-color: var(--brand-hi); }
+:where([data-look='mac']) button.go-live:hover:not(:disabled) { background: var(--brand-hi); }
+:where([data-look='mac']) button.go-live:disabled { background: transparent; border-color: #5a2b2b; }
+:where([data-look='mac']) button.ghost,
+:is([data-look='mac']) .tb-btn,
+:is([data-look='mac']) .menu-btn { background: transparent; border-color: transparent; }
+:is([data-look='mac']) .tb-btn { border-radius: 8px; }
+:is([data-look='mac']) .tb-btn:hover:not(:disabled),
+:is([data-look='mac']) .menu-btn:hover,
+:is([data-look='mac']) .menu-btn.open { background: #343941; border-color: transparent; }
+:is([data-look='mac']) .menu-btn { border-radius: 5px; }
+:is([data-look='mac']) .tb-golive { border-radius: 10px; }
+:where([data-look='mac']) input,
+:where([data-look='mac']) select,
+:where([data-look='mac']) textarea { border-color: #3f454f; }
 
 /* barras planas */
-:is([data-look='moderno'], [data-look='mac']) .toolbar { background: var(--bg); border-bottom-color: transparent; }
-:is([data-look='moderno'], [data-look='mac']) .toolbar .sep { box-shadow: none; background: #353a42; }
+:is([data-look='mac']) .toolbar { background: var(--bg); border-bottom-color: transparent; }
+:is([data-look='mac']) .toolbar .sep { box-shadow: none; background: #353a42; }
 
 /* paneles separados y redondeados */
-:is([data-look='moderno'], [data-look='mac']) .workspace { padding: 0 6px 6px; background: var(--bg); }
-:is([data-look='moderno'], [data-look='mac']) [data-separator] { background: transparent; }
-:is([data-look='moderno'], [data-look='mac']) [data-separator][aria-orientation='vertical'] { width: 6px; }
-:is([data-look='moderno'], [data-look='mac']) [data-separator][aria-orientation='horizontal'] { height: 6px; }
-:is([data-look='moderno'], [data-look='mac']) [data-separator]:hover,
-:is([data-look='moderno'], [data-look='mac']) [data-separator][data-separator-state='drag'] { background: linear-gradient(var(--prep), var(--prep)) center / 2px 100% no-repeat; }
-:is([data-look='moderno'], [data-look='mac']) [data-separator][aria-orientation='horizontal']:hover,
-:is([data-look='moderno'], [data-look='mac']) [data-separator][aria-orientation='horizontal'][data-separator-state='drag'] { background: linear-gradient(var(--prep), var(--prep)) center / 100% 2px no-repeat; }
-:is([data-look='moderno'], [data-look='mac']) .panel { border-radius: 10px; border: 1px solid #30353c; }
-:is([data-look='moderno'], [data-look='mac']) .panel-head { height: 30px; background: var(--panel); border-bottom-color: #30353c; padding-left: 12px; }
-:is([data-look='moderno'], [data-look='mac']) .panel-head.prep { box-shadow: inset 0 -2px 0 var(--prep); }
-:is([data-look='moderno'], [data-look='mac']) .panel-head.live { box-shadow: inset 0 -2px 0 var(--brand); }
-:is([data-look='moderno'], [data-look='mac']) .panel-foot { background: var(--panel); border-top-color: #30353c; }
-:is([data-look='moderno'], [data-look='mac']) .monitor-wrap { background: var(--panel); border-bottom-color: #30353c; }
-:is([data-look='moderno'], [data-look='mac']) .monitor { border-radius: 8px; overflow: hidden; }
+:is([data-look='mac']) .workspace { padding: 0 6px 6px; background: var(--bg); }
+:is([data-look='mac']) [data-separator] { background: transparent; }
+:is([data-look='mac']) [data-separator][aria-orientation='vertical'] { width: 6px; }
+:is([data-look='mac']) [data-separator][aria-orientation='horizontal'] { height: 6px; }
+:is([data-look='mac']) [data-separator]:hover,
+:is([data-look='mac']) [data-separator][data-separator-state='drag'] { background: linear-gradient(var(--prep), var(--prep)) center / 2px 100% no-repeat; }
+:is([data-look='mac']) [data-separator][aria-orientation='horizontal']:hover,
+:is([data-look='mac']) [data-separator][aria-orientation='horizontal'][data-separator-state='drag'] { background: linear-gradient(var(--prep), var(--prep)) center / 100% 2px no-repeat; }
+:is([data-look='mac']) .panel { border-radius: 10px; border: 1px solid #30353c; }
+:is([data-look='mac']) .panel-head { height: 30px; background: var(--panel); border-bottom-color: #30353c; padding-left: 12px; }
+:is([data-look='mac']) .panel-head.prep { box-shadow: inset 0 -2px 0 var(--prep); }
+:is([data-look='mac']) .panel-head.live { box-shadow: inset 0 -2px 0 var(--brand); }
+:is([data-look='mac']) .panel-foot { background: var(--panel); border-top-color: #30353c; }
+:is([data-look='mac']) .monitor-wrap { background: var(--panel); border-bottom-color: #30353c; }
+:is([data-look='mac']) .monitor { border-radius: 8px; overflow: hidden; }
 
 /* pestañas de la biblioteca: píldoras */
-:is([data-look='moderno'], [data-look='mac']) .lib-tabs { height: 34px; align-items: center; gap: 2px; padding: 0 6px; background: var(--panel); border-bottom-color: #30353c; }
-:is([data-look='moderno'], [data-look='mac']) .lib-tab { height: 26px; margin: 0; border: none; border-radius: 7px; }
-:is([data-look='moderno'], [data-look='mac']) .lib-tab.on { height: 26px; background: #3a4049; box-shadow: none; }
-:is([data-look='moderno'], [data-look='mac']) .tabs-h { align-items: center; height: 36px; gap: 2px; border-bottom-color: var(--line); }
-:is([data-look='moderno'], [data-look='mac']) .tabs-h button { height: 26px; margin: 0; border: none; border-radius: 7px; background: transparent; }
-:is([data-look='moderno'], [data-look='mac']) .tabs-h button.on { height: 26px; background: #3a4049; box-shadow: none; }
+:is([data-look='mac']) .lib-tabs { height: 34px; align-items: center; gap: 2px; padding: 0 6px; background: var(--panel); border-bottom-color: #30353c; }
+:is([data-look='mac']) .lib-tab { height: 26px; margin: 0; border: none; border-radius: 7px; }
+:is([data-look='mac']) .lib-tab.on { height: 26px; background: #3a4049; box-shadow: none; }
+:is([data-look='mac']) .tabs-h { align-items: center; height: 36px; gap: 2px; border-bottom-color: var(--line); }
+:is([data-look='mac']) .tabs-h button { height: 26px; margin: 0; border: none; border-radius: 7px; background: transparent; }
+:is([data-look='mac']) .tabs-h button.on { height: 26px; background: #3a4049; box-shadow: none; }
 
 /* ventanas, menús y avisos */
-:is([data-look='moderno'], [data-look='mac']) .dialog { border-radius: 12px; overflow: hidden; border-color: #474e58; }
-:is([data-look='moderno'], [data-look='mac']) .dialog-head { background: var(--panel); height: 38px; }
-:is([data-look='moderno'], [data-look='mac']) .dialog-head h3 { font-weight: 700; font-size: 13px; }
-:is([data-look='moderno'], [data-look='mac']) .dialog-foot { background: var(--panel); }
-:is([data-look='moderno'], [data-look='mac']) .dropdown,
-:is([data-look='moderno'], [data-look='mac']) .ctxmenu { border-radius: 9px; padding: 4px; overflow: hidden; }
-:is([data-look='moderno'], [data-look='mac']) .dropdown .item,
-:is([data-look='moderno'], [data-look='mac']) .ctxmenu button { border-radius: 5px; }
-:is([data-look='moderno'], [data-look='mac']) .toast,
-:is([data-look='moderno'], [data-look='mac']) .sa,
-:is([data-look='moderno'], [data-look='mac']) .sas { border-radius: 10px; overflow: hidden; }
-:is([data-look='moderno'], [data-look='mac']) .ck { border-radius: 10px; overflow: hidden; }
-:is([data-look='moderno'], [data-look='mac']) .ck-shield { border-radius: 16px; }
-:is([data-look='moderno'], [data-look='mac']) .look-card,
-:is([data-look='moderno'], [data-look='mac']) .look-mini { border-radius: 8px; }
+:is([data-look='mac']) .dialog { border-radius: 12px; overflow: hidden; border-color: #474e58; }
+:is([data-look='mac']) .dialog-head { background: var(--panel); height: 38px; }
+:is([data-look='mac']) .dialog-head h3 { font-weight: 700; font-size: 13px; }
+:is([data-look='mac']) .dialog-foot { background: var(--panel); }
+:is([data-look='mac']) .dropdown,
+:is([data-look='mac']) .ctxmenu { border-radius: 9px; padding: 4px; overflow: hidden; }
+:is([data-look='mac']) .dropdown .item,
+:is([data-look='mac']) .ctxmenu button { border-radius: 5px; }
+:is([data-look='mac']) .toast,
+:is([data-look='mac']) .sa,
+:is([data-look='mac']) .sas { border-radius: 10px; overflow: hidden; }
+:is([data-look='mac']) .ck { border-radius: 10px; overflow: hidden; }
+:is([data-look='mac']) .ck-shield { border-radius: 16px; }
+:is([data-look='mac']) .look-card,
+:is([data-look='mac']) .look-mini { border-radius: 8px; }
 
 /* miniaturas y casillas */
-:is([data-look='moderno'], [data-look='mac']) .bgtile .mthumb,
-:is([data-look='moderno'], [data-look='mac']) .tm-screen,
-:is([data-look='moderno'], [data-look='mac']) .tm-mini,
-:is([data-look='moderno'], [data-look='mac']) .tm-style { border-radius: 8px; overflow: hidden; }
+:is([data-look='mac']) .bgtile .mthumb,
+:is([data-look='mac']) .tm-screen,
+:is([data-look='mac']) .tm-mini,
+:is([data-look='mac']) .tm-style { border-radius: 8px; overflow: hidden; }
 
 /* barras de desplazamiento finas */
-:is([data-look='moderno'], [data-look='mac']) ::-webkit-scrollbar { width: 10px; height: 10px; }
-:is([data-look='moderno'], [data-look='mac']) ::-webkit-scrollbar-thumb { border-radius: 10px; border: 3px solid transparent; background-clip: content-box; background-color: #4a515c; }
-:is([data-look='moderno'], [data-look='mac']) ::-webkit-scrollbar-track { background: transparent; border: none; }
-:is([data-look='moderno'], [data-look='mac']) ::-webkit-scrollbar-corner { background: transparent; }
+:is([data-look='mac']) ::-webkit-scrollbar { width: 10px; height: 10px; }
+:is([data-look='mac']) ::-webkit-scrollbar-thumb { border-radius: 10px; border: 3px solid transparent; background-clip: content-box; background-color: #4a515c; }
+:is([data-look='mac']) ::-webkit-scrollbar-track { background: transparent; border: none; }
+:is([data-look='mac']) ::-webkit-scrollbar-corner { background: transparent; }
 
 /* ============================================================ ESTILO MAC (lo que lo distingue) */
 html[data-look='mac'] {

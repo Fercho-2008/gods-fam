@@ -46,11 +46,10 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [db, setDb] = useState<DbStatus | null>(null)
   const [settings, setSettings] = useState<Settings | null>(null)
-  // diseño del programa: una marca en <html>; los estilos de cada diseño están en styles/looks.css
-  const look = settings?.ui.look ?? 'clasico'
+  // diseño del programa: solo queda el estilo Mac (24-12-2026, petición del usuario); estilos en styles/looks.css
   useEffect(() => {
-    document.documentElement.dataset.look = look
-  }, [look])
+    document.documentElement.dataset.look = 'mac'
+  }, [])
   const light = !!settings?.ui.light
   useEffect(() => {
     document.documentElement.toggleAttribute('data-light', light)

@@ -72,7 +72,7 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <img className="tb-logo" src={logoMark} alt="" draggable={false} />
         Logo
       </button>
-      <button className={act('black')} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)">
+      <button className={act('black') + ' tb-black'} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)">
         <Square {...ic} fill="#000" />
         Negro
       </button>

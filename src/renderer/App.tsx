@@ -11,6 +11,7 @@ import { Workspace } from './layout/Workspace'
 import { useShortcuts } from './hooks/useShortcuts'
 import { SideAlerts } from './components/SideAlerts'
 import { SongsAssistant } from './modules/services/SongsAssistant'
+import { FirstRunTour } from './modules/tour/FirstRunTour'
 import { initMonitor, runCheck } from './state/check'
 import { initObs } from './state/obs'
 import { AppProvider, useApp } from './state/AppState'
@@ -130,6 +131,7 @@ function Shell(): JSX.Element {
       <TextSlideDialog />
       <SideAlerts />
       <SongsAssistant />
+      <FirstRunTour />
       <UpdateNotice />
       <Toasts />
     </div>

@@ -571,3 +571,7 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - Ajuste sion.showText (por defecto sí): «Mostrar lo que dice junto a la esfera». Apagado → solo Escuchando…/Pensando…/Haciéndolo…/Respondiendo… (orbText, también en la esfera flotante); errores y modo silencioso siempre con texto.
 - CHECK × SION ya existía (sionIssues) pero solo salía lo que fallaba: ahora CheckReport.passed + sección «Comprobado y bien» (sionPassed: micrófono, cascos, oídos, voz, cerebro y si va en la tarjeta).
 - Ayuda con el cerebro grande (qwen3-4b, PC de la iglesia): helpSystemPrompt(humor, true) → el cerebro inventa las bromas y no se añade helpQuip. ❔ Sin probar con el 4B.
+
+### 24-12-2026 ✅ Otros cambios de la 0.6.0 (fuera de SION)
+- Solo queda el estilo Mac (petición del usuario): AppState pone siempre data-look="mac", sin selector en Ajustes → General, looks.css sin Clásico/Moderno. El esquema sigue aceptando 'clasico'/'moderno' para leer ajustes antiguos.
+- Guía rápida del primer arranque: modules/tour/FirstRunTour.tsx (4 pasos: servicio, Preparado, Enviar a directo, Negro; recuadro + tarjeta), ajuste ui.tourDone, Ayuda → Guía rápida para empezar. El asistente de canciones espera a que termine. e2e la recorre entera.

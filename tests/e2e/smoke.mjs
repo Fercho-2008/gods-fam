@@ -131,7 +131,16 @@ try {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     assert.equal(await page.textContent('.ver'), `v${pkg.version}`)
     assert.equal(await page.locator('.lib-tab').count(), 6)
-    // el asistente de canciones aparece al abrir; «Ahora no» lo cierra sin tocar nada
+    // primer arranque: guía rápida de 4 pasos; al terminar se guarda y ya no vuelve a salir
+    await page.waitForSelector('.tour-card')
+    for (const t of ['El servicio', 'Preparar', 'Proyectar', 'Negro']) {
+      assert.match(await page.textContent('.tour-card h3'), new RegExp(t))
+      await page.waitForSelector('.tour-spot', { timeout: 5000 })
+      await page.click('.tour-card button.primary')
+    }
+    await page.waitForSelector('.tour', { state: 'detached' })
+    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.tourDone === true)
+    // el asistente de canciones aparece después; «Ahora no» lo cierra sin tocar nada
     await page.waitForSelector('.sas')
     await page.click('.sas button:has-text("Ahora no")')
     await page.waitForSelector('.sas', { state: 'detached' })
@@ -802,13 +811,8 @@ try {
     const first = await page.locator('select >> nth=0').locator('option >> nth=1').getAttribute('value')
     await page.selectOption('select >> nth=0', first)
     await page.waitForFunction(() => [...document.querySelectorAll('.statusbar .st')].some((e) => /Proyección: /.test(e.getAttribute('aria-label') ?? '') && !/sin asignar/.test(e.getAttribute('aria-label') ?? '')))
-    // diseño del programa: se cambia al momento, se guarda y se puede volver al clásico
     await page.click('.tabs-h button:has-text("General")')
-    await page.click('.look-card:has-text("Moderno")')
-    await page.waitForFunction(() => document.documentElement.dataset.look === 'moderno')
-    await page.waitForFunction(async () => (await window.gf.invoke('settings:get')).data.ui.look === 'moderno')
-    await page.click('.look-card:has-text("Clásico")')
-    await page.waitForFunction(() => document.documentElement.dataset.look === 'clasico')
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'mac')
     await page.click('.tabs-h button:has-text("Copias")')
     await page.click('.dialog button:has-text("Crear copia ahora")')
     await page.waitForSelector('.dialog td:has-text("manual")')

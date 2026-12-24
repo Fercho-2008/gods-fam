@@ -69,7 +69,7 @@ export function ServicePanel(): JSX.Element {
   }
 
   return (
-    <section className="panel">
+    <section className="panel" data-tour="service">
       <div className="panel-head">
         <h2>Servicio</h2>
         {editing ? (

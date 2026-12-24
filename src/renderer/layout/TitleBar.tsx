@@ -9,6 +9,7 @@ import type { Commands } from './commands'
 import { projection } from '../state/projection'
 import { emit } from '../utils/events'
 import { openTextSlide } from '../state/templates'
+import { openTour } from '../modules/tour/FirstRunTour'
 
 export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
   const { info, service, settings, setLibraryTab, setDialog } = useApp()
@@ -95,6 +96,7 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Actualizaciones…', action: () => cmd.settings('update') }
       ],
       Ayuda: [
+        { label: 'Guía rápida para empezar', action: openTour },
         { label: 'Atajos de teclado', shortcut: 'F1', action: cmd.shortcuts },
         { label: 'Abrir registro de errores', action: cmd.openDataFolder },
         { sep: true },

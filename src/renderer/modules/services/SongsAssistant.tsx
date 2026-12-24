@@ -26,7 +26,7 @@ export function SongsAssistant(): JSX.Element | null {
 
   // aparece al abrir el programa si está activado, si no se ha mostrado en esta sesión y si no hay nada en directo
   useEffect(() => {
-    if (!ready || !settings?.assistant.songsOnStartup) return
+    if (!ready || !settings?.assistant.songsOnStartup || settings.ui.tourDone === false) return
     let t: ReturnType<typeof setTimeout> | undefined
     void api('app:info').then((info) => {
       const session = String(info.startedAt)
@@ -39,7 +39,7 @@ export function SongsAssistant(): JSX.Element | null {
     }).catch(() => {})
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready])
+  }, [ready, settings?.ui.tourDone])
 
   useEffect(() => {
     if (step !== 'pick') return
