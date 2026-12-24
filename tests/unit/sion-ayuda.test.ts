@@ -45,6 +45,6 @@ describe('SION responde «¿cómo se hace…?» con pasos a mano', () => {
     expect(helpPlain([])).toMatch(/No tengo ayuda/)
     for (const h of ['none', 'subtle', 'more'] as const) expect(humorLine(h, 'bible')).not.toMatch(/humor simpático/)
     expect(humorLine('more', 'bible')).toMatch(/NUNCA se ríe de Dios/)
-    expect(humorLine('more', 'help')).toMatch(/humor/)
+    expect(humorLine('more', 'help')).toMatch(/broma/)
   })
 })
