@@ -39,4 +39,14 @@ describe('Frases reales del usuario', () => {
     // quitar UN elemento sigue igual
     expect(interpret('quita sublime gracia del servicio').kind).toBe('serviceRemove')
   })
+  it('«¿qué dice Juan 3:16?» lo lee (y ofrece explicarlo); «explícame…», «qué significa…» lo explican', () => {
+    expect(interpret('qué dice juan 3 16')).toMatchObject({ kind: 'verseRead', ref: { book: 43, chapter: 3, from: 16 }, explain: false })
+    expect(interpret('léeme juan tres dieciséis')).toMatchObject({ kind: 'verseRead', explain: false })
+    expect(interpret('qué dice juan 316')).toMatchObject({ kind: 'verseRead', ref: { chapter: 3, from: 16 } })
+    expect(interpret('explícame juan 3 16')).toMatchObject({ kind: 'verseRead', explain: true })
+    expect(interpret('qué significa romanos 8 28')).toMatchObject({ kind: 'verseRead', ref: { book: 45, chapter: 8, from: 28 }, explain: true })
+    // lo de siempre no cambia
+    expect(interpret('proyecta juan 3 16').kind).toBe('bible')
+    expect(interpret('qué dice el ordenador').kind).not.toBe('verseRead')
+  })
 })

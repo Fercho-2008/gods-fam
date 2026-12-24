@@ -523,3 +523,9 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - serviceClear («vacía el servicio», «borra/quita todo lo del servicio»): pregunta «¿Vacío el servicio? Tiene N elementos. Se puede deshacer.» y lo deja sin elementos (se puede deshacer por voz).
 - serviceDelete («borra el servicio», «borra este servicio», «elimina el servicio del domingo» → busca por nombre): pregunta y lo manda a la papelera (services:remove); si era el abierto, el programa abre otro.
 - Probado en directo (tests/lab/sion-directo.mjs ahora admite varias frases y GF_LAB_CHECK): «vacía el servicio» → «ya está vacío»; «borra el servicio» → pregunta → «sí» → borrado y en la papelera.
+
+### 24-12-2026 ✅ Explicar versículos (punto 3 del pedido)
+- verseRead («qué dice Juan 3:16», «léeme…», «qué dice Juan 316»): lee el texto de la Biblia abierta (como mucho 6 versículos) y, en modo avanzado, pregunta «¿Quiere que se lo explique?»; en clásico solo lo lee. «Explícame…», «qué significa…» lo leen y lo explican directamente.
+- verseExplain: el cerebro lo explica en 3–4 frases sencillas, fiel al texto, sin citar otros versículos ni inventar datos; luego pregunta «¿Quiere que lo proyecte?». Medido con Qwen3 1.7B: ~10 s, explicaciones correctas (Juan 3:16, Romanos 8:28).
+- interpret parte «Juan 316» también sin verbo delante.
+- Corregido el texto de vaciar el servicio («Tiene {n} elementos»).

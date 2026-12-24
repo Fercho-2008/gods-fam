@@ -48,6 +48,8 @@ export type Intent =
   /** Quitar del servicio: lo último añadido («borra eso del servicio») o por su nombre. */
   | { kind: 'serviceRemove'; query: string }
   | { kind: 'serviceList' }
+  | { kind: 'verseRead'; ref: BibleTarget; explain: boolean }
+  | { kind: 'verseExplain'; ref: BibleTarget; label: string; text: string }
   | { kind: 'serviceClear'; sure?: boolean }
   | { kind: 'serviceDelete'; query: string; sure?: boolean }
   /** Fondo por defecto («pon de fondo montañas», «quita el fondo de la biblia»). query vacío = quitarlo. */
@@ -273,7 +275,7 @@ const chapterOk = (i: Intent): boolean => i.kind === 'bible' && i.ref.chapter !=
 export function interpret(text: string): Intent {
   const r = interpretRaw(text)
   const m = /^(.*\D)(\d{3,4})(\D*)$/.exec(norm(text))
-  if (!m || (r.kind === 'bible' && chapterOk(r)) || (r.kind !== 'bible' && r.kind !== 'named')) return r
+  if (!m || (r.kind === 'bible' && chapterOk(r)) || (r.kind !== 'bible' && r.kind !== 'named' && r.kind !== 'unknown')) return r
   for (let cut = 1; cut < m[2].length; cut++) {
     const alt = interpretRaw(`${m[1]}${m[2].slice(0, cut)} ${m[2].slice(cut)}${m[3]}`)
     if (alt.kind === 'bible' && chapterOk(alt) && alt.ref.from != null) return alt
@@ -297,6 +299,12 @@ function interpretRaw(text: string): Intent {
   const fav = /^(guarda|guardame|apunta) (este|el|esta|la) (fondo|aviso|alerta)( de ahora| que hay)? como (el |la |los |las )?(.+)$/.exec(t)
   if (fav) return { kind: 'favSave', what: fav[3] === 'fondo' ? 'background' : 'alert', name: fav[6] }
   if (/^(prepara|preparame|preparemos|vamos a preparar|ayudame a preparar|quiero preparar|monta|montame|montemos|organiza|organizame)( el| un| los| la)? (servicio|culto|reunion|programa|cultos)( de hoy| del domingo| de manana| entero| completo| de esta semana)?$/.test(t)) return { kind: 'prepare' }
+  // «¿qué dice Juan 3:16?» (lo lee y ofrece explicarlo), «explícame Juan 3:16», «qué significa Romanos 8:28» (lo lee y lo explica)
+  const vr = /^(?:que dice|dime que dice|que pone(?: en)?|leeme|lee me|lee|leemelo|que significa|que quiere decir|explicame|explica me|explica|me explicas|me puedes explicar|puedes explicarme)\s+(?:el versiculo |el verso |el pasaje |el texto |la cita )?(?:de |en )?(.+)$/.exec(t)
+  if (vr) {
+    const sub = interpret(vr[1])
+    if (sub.kind === 'bible') return { kind: 'verseRead', ref: sub.ref, explain: /significa|quiere decir|explica/.test(t) }
+  }
   const obs = obsIntent(t)
   if (obs) return obs
   for (const [re, intent] of RULES) if (re.test(t)) return intent

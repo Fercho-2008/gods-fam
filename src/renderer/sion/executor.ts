@@ -27,6 +27,7 @@ import { fixSteps, moveIndex, parsePrepAnswer, prepQuick, PREP_TOOLS, prepQuesti
 import { getObs } from '../state/obs'
 import type { ObsAction, ObsResult } from '@shared/obs'
 import { checkSummary } from '@shared/sion/check'
+import { cleanSay } from '@shared/sion/persona'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
 export type Pending =
@@ -612,12 +613,43 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'obsRecord':
     case 'obsStream':
       return doObs(intent)
+    case 'verseRead': {
+      const ref = intent.ref
+      if (ref.from == null) return { say: `¿Qué versículo de ${refLabel(ref)}? Dígamelo así: «qué dice ${refLabel(ref)}:1».` }
+      const to = Math.min(ref.to ?? ref.from, ref.from + 5) // como mucho 6 versículos en voz alta
+      const bible = await pickBible(settings)
+      if (!bible) return { say: 'No hay ninguna Biblia instalada.' }
+      const p = await api('bibles:passage', bible.id, { book: ref.book, chapter: ref.chapter, from: ref.from, to }).catch(() => null)
+      const text = (p?.verses ?? []).map((v) => v.text).join(' ').replace(/\s+/g, ' ').trim()
+      if (!text) return { say: `No he encontrado ${refLabel(ref)} en la Biblia.` }
+      const r2 = { ...ref, to }
+      const label = refLabel(r2)
+      mem.bible = { bibleId: bible.id, abbrev: bible.abbrev, ref: r2 }
+      const read = `${label} dice: «${text}».`
+      if (intent.explain) {
+        const ex = await run({ kind: 'verseExplain', ref: r2, label, text }, settings, null, actions)
+        return { say: `${read} ${ex.say}`, ask: ex.ask }
+      }
+      // modo avanzado: ofrece explicarlo (conversación); en el clásico solo lo lee
+      if (!settings?.sion?.advanced) return { say: read }
+      return { say: `${read} ¿Quiere que se lo explique?`, ask: { type: 'confirm-intent', intent: { kind: 'verseExplain', ref: r2, label, text } } }
+    }
+    case 'verseExplain': {
+      if (!settings?.sion?.advanced) return { say: 'Para explicar versículos, active el modo avanzado en el panel de SION.' }
+      const r = await api('sion:brainChat', [
+        { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Explicas la Biblia con sencillez, con respeto y fiel al texto. Hablas de usted y en español.' },
+        { role: 'user', content: `Explica en 3 o 4 frases cortas y sencillas qué enseña este versículo y cómo se aplica a la vida. No cites otros versículos ni inventes datos históricos. Sin listas ni títulos.\n${intent.label}: «${intent.text}»` }
+      ], [], 260).catch(() => null)
+      const say = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
+      if (!say) return { say: 'Perdone, ahora mismo no puedo explicarlo.' }
+      return { say: `${say} ¿Quiere que lo proyecte?`, ask: { type: 'confirm-intent', intent: { kind: 'bible', ref: intent.ref, project: true } } }
+    }
     case 'serviceClear': {
       const svc = actions?.service?.()
       if (!svc || !actions?.setService) return { say: 'No hay ningún servicio abierto.' }
       if (!svc.items.length) return { say: 'El servicio ya está vacío.' }
       const n = svc.items.length
-      if (!intent.sure) return { say: `¿Vacío el servicio? Tiene ${n === 1 ? 'un elemento' : `{n} elementos`}. Se puede deshacer.`, ask: { type: 'confirm-intent', intent: { ...intent, sure: true } } }
+      if (!intent.sure) return { say: `¿Vacío el servicio? Tiene ${n === 1 ? 'un elemento' : `${n} elementos`}. Se puede deshacer.`, ask: { type: 'confirm-intent', intent: { ...intent, sure: true } } }
       actions.setService(await api('services:setItems', svc.id, []))
       return { say: 'Servicio vacío.' }
     }
