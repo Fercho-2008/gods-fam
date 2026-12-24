@@ -50,6 +50,7 @@ export type Intent =
   | { kind: 'serviceList' }
   | { kind: 'verseRead'; ref: BibleTarget; explain: boolean }
   | { kind: 'verseExplain'; ref: BibleTarget; label: string; text: string }
+  | { kind: 'explainLast' }
   | { kind: 'serviceClear'; sure?: boolean }
   | { kind: 'serviceDelete'; query: string; sure?: boolean }
   /** Fondo por defecto («pon de fondo montañas», «quita el fondo de la biblia»). query vacío = quitarlo. */
@@ -264,6 +265,20 @@ function contentIntent(rest: string, project: boolean): Intent {
 /** Texto reconocido (ya sin «oye …») → intención. */
 const REOPEN_CAMERA = /^(vuelve|vuelva|volver)( a)? (abrir|abrirla|abrirlas|abre|conectar|conectarla|poner|ponerla)( la| las| el| los)? ?(camaras?|fuentes?|capturadoras?)$|^(abre|abreme|pon|conecta) (otra vez|de nuevo) (la |las |el )?(camaras?|fuentes?|capturadoras?)$|^(reconecta|reinicia|recarga|reabre)( la| las| el| los)? (camaras?|fuentes?|capturadoras?)$/
 
+/**
+ * Respuesta a una pregunta de sí o no, aunque lleve más palabras («sí, vacíalo», «sí explícalo», «vale, hazlo», «claro»,
+ * «vacíalo», «no, déjalo»). Lo usa el controlador cuando hay una pregunta pendiente: así no espera al cerebro.
+ */
+export function yesNo(text: string): 'yes' | 'no' | null {
+  const t = norm(text).replace(/\b(por favor|porfa|gracias|senor)\b/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!t) return null
+  if (/^(no|nop|nada|mejor no|de momento no|ahora no|todavia no|dejalo|deja|para|cancela|olvidalo|ni hablar|tampoco)\b/.test(t)) return 'no'
+  if (/^(si|sip|vale|claro|venga|dale|hazlo|adelante|de acuerdo|ok|okey|correcto|exacto|eso es|eso|perfecto|por supuesto|bueno|afirmativo|sin problema)\b/.test(t)) return 'yes'
+  // el verbo de lo preguntado con «-lo/-la» («vacíalo», «explícamelo», «proyéctalo», «bórralo», «ponlo», «hazlo»)
+  if (t.split(' ').length <= 3 && /^[a-z]+(lo|la|los|las|melo|mela|selo)$/.test(t.split(' ')[0]) && !/^(dilo|repitelo)$/.test(t.split(' ')[0])) return 'yes'
+  return null
+}
+
 /** Capítulos de cada libro (1 = Génesis … 66 = Apocalipsis), para separar «Juan 316» en 3:16. */
 const CHAPTERS = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22]
 const chapterOk = (i: Intent): boolean => i.kind === 'bible' && i.ref.chapter != null && i.ref.chapter <= (CHAPTERS[i.ref.book - 1] ?? 150)
@@ -300,6 +315,8 @@ function interpretRaw(text: string): Intent {
   if (fav) return { kind: 'favSave', what: fav[3] === 'fondo' ? 'background' : 'alert', name: fav[6] }
   if (/^(prepara|preparame|preparemos|vamos a preparar|ayudame a preparar|quiero preparar|monta|montame|montemos|organiza|organizame)( el| un| los| la)? (servicio|culto|reunion|programa|cultos)( de hoy| del domingo| de manana| entero| completo| de esta semana)?$/.test(t)) return { kind: 'prepare' }
   // «¿qué dice Juan 3:16?» (lo lee y ofrece explicarlo), «explícame Juan 3:16», «qué significa Romanos 8:28» (lo lee y lo explica)
+  // «explícalo», «¿qué significa eso?»: el último versículo del que se habló
+  if (/^(?:si |vale |venga )?(?:explicalo|explicamelo|explicame(?:lo)?|explica(?:lo|melo)?|me lo explicas|que significa(?: eso| esto)?|que quiere decir(?: eso| esto)?|explicame (?:eso|esto|el versiculo|el verso|ese versiculo|ese verso))$/.test(t)) return { kind: 'explainLast' }
   const vr = /^(?:que dice|dime que dice|que pone(?: en)?|leeme|lee me|lee|leemelo|que significa|que quiere decir|explicame|explica me|explica|me explicas|me puedes explicar|puedes explicarme)\s+(?:el versiculo |el verso |el pasaje |el texto |la cita )?(?:de |en )?(.+)$/.exec(t)
   if (vr) {
     const sub = interpret(vr[1])

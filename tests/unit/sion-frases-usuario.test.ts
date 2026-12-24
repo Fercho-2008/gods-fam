@@ -49,4 +49,12 @@ describe('Frases reales del usuario', () => {
     expect(interpret('proyecta juan 3 16').kind).toBe('bible')
     expect(interpret('qué dice el ordenador').kind).not.toBe('verseRead')
   })
+  it('sí o no con más palabras (como lo dijo el usuario): «sí, vacíalo», «si explica los», «vacíalo»', async () => {
+    const { yesNo } = await import('../../src/shared/sion/interpret')
+    for (const s of ['sí', 'sí, vacíalo', 'si explica los', 'si explicarlo', 'vale, hazlo', 'claro', 'vacíalo', 'bórralo', 'proyéctalo', 'adelante']) expect(yesNo(s), s).toBe('yes')
+    for (const s of ['no', 'no, déjalo', 'mejor no', 'ahora no', 'déjalo']) expect(yesNo(s), s).toBe('no')
+    for (const s of ['proyecta juan 3 16', 'pon el logo', 'qué tal']) expect(yesNo(s), s).toBeNull()
+    expect(interpret('explícalo')).toEqual({ kind: 'explainLast' })
+    expect(interpret('qué significa eso')).toEqual({ kind: 'explainLast' })
+  })
 })

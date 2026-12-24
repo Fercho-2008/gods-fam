@@ -529,3 +529,11 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - verseExplain: el cerebro lo explica en 3–4 frases sencillas, fiel al texto, sin citar otros versículos ni inventar datos; luego pregunta «¿Quiere que lo proyecte?». Medido con Qwen3 1.7B: ~10 s, explicaciones correctas (Juan 3:16, Romanos 8:28).
 - interpret parte «Juan 316» también sin verbo delante.
 - Corregido el texto de vaciar el servicio («Tiene {n} elementos»).
+
+### 24-12-2026 ✅ Sí/no al momento y explicar sin releer (prueba del usuario)
+- Causa (registro): «sí, vacíalo», «si explica los» no eran «sí» para el intérprete → iban al cerebro, que estaba calentándose (25 s con el mensaje largo) y hacía otra cosa (releía el versículo). Además la pregunta caducaba a los 25 s contados desde el principio de la orden.
+- yesNo() (interpret.ts): sí/no aunque lleven más palabras («sí, vacíalo», «vale, hazlo», «vacíalo», «bórralo», «no, déjalo»). Con una pregunta de sí/no pendiente (pendingYesNo), el controlador lo aplica antes del cerebro.
+- Repetir la orden preguntada («vacía el servicio» otra vez) = sí.
+- La pregunta dura 45 s desde que se termina de decir (touchPending tras hablar).
+- explainLast («explícalo», «¿qué significa eso?»): explica el último versículo del que se habló, sin volver a leerlo.
+- Probado en directo: «borra el servicio» → «Sí, bórralo» → borrado al momento.

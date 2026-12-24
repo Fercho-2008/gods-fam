@@ -63,7 +63,8 @@ interface Memory {
 }
 
 /** El contexto (para «ahora el 29» o «sí») caduca: nunca se actúa sobre algo antiguo o dudoso. */
-const PENDING_MS = 25000
+/** Una pregunta sigue en pie 45 s desde que se termina de hacer (touchPending), no desde que empezó la orden. */
+const PENDING_MS = 45000
 /** Preparando el servicio se piensa más los títulos: se espera más la respuesta. */
 const PREP_MS = 60000
 /** «Déjame pensar»: espera en silencio hasta 2 minutos. */
@@ -565,12 +566,28 @@ export async function execute(intent: Intent, settings: Settings | null, actions
   const before = UNDOABLE.has(intent.kind) ? snapshot(actions) : null
   const reply = await run(intent, settings, pending, actions)
   if (before) recordStep(before, snapshot(actions), reply.say)
-  if (reply.ask) mem.pending = reply.ask
+  if (reply.ask) {
+    mem.pending = reply.ask
+    mem.at = Date.now()
+  }
   return reply
+}
+
+/** Pregunta de sí o no pendiente (no la de preparar el servicio). */
+export function pendingYesNo(): boolean {
+  const p = mem.pending
+  return !!p && p.type !== 'prep' && p.type !== 'choose-item' && Date.now() - mem.at < PENDING_MS
+}
+
+/** La pregunta se acaba de decir en voz alta: el tiempo para contestar empieza ahora. */
+export function touchPending(): void {
+  if (mem.pending) mem.at = Date.now()
 }
 
 async function run(intent: Intent, settings: Settings | null, pending: Pending | null, actions?: Actions): Promise<Reply> {
   const s = projection.get()
+  // repetir la orden que se está preguntando («vacía el servicio» → «¿Vacío…?» → «vacía el servicio») = sí
+  if (pending?.type === 'confirm-intent' && intent.kind === pending.intent.kind && intent.kind !== 'bible' && intent.kind !== 'named') return run(pending.intent, settings, null, actions)
   switch (intent.kind) {
     case 'bible':
       return doBible(intent.ref, intent.project, settings, intent.translation)
@@ -633,6 +650,17 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       // modo avanzado: ofrece explicarlo (conversación); en el clásico solo lo lee
       if (!settings?.sion?.advanced) return { say: read }
       return { say: `${read} ¿Quiere que se lo explique?`, ask: { type: 'confirm-intent', intent: { kind: 'verseExplain', ref: r2, label, text } } }
+    }
+    case 'explainLast': {
+      const ref = mem.bible?.ref
+      if (!ref?.from) return { say: '¿Qué versículo le explico? Dígame, por ejemplo, «explícame Juan 3:16».' }
+      // solo la explicación: el versículo ya se leyó
+      const bible = await pickBible(settings)
+      const to = Math.min(ref.to ?? ref.from, ref.from + 5)
+      const p = bible ? await api('bibles:passage', bible.id, { book: ref.book, chapter: ref.chapter, from: ref.from, to }).catch(() => null) : null
+      const text = (p?.verses ?? []).map((v) => v.text).join(' ').replace(/\s+/g, ' ').trim()
+      if (!text) return { say: `No he encontrado ${refLabel(ref)} en la Biblia.` }
+      return run({ kind: 'verseExplain', ref: { ...ref, to }, label: refLabel({ ...ref, to }), text }, settings, null, actions)
     }
     case 'verseExplain': {
       if (!settings?.sion?.advanced) return { say: 'Para explicar versículos, active el modo avanzado en el panel de SION.' }

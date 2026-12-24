@@ -6,9 +6,9 @@
  */
 import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
-import { interpret } from '@shared/sion/interpret'
+import { interpret, yesNo } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
-import { execute, prepMissed, preparing, prepWaiting, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
+import { execute, pendingYesNo, prepMissed, preparing, prepWaiting, touchPending, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
 import { converse, insightAnswer, noteExchange, pickInsight, setHumor, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
@@ -311,6 +311,12 @@ class Controller {
         const alt = interpret(words.slice(k).join(' '))
         if (alt.kind !== 'unknown') intent = alt
       }
+      // pregunta de sí o no pendiente: «sí, vacíalo», «sí explícalo», «vale», «no, déjalo» se entienden al momento,
+      // sin pasar por el cerebro (antes iban al cerebro: tardaba y a veces hacía otra cosa)
+      if (pendingYesNo() && (intent.kind === 'unknown' || intent.kind === 'maybe' || intent.kind === 'named')) {
+        const yn = yesNo(lead ? lead[2] : text)
+        if (yn) intent = { kind: yn }
+      }
       // preparando el servicio: la frase es la respuesta (títulos, «ninguna», «déjalo»), salvo deshacer y apagar el asistente
       if (preparing() && intent.kind !== 'undo' && intent.kind !== 'disable') intent = { kind: 'prepAnswer', text: lead ? lead[2] : text }
       const inChat = this.chatting
@@ -376,6 +382,7 @@ class Controller {
       // registro «lo que hizo hoy»: solo lo que de verdad hizo (no preguntas ni consultas)
       if (intent.kind !== 'log' && intent.kind !== 'memList' && intent.kind !== 'status' && worthLogging(reply.say)) addLog(lead ? lead[2] : text, reply.say)
       await this.say(reply.say)
+      if (reply.ask) touchPending()
       if (intent.kind === 'disable') {
         this.actions?.update({ sion: { enabled: false } })
         return
