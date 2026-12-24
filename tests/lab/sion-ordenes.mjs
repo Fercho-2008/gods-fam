@@ -48,10 +48,14 @@ try {
   const inv = async (ch, ...a) => { const r = await page.evaluate(([c, x]) => window.gf.invoke(c, ...x), [ch, a]); if (!r.ok) throw new Error(ch + ': ' + JSON.stringify(r.error)); return r.data }
   if (process.env.GF_LAB_SETUP) await (await import(pathToFileURL(resolve(process.env.GF_LAB_SETUP)).href)).default({ page, inv })
 
+  // puerto propio: el 8765 puede estar ocupado por el GOD'S FAM del usuario abierto (antes se acababa hablando con él: 401)
+  await inv('remote:setPort', 20000 + Math.floor(Math.random() * 20000))
   const st = await inv('remote:setEnabled', true)
+  if (!st.running) throw new Error('el servidor remoto no arrancó: ' + st.error)
   const base = `https://127.0.0.1:${st.port}`
-  const login = await fetch(base + '/api/login', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Laboratorio', pin: st.pin }) })
+  const login = await fetch(base + '/api/login', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Laboratorio', pin: (await inv('settings:get')).remote.pin }) })
   const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0]
+  if (login.status !== 200) throw new Error(`entrar al remoto: ${login.status} ${await login.text()} · ajustes ${JSON.stringify((await inv('settings:get')).remote)} · estado ${JSON.stringify(st)}`)
 
   await page.click('.tb-sion-set')
   await page.waitForSelector('.sion-panel')

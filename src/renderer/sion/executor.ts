@@ -710,7 +710,8 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       ], [], 300, humorTemp(settings?.sion?.humor)).catch(() => null)
       const say = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
       if (!say) return { say: 'Perdone, ahora mismo no puedo explicarlo.' }
-      return { say: `${say} ¿Quiere que lo proyecte?`, ask: { type: 'confirm-intent', intent: { kind: 'bible', ref: intent.ref, project: true } } }
+      // lo pidió el usuario: dejar claro que es orientativa (la hace un cerebro pequeño en el ordenador, no un pastor)
+      return { say: `Le doy una explicación orientativa. ${say} ¿Quiere que lo proyecte?`, ask: { type: 'confirm-intent', intent: { kind: 'bible', ref: intent.ref, project: true } } }
     }
     case 'serviceClear': {
       const svc = actions?.service?.()

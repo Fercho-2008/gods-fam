@@ -311,7 +311,7 @@ function interpretRaw(text: string): Intent {
     .replace(/^(se|c|ce|si) (explica\w*|vacia\w*|borra\w*)/, '$2')
     .replace(/\b(por favor|porfa|a ver|eh|em|oye)\b/g, ' ')
     // el reconocimiento separa «proyéctalo» en «proyecta lo»: se vuelven a unir (solo al final: «pon la canción…» no)
-    .replace(/\b(proyecta|muestra|quita|manda|desactiva|apaga|pasa|saca|pon|deja|olvida|detén|deten|pausa) (lo|la|le|me|te|nos)$/, '$1$2')
+    .replace(/\b(proyecta|muestra|quita|manda|desactiva|apaga|pasa|saca|pon|deja|olvida|detén|deten|pausa|vacia|borra|elimina|explica|explicame) (lo|la|le|me|te|nos)$/, '$1$2')
     .replace(/\s+/g, ' ')
     .trim()
   if (!t) return { kind: 'unknown', text }
