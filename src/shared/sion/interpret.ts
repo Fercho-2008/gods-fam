@@ -55,6 +55,12 @@ export type Intent =
   | { kind: 'clock'; on: boolean }
   /** Abrir GOD'S FAM CHECK. */
   | { kind: 'check' }
+  /** OBS: escena por nombre, transición (nombre y/o duración), grabar, emitir, lista de escenas. Parar se pregunta antes (`sure`). */
+  | { kind: 'obsScene'; query: string }
+  | { kind: 'obsScenes' }
+  | { kind: 'obsTransition'; query: string; ms?: number }
+  | { kind: 'obsRecord'; on: boolean; sure?: boolean }
+  | { kind: 'obsStream'; on: boolean; sure?: boolean }
   /** «Prepara el servicio»: pregunta canciones, fuentes y medios; `prepAnswer` = la respuesta tal cual. */
   | { kind: 'prepare' }
   | { kind: 'prepAnswer'; text: string }
@@ -270,6 +276,8 @@ export function interpret(text: string): Intent {
   const fav = /^(guarda|guardame|apunta) (este|el|esta|la) (fondo|aviso|alerta)( de ahora| que hay)? como (el |la |los |las )?(.+)$/.exec(t)
   if (fav) return { kind: 'favSave', what: fav[3] === 'fondo' ? 'background' : 'alert', name: fav[6] }
   if (/^(prepara|preparame|preparemos|vamos a preparar|ayudame a preparar|quiero preparar|monta|montame|montemos|organiza|organizame)( el| un| los| la)? (servicio|culto|reunion|programa|cultos)( de hoy| del domingo| de manana| entero| completo| de esta semana)?$/.test(t)) return { kind: 'prepare' }
+  const obs = obsIntent(t)
+  if (obs) return obs
   for (const [re, intent] of RULES) if (re.test(t)) return intent
   const svc = serviceIntent(t) ?? toolIntent(t)
   if (svc) return svc
@@ -337,6 +345,30 @@ function serviceIntent(t: string): Intent | null {
   const parts = add[1].split(/\s+(?=(?:la |el )(?:cancion|video|imagen|camara|fuente) )|\s+y\s+(?=(?:la |el |los |las )?(?:cancion|video|imagen|camara|fuente|salmo|salmos|\d|[a-z]+ \d))/).map((p) => p.trim()).filter(Boolean)
   const items = parts.map((p) => contentIntent(p, false)).filter((x) => x.kind !== 'unknown')
   return items.length ? { kind: 'serviceAdd', items } : null
+}
+
+// ---------------------------------------------------------------- OBS
+
+const EMIT = '(la emision|el directo|la transmision|el stream|la retransmision|el en vivo)'
+function obsIntent(t: string): Intent | null {
+  if (/^(empieza|empezar|comienza|inicia|iniciar|arranca|dale a|pon|activa)( a)? (grabar|la grabacion|grabacion)( en obs| de obs)?$|^(graba|grabar|ponte a grabar)( en obs)?$/.test(t)) return { kind: 'obsRecord', on: true }
+  if (/^(para|parar|deten|detener|termina|terminar|corta|cortar|acaba|quita|apaga)( la)? (grabacion|de grabar)( de obs)?$|^(deja|deja ya) de grabar$/.test(t)) return { kind: 'obsRecord', on: false }
+  if (new RegExp(`^(empieza|empezar|comienza|inicia|iniciar|arranca|pon|activa|abre)( a)? (${EMIT.slice(1, -1)}|emitir|transmitir|retransmitir)( en obs| de obs)?$|^(emite|emitir|transmite|ponte a emitir|sal en directo|salimos en directo)$`).test(t)) return { kind: 'obsStream', on: true }
+  if (new RegExp(`^(para|parar|deten|detener|termina|terminar|corta|cortar|acaba|quita|apaga|cierra)( la| el)? (${EMIT.slice(1, -1).replace(/(la |el )/g, '')})( de obs)?$|^(deja|deja ya) de (emitir|transmitir)$`).test(t)) return { kind: 'obsStream', on: false }
+  if (/^(que|cuales) escenas (hay|tienes|tiene obs|hay en obs)$|^(dime|lee|lista) (las )?escenas( de obs)?$/.test(t)) return { kind: 'obsScenes' }
+  const sc = /^(?:cambia|cambiar|pasa|pasar|ve|vete|pon|ponme|muestra|cambia de escena)(?: a)?(?: la)? escena(?: a)? (.+)$|^escena (.+)$|^cambia de escena a (.+)$/.exec(t)
+  if (sc) return { kind: 'obsScene', query: (sc[1] ?? sc[2] ?? sc[3]).replace(/ en obs$/, '').trim() }
+  const tr = /^(?:pon|ponme|usa|cambia|cambiar)(?: la)? transicion(?: a| de| en)? (.+)$|^cambia con (?:un |una )?(.+)$|^transicion (.+)$/.exec(t)
+  if (tr) {
+    const body = (tr[1] ?? tr[2] ?? tr[3]).trim()
+    const n = /(\d+(?:[.,]\d+)?|medio|un|una|dos|tres|cuatro|cinco)\s*(segundos?|milisegundos?|ms)\b/.exec(body)
+    const words: Record<string, number> = { medio: 0.5, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 }
+    const val = n ? (words[n[1]] ?? Number(n[1].replace(',', '.'))) : undefined
+    const ms = val != null && n ? Math.round(/^m/.test(n[2]) ? val : val * 1000) : undefined
+    const query = body.replace(/(de |con |en )?(\d+(?:[.,]\d+)?|medio|un|una|dos|tres|cuatro|cinco)\s*(segundos?|milisegundos?|ms)\b/, '').replace(/\s+(de|con)$/, '').trim()
+    return { kind: 'obsTransition', query, ms }
+  }
+  return null
 }
 
 // ---------------------------------------------------------------- fondos, avisos, reloj y CHECK
@@ -467,7 +499,8 @@ function looseIntent(t: string): Intent | null {
 
 // ---------------------------------------------------------------- vocabulario para el reconocimiento guiado
 
-const BASE_WORDS = `prepara preparame preparemos preparar monta servicio culto reunion ninguna ninguno nada dejalo cancion canciones fuente fuentes video videos imagen imagenes
+const BASE_WORDS = `obs escena escenas transicion fundido corte desvanecer graba grabar grabacion emite emitir emision directo transmision transmitir segundos milisegundos
+prepara preparame preparemos preparar monta servicio culto reunion ninguna ninguno nada dejalo cancion canciones fuente fuentes video videos imagen imagenes
 deshaz deshazlo deshacer rehaz rehazlo rehacer anula equivocado hecho hiciste antes estaba guarda favorito fondo siempre
 vuelve volver abrir abrirla reconecta reconectar reinicia reiniciar otra vez cámara cámaras
 

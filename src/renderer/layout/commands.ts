@@ -8,7 +8,7 @@ import { LAYOUT_KEYS } from './Workspace'
 import { takeRedo, takeUndo } from '../state/undo'
 import { lookOf } from '@shared/slides'
 
-export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check' | 'sunday' | 'update'
+export type SettingsTab = 'general' | 'songs' | 'displays' | 'backups' | 'check' | 'sunday' | 'obs' | 'update'
 
 export interface Commands {
   newService(): void

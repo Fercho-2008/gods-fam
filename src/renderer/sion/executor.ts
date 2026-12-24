@@ -12,7 +12,7 @@ import { ASSISTANTS } from '@shared/sion/assistants'
 import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint } from '@shared/sion/interpret'
 import { nameScore } from '@shared/sion/names'
 import { feedPresentation, mediaPresentation } from '@shared/slides'
-import { api } from '../api'
+import { api, errMsg } from '../api'
 import { refreshMemory } from './memoryStore'
 import { projection } from '../state/projection'
 import { bibleToPresentation, itemToPresentation, songToPresentation } from '../state/loaders'
@@ -24,6 +24,8 @@ import { lostFeeds } from '../state/liveWatch'
 import { recordStep, redoLast, snapshot, todayLog, undoLast } from './history'
 import { findFavorite, logSummary } from '@shared/sion/log'
 import { parsePrepAnswer, prepQuestion, type PrepStage } from '@shared/sion/prepare'
+import { getObs } from '../state/obs'
+import type { ObsAction, ObsResult } from '@shared/obs'
 import { checkSummary } from '@shared/sion/check'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
@@ -275,6 +277,66 @@ async function doService(intent: Intent, settings: Settings | null, actions?: Ac
   return { say: say || 'No he añadido nada.' }
 }
 
+/** Transiciones de OBS dichas con palabras normales (OBS en español las llama «Desvanecer» y «Corte»). */
+const TRANSITION_WORDS: { re: RegExp; names: string[] }[] = [
+  { re: /^(fundido|fundir|desvanecer|desvanecido|suave|fade)$/, names: ['desvanecer', 'fade', 'fundido'] },
+  { re: /^(corte|corte seco|cortar|cut|directo|sin transicion|seco)$/, names: ['corte', 'cut'] }
+]
+
+type ObsIntent = Extract<Intent, { kind: 'obsScene' | 'obsScenes' | 'obsTransition' | 'obsRecord' | 'obsStream' }>
+
+/** OBS por voz: escenas por nombre (con parecido), transiciones, grabar y emitir. Parar siempre se pregunta antes. */
+async function doObs(intent: ObsIntent): Promise<Reply> {
+  const st = getObs()
+  if (st.state === 'off') return { say: 'La conexión con OBS está desactivada. Actívela en Configuración, apartado OBS.' }
+  if (st.state !== 'connected') return { say: st.state === 'auth' ? 'OBS pide una contraseña. Escríbala en Configuración, apartado OBS.' : 'OBS no está conectado. ¿Está abierto?' }
+  const run = (a: ObsAction): Promise<ObsResult> => api('obs:do', a).catch((e) => ({ ok: false, message: errMsg(e) }))
+  switch (intent.kind) {
+    case 'obsScenes': {
+      const r = await run({ type: 'scenes' })
+      if (!r.ok || !r.items?.length) return { say: r.message || 'OBS no tiene escenas.' }
+      return { say: `Escenas de OBS: ${listJoin(r.items.slice(0, 10))}.${r.current ? ` Ahora está en ${r.current}.` : ''}` }
+    }
+    case 'obsScene': {
+      const r = await run({ type: 'scenes' })
+      if (!r.ok) return { say: r.message }
+      const q = intent.query.replace(/^(la|el) /, '')
+      const top = (r.items ?? []).map((n) => ({ n, s: nameScore(q, n) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s)[0]
+      if (!top) return { say: `No encuentro la escena «${q}» en OBS.${r.items?.length ? ` Hay: ${listJoin(r.items.slice(0, 6))}.` : ''}` }
+      if (top.n === r.current) return { say: `OBS ya está en la escena ${top.n}.` }
+      const s = await run({ type: 'setScene', name: top.n })
+      return { say: s.ok ? `Escena ${top.n}.` : s.message }
+    }
+    case 'obsTransition': {
+      let name: string | undefined
+      if (intent.query) {
+        const r = await run({ type: 'transitions' })
+        if (!r.ok) return { say: r.message }
+        const items = r.items ?? []
+        const alias = TRANSITION_WORDS.find((w) => w.re.test(intent.query))?.names ?? []
+        name = items.find((n) => alias.includes(n.toLowerCase())) ?? items.map((n) => ({ n, s: nameScore(intent.query, n) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s)[0]?.n
+        if (!name) return { say: `No encuentro la transición «${intent.query}» en OBS.${items.length ? ` Hay: ${listJoin(items.slice(0, 6))}.` : ''}` }
+      }
+      if (!name && !intent.ms) return { say: '¿Qué transición quiere? Por ejemplo «pon la transición fundido».' }
+      const s = await run({ type: 'setTransition', name, ms: intent.ms })
+      if (!s.ok) return { say: s.message }
+      const ms = intent.ms ?? 0
+      const dur = ms ? (ms % 1000 === 0 ? `${ms / 1000} ${ms === 1000 ? 'segundo' : 'segundos'}` : `${ms} milisegundos`) : ''
+      return { say: name ? `Transición ${name}${dur ? `, ${dur}` : ''}.` : `Transición de ${dur}.` }
+    }
+    case 'obsRecord':
+    case 'obsStream': {
+      const rec = intent.kind === 'obsRecord'
+      const active = rec ? st.recording : st.streaming
+      if (intent.on === active) return { say: rec ? (active ? 'OBS ya está grabando.' : 'OBS no está grabando.') : active ? 'OBS ya está emitiendo.' : 'OBS no está emitiendo.' }
+      // parar una emisión o una grabación no tiene vuelta atrás: siempre se pregunta
+      if (!intent.on && !intent.sure) return { say: rec ? '¿Paro la grabación de OBS?' : '¿Paro la emisión de OBS? Los que la ven dejarán de verla.', ask: { type: 'confirm-intent', intent: { ...intent, sure: true } } }
+      const r = await run(rec ? { type: 'record', on: intent.on } : { type: 'stream', on: intent.on })
+      return { say: r.message }
+    }
+  }
+}
+
 /** Un paso de «prepara el servicio»: añade lo dicho y pregunta lo siguiente. */
 async function doPrepare(text: string, p: Extract<Pending, { type: 'prep' }>, settings: Settings | null, actions?: Actions): Promise<Reply> {
   const svc = actions?.service?.()
@@ -442,6 +504,12 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       if (!report) return { say: 'No he podido hacer la comprobación. Ábrala desde el botón Check.' }
       return { say: checkSummary(report.items) }
     }
+    case 'obsScene':
+    case 'obsScenes':
+    case 'obsTransition':
+    case 'obsRecord':
+    case 'obsStream':
+      return doObs(intent)
     case 'prepare':
       if (!actions?.service?.()) return { say: 'No hay ningún servicio abierto.' }
       return { say: `Vamos a preparar el servicio. ${prepQuestion(0, false)}`, ask: { type: 'prep', stage: 0, again: false, added: 0 } }

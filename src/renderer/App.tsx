@@ -12,6 +12,7 @@ import { useShortcuts } from './hooks/useShortcuts'
 import { SideAlerts } from './components/SideAlerts'
 import { SongsAssistant } from './modules/services/SongsAssistant'
 import { initMonitor, runCheck } from './state/check'
+import { initObs } from './state/obs'
 import { AppProvider, useApp } from './state/AppState'
 import { useServicePreview } from './state/useServicePreview'
 import { useRemoteBridge } from './state/remote'
@@ -80,6 +81,8 @@ function Shell(): JSX.Element {
   useRemoteBridge()
   useUpdateBridge()
   useEffect(() => initMonitor(), [])
+  const toast = useApp().notify
+  useEffect(() => initObs((t) => toast(t, 'error')), [toast])
   // Al arrancar se recuperan los fondos guardados y la duración del fundido.
   const settings = useApp().settings
   useEffect(() => {

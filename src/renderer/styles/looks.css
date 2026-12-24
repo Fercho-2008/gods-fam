@@ -282,3 +282,7 @@ html[data-look='mac'] {
   text-shadow: none !important;
 }
 :root[data-light] .mthumb-light { display: grid; place-items: center; width: 100%; height: 100%; background: #1a1d22; color: #8b93a1; }
+
+/* Pestañas de Configuración: si no caben (pantalla pequeña), pasan a una segunda línea en vez de cortarse */
+[data-look='mac'] .tabs-h { justify-content: safe center; }
+.dialog .tabs-h { flex-wrap: wrap; height: auto; min-height: 30px; }

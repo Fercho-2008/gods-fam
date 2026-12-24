@@ -11,6 +11,7 @@ import { useApp } from '../../state/AppState'
 import { projection } from '../../state/projection'
 import { bytes, dateTime } from '../../utils/format'
 import { RemoteSettings } from './RemoteSettings'
+import { ObsSettings } from './ObsSettings'
 
 export function SettingsDialog(): JSX.Element {
   const { settings, setDialog } = useApp()
@@ -20,10 +21,11 @@ export function SettingsDialog(): JSX.Element {
       <div className="tabs-h">
         <button className={tab === 'general' ? 'on' : ''} onClick={() => setTab('general')}>General</button>
         <button className={tab === 'songs' ? 'on' : ''} onClick={() => setTab('songs')}>Canciones</button>
-        <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')}>Pantallas y salidas</button>
-        <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')}>Copias de seguridad</button>
+        <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')} title="Pantallas y salidas">Pantallas</button>
+        <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')} title="Copias de seguridad">Copias</button>
         <button className={tab === 'check' ? 'on' : ''} onClick={() => setTab('check')}>Comprobación</button>
-        <button className={tab === 'sunday' ? 'on' : ''} onClick={() => setTab('sunday')}>Sunday (móvil)</button>
+        <button className={tab === 'sunday' ? 'on' : ''} onClick={() => setTab('sunday')} title="Sunday (control desde el móvil)">Sunday</button>
+        <button className={tab === 'obs' ? 'on' : ''} onClick={() => setTab('obs')}>OBS</button>
         <button className={tab === 'update' ? 'on' : ''} onClick={() => setTab('update')}>Actualizaciones</button>
       </div>
       {settings && tab === 'general' && <General />}
@@ -32,6 +34,7 @@ export function SettingsDialog(): JSX.Element {
       {settings && tab === 'backups' && <Backups />}
       {settings && tab === 'check' && <CheckSettings />}
       {settings && tab === 'sunday' && <RemoteSettings />}
+      {settings && tab === 'obs' && <ObsSettings />}
       {settings && tab === 'update' && <UpdateSettings />}
     </Dialog>
   )

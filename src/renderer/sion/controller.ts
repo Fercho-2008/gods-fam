@@ -19,6 +19,7 @@ import { findFix, fixMemoryText, LEARN_WITHIN_MS, offerText } from '@shared/sion
 import { api } from '../api'
 import { refreshMemory } from './memoryStore'
 import { addLog } from './history'
+import { onObsAlert } from '../state/obs'
 import { worthLogging } from '@shared/sion/log'
 import { timerValue } from '@shared/timer'
 import { getProjection } from '../state/projection'
@@ -45,6 +46,7 @@ class Controller {
   private alertTimer: ReturnType<typeof setInterval> | null = null
   private offLost: (() => void) | null = null
   private offBack: (() => void) | null = null
+  private offObs: (() => void) | null = null
   private remTimer: ReturnType<typeof setInterval> | null = null
   private remSaid = new Set<string>()
   private starting: Promise<void> | null = null
@@ -172,12 +174,15 @@ class Controller {
       this.alertTimer = null
       this.offLost?.()
       this.offBack?.()
-      this.offLost = this.offBack = null
+      this.offObs?.()
+      this.offLost = this.offBack = this.offObs = null
       return
     }
     this.alertTimer = setInterval(() => this.tickAlerts(), 1000)
     this.offLost = onFeedLost((label) => void this.cameraLost(label))
     this.offBack = onFeedBack((label, ms) => void this.learnCamera(label, ms))
+    // OBS: emisión cortada, grabación parada, fotogramas perdidos… (el aviso escrito ya sale siempre; aquí se dice en voz alta)
+    this.offObs = onObsAlert((a) => void this.notify(a.text))
   }
 
   private tickAlerts(): void {

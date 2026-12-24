@@ -1,5 +1,7 @@
 import { UpdateChip } from '../components/UpdateNotice'
-import { Activity, Database, HardDrive, Monitor } from 'lucide-react'
+import { Activity, Circle, Database, HardDrive, Monitor, Radio } from 'lucide-react'
+import { useObs } from '../state/obs'
+import { requestSettingsTab } from './commands'
 import { useCheck } from '../state/check'
 import { useClock } from '../hooks/useClock'
 import { useApp } from '../state/AppState'
@@ -35,6 +37,7 @@ export function StatusBar(): JSX.Element {
       </span>
       <span className="spacer" />
       <UpdateChip />
+      {settings?.obs.enabled && <ObsChip onOpen={() => (requestSettingsTab('obs'), setDialog('settings'))} />}
       {r && (
         <button className={'st st-eq' + (hot ? ' hot' : '')} onClick={() => setDialog('check')} title={`Estado del equipo (abre GOD'S FAM CHECK)\nCPU ${r.cpuUse ?? '–'} %${r.cpuTemp != null ? ` · ${r.cpuTemp} °C` : ''} · GPU ${r.gpuUse != null ? `${r.gpuUse} %` : '–'}${r.gpuTemp != null ? ` · ${r.gpuTemp} °C` : ''}`}>
           <Activity size={13} />
@@ -43,5 +46,25 @@ export function StatusBar(): JSX.Element {
       )}
       <span className="clock">{now.toLocaleTimeString('es-ES')}</span>
     </footer>
+  )
+}
+
+/** OBS: icono apagado si no está conectado; «Emitiendo» / «Grabando» en rojo mientras lo hace (lo importante en un culto). */
+function ObsChip({ onOpen }: { onOpen(): void }): JSX.Element {
+  const o = useObs()
+  const on = o.state === 'connected'
+  const text = on ? `OBS conectado${o.scene ? ` · escena «${o.scene}»` : ''}${o.streaming ? ' · emitiendo' : ''}${o.recording ? ' · grabando' : ''}` : `OBS: ${o.message}`
+  return (
+    <button className={'st st-obs' + (on ? ' on' : '') + (o.streaming || o.recording ? ' live' : '') + (o.state === 'auth' ? ' problem' : '')} onClick={onOpen} title={`${text}\n(abre Configuración → OBS)`} aria-label={text}>
+      <Radio size={13} />
+      {o.streaming && 'Emitiendo'}
+      {o.recording && (
+        <>
+          <Circle size={9} fill="currentColor" />
+          Grabando
+        </>
+      )}
+      {o.state === 'auth' && 'OBS: contraseña'}
+    </button>
   )
 }

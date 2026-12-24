@@ -825,3 +825,12 @@ label.row.chk { text-transform: none; letter-spacing: 0; font-weight: 400; font-
 /* lista de canciones con teclado: sin marco al recibir el foco, la fila elegida ya lo indica */
 .song-list:focus { outline: none; }
 .song-list:focus-visible { box-shadow: inset 0 0 0 1px var(--prep); }
+
+/* Configuración → OBS (0.6.0) */
+.obs-state { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; background: var(--bg); border-left: 3px solid var(--muted); }
+.obs-state.obs-connected { border-left-color: #3aa55d; }
+.obs-state.obs-auth { border-left-color: #c8191a; }
+.obs-state span { color: var(--muted); }
+.statusbar .st-obs { color: var(--muted); opacity: 0.55; }
+.statusbar .st-obs.on { opacity: 1; }
+.statusbar .st-obs.live { color: #ff5a5a; opacity: 1; gap: 5px; }
