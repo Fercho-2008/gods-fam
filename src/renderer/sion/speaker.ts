@@ -10,9 +10,14 @@ export class SpeakerMissing extends Error {}
 let current: HTMLAudioElement | null = null
 
 /** Frases ya sintetizadas (texto+voz+velocidad → wav): las respuestas habituales suenan al instante. */
-const cache = new Map<string, Uint8Array<ArrayBuffer>>()
+interface Voiced {
+  bytes: Uint8Array<ArrayBuffer>
+  /** velocidad de reproducción para el tono (voz natural de EDÉN, más aguda); 1 = normal */
+  pitch: number
+}
+const cache = new Map<string, Voiced>()
 const CACHE_MAX = 60
-async function synth(text: string, voice: string, rate: number): Promise<Uint8Array<ArrayBuffer> | null> {
+async function synth(text: string, voice: string, rate: number): Promise<Voiced | null> {
   const key = voice + '|' + rate + '|' + text
   const hit = cache.get(key)
   if (hit) {
@@ -20,12 +25,12 @@ async function synth(text: string, voice: string, rate: number): Promise<Uint8Ar
     cache.set(key, hit) // la más usada queda al final
     return hit
   }
-  const { wav } = await api('sion:speak', text, voice, rate)
+  const { wav, pitch } = await api('sion:speak', text, voice, rate)
   if (!wav) return null
-  const bytes = Uint8Array.from(atob(wav), (c) => c.charCodeAt(0))
-  cache.set(key, bytes)
+  const got: Voiced = { bytes: Uint8Array.from(atob(wav), (c) => c.charCodeAt(0)), pitch: pitch && pitch > 0.5 && pitch < 2 ? pitch : 1 }
+  cache.set(key, got)
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string)
-  return bytes
+  return got
 }
 
 /** Prepara de antemano las frases cortas que más se repiten (al encender el asistente o cambiar de voz). */
@@ -47,8 +52,9 @@ export async function resolveOutput(outId: string, outLabel: string): Promise<st
 export async function speak(text: string, o: { voice: string; rate: number; volume: number; outId: string; outLabel: string }): Promise<void> {
   const sink = await resolveOutput(o.outId, o.outLabel)
   if (!sink) throw new SpeakerMissing('Los cascos del asistente no están conectados')
-  const bytes = await synth(speakable(text), o.voice, o.rate)
-  if (!bytes) return
+  const got = await synth(speakable(text), o.voice, o.rate)
+  if (!got) return
+  const { bytes, pitch } = got
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
   stopSpeaking()
   const el = new Audio()
@@ -59,6 +65,11 @@ export async function speak(text: string, o: { voice: string; rate: number; volu
     await (el as HTMLAudioElement & { setSinkId(id: string): Promise<void> }).setSinkId(sink)
     el.volume = Math.max(0, Math.min(1, o.volume))
     el.src = url
+    if (pitch !== 1) {
+      // tono más agudo: más rápido sin conservar el tono (como en la prueba de voces de EDÉN)
+      el.preservesPitch = false
+      el.playbackRate = pitch
+    }
     await new Promise<void>((ok, ko) => {
       el.onended = () => ok()
       el.onerror = () => ko(new Error('No se pudo reproducir la respuesta'))

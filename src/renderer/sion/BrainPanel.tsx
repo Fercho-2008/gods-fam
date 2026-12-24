@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BRAIN_MODELS, BRAIN_RUNTIME, formatBytes, type BrainStatus } from '@shared/sion/brain'
 import { EARS_MODELS, EARS_RUNTIME, type EarsStatus } from '@shared/sion/ears'
+import { NATURAL_VOICES, allVoiceFiles, type VoiceStatus } from '@shared/sion/voices'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
 import { chatLines, forgetChat, subscribeChat, warmBrain } from './converse'
@@ -48,6 +49,62 @@ const STATE: Record<BrainStatus['state'], string> = {
 }
 
 type Humor = 'none' | 'subtle' | 'more'
+
+/**
+ * «Voz natural» (Piper): vale en los DOS modos. Cada asistente con su voz fija (Bruno, claude mejorada, sharvard).
+ * Programa aparte que se descarga una vez; si falta o falla, habla la voz de Windows.
+ */
+export function VoicePanel({ enabled, natural, assistant, onToggle }: { enabled: boolean; natural: boolean; assistant: AssistantId; onToggle: (on: boolean) => void }): JSX.Element {
+  const [st, setSt] = useState<VoiceStatus | null>(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    void api('sion:natural').then(setSt).catch(() => undefined)
+    return window.gf.on('sion:natural', (s) => setSt(s as VoiceStatus))
+  }, [])
+  const total = st?.total ?? allVoiceFiles().reduce((a, f) => a + f.bytes, 0)
+  const download = async (): Promise<void> => {
+    setMsg('')
+    try {
+      await api('sion:naturalDownload')
+    } catch (e) {
+      setMsg(errMsg(e))
+    }
+  }
+  const state = !st ? '' : st.state === 'off' ? 'Activada: se carga al hablar' : st.state === 'ready' ? 'Activada y cargada' : STATE[st.state]
+  return (
+    <fieldset className="sion-brain sion-voice">
+      <legend>Voz natural</legend>
+      <label className="chk">
+        <input type="checkbox" checked={natural} onChange={(e) => onToggle(e.target.checked)} /> Hablar con voz natural (en el modo normal y en el avanzado)
+      </label>
+      <p className="sion-note">Voz de este asistente: <b>{NATURAL_VOICES[assistant].label}</b>. Sin Internet. Si falta o falla, habla con la voz de Windows.</p>
+      {natural && st && (
+        <>
+          <div className="sion-brain-row">
+            <span>SION: Bruno · SHALOM: claude mejorada · EDÉN: sharvard</span>
+            <span className={'sion-brain-state b-' + st.state}>{state}{st.state === 'ready' && st.memMb ? ` · ${st.memMb.toLocaleString('es-ES')} MB` : ''}</span>
+          </div>
+          {st.state === 'missing' && (
+            <div className="sion-brain-row">
+              <span className="sion-note">Hay que descargarlas una vez: <b>{formatBytes(total)}</b> (motor Piper, GPL-3.0, como programa aparte, y las tres voces). Se comprueba que los archivos son los correctos.</span>
+              <button onClick={() => void download()}>Descargar ({formatBytes(total)})</button>
+            </div>
+          )}
+          {st.state === 'downloading' && (
+            <div className="sion-brain-bar">
+              <i style={{ width: `${Math.min(100, ((st.done ?? 0) / Math.max(1, st.total ?? 1)) * 100)}%` }} />
+              <span>{formatBytes(st.done ?? 0)} de {formatBytes(st.total ?? 0)}</span>
+            </div>
+          )}
+          {st.state === 'error' && st.message && <p className="sion-warn">{st.message}</p>}
+          <p className="sion-note">Créditos: {Object.values(NATURAL_VOICES).map((v) => v.credit).join(' · ')}.</p>
+        </>
+      )}
+      {natural && !enabled && <p className="sion-warn">Active el asistente (arriba) para usarla.</p>}
+      {msg && <p className="sion-warn">{msg}</p>}
+    </fieldset>
+  )
+}
 
 /**
  * «Oídos mejorados» (Whisper): vale en los DOS modos. No es inteligencia: solo escribe mejor lo que se dice tras «Oye …».

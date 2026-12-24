@@ -15,6 +15,7 @@ import { SionEngineHost } from './sion/engineHost'
 import { SionBrain } from './sion/brain'
 import { SionEars } from './sion/ears'
 import { SionFloat } from './sion/floatHost'
+import { SionNatural } from './sion/natural'
 import { stripWakeLoose } from '@shared/sion/assistants'
 import { EARS_TIMEOUT_MS, earsPrompt, pickHeard } from '@shared/sion/ears'
 import { SionMemory } from './sion/memory'
@@ -99,6 +100,9 @@ if (!app.requestSingleInstanceLock()) {
       control?.webContents.send('sion:event', use ? { ...rest, text: use } : rest)
     })
   })
+  // voces naturales (Piper 1.5, programa aparte): se descargan una vez; si faltan, habla la voz de Windows
+  const vozScript = app.isPackaged ? join(process.resourcesPath, 'resources', 'sion', 'voz.py') : join(__dirname, '../../resources/sion/voz.py')
+  const sionNatural = new SionNatural(join(paths.root, 'sion', 'voces'), vozScript, log, (s) => control?.webContents.send('sion:natural', s))
   // esfera flotante encima de otros programas (solo con el asistente activo y GOD'S FAM detrás)
   const sionFloat = new SionFloat(log, () => control)
   // cerebro de SION (modo avanzado): programa aparte que solo existe mientras se usa
@@ -286,6 +290,7 @@ if (!app.requestSingleInstanceLock()) {
       sionBrain,
       sionEars,
       sionFloat,
+      sionNatural,
       sionMemory: new SionMemory(join(paths.root, 'sion', 'memoria.json'), log),
       restoreDb: (p) => {
         closeDb()
@@ -313,7 +318,7 @@ if (!app.requestSingleInstanceLock()) {
     // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
     control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
     control.webContents.once('did-finish-load', () => void remote.init())
-    { const s = data.settings.get().sion; sionBrain.setEnabled(s.enabled && s.advanced); sionEars.setEnabled(s.enabled && s.ears) }
+    { const s = data.settings.get().sion; sionBrain.setEnabled(s.enabled && s.advanced); sionEars.setEnabled(s.enabled && s.ears); sionNatural.setEnabled(s.enabled && s.natural) }
     // arrancó bien → se cierra la actualización pendiente; luego, si está activado, se buscan versiones nuevas
     // (con calma, sin retrasar el arranque, nunca durante la proyección y otra vez cada 12 h)
     control.webContents.once('did-finish-load', () => {
@@ -342,6 +347,7 @@ if (!app.requestSingleInstanceLock()) {
       sionBrain.stop()
       sionEars.stop()
       sionFloat.close()
+      sionNatural.stop()
       out.close()
     })
 
@@ -360,6 +366,7 @@ if (!app.requestSingleInstanceLock()) {
     sionBrain.stop()
     sionEars.stop()
       sionFloat.close()
+      sionNatural.stop()
     updater.cancel('Descarga pausada al cerrar el programa.')
     closeDb()
     log.info('Cierre ordenado')

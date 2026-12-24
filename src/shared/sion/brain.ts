@@ -59,7 +59,7 @@ export const BRAIN_MODELS: Record<BrainModelId, BrainModel> = {
 }
 
 /** Únicos servidores desde los que el cerebro puede descargar (y sus redirecciones de descarga). */
-export const BRAIN_HOSTS = ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'huggingface.co', 'cdn-lfs.huggingface.co', 'cas-bridge.xethub.hf.co', 'cdn-lfs-us-1.hf.co', 'cdn-lfs-eu-1.hf.co']
+export const BRAIN_HOSTS = ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'huggingface.co', 'cdn-lfs.huggingface.co', 'cas-bridge.xethub.hf.co', 'cdn-lfs-us-1.hf.co', 'cdn-lfs-eu-1.hf.co', 'files.pythonhosted.org', 'www.python.org']
 
 export function brainHostAllowed(url: string): boolean {
   try {

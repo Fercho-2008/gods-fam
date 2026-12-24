@@ -123,8 +123,10 @@ class Controller {
     const cfg = this.cfg
     if (!cfg) return
     const voice = ASSISTANTS[cfg.assistant].voice
-    const key = voice + cfg.rate
+    // la voz natural cambia el sonido: al activarla o desactivarla se olvidan las frases preparadas
+    const key = voice + cfg.rate + (cfg.natural ? ':natural' : '')
     if (key === this.warmKey) return
+    if (this.warmKey && this.warmKey.endsWith(':natural') !== !!cfg.natural) clearVoiceCache()
     this.warmKey = key
     void warmUp(COMMON, voice, cfg.rate)
   }

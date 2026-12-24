@@ -413,3 +413,13 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - Canal sion:float (estado + nivel de voz, máx. 15/s y solo con GOD'S FAM detrás).
 - Prueba real tests/lab/sion-flotante.mjs: 8/8 (dentro sin flotante; con otra ventana delante aparece, no coge el foco, se esconde al terminar, se cierra al apagar). Captura de pantalla real revisada. Falta: probarlo el usuario con OBS a pantalla completa.
 - Petición del usuario (24-12-2026): **más tinte** y **ajustable en los ajustes de SION**. Destello 2,6 s más fuerte; mientras escucha, borde de 3 px + brillo y velo de color abajo más visibles. Ajuste sion.tint (0,3–1,6, por defecto 1; «Suave/Normal/Fuerte») junto al tamaño de la esfera; vale dentro y en la flotante (--au-k en sion.css). El destello de la flotante se repite cuando la ventana ya se ve (antes podía perderse).
+
+### 0.6.0 paso 3 — Voces naturales en los dos modos (24-12-2026)
+- Motor: Piper 1.5 (piper-tts 1.9.2, GPL-3.0) como **programa aparte**: Python 3.12.10 portátil (python.org) + paquetes exactos de PyPI (piper_tts, onnxruntime, numpy, protobuf, packaging, flatbuffers, pathvalidate), todos con huella SHA-256 comprobada el 24-12-2026; se instala en %APPDATA%\GodsFam\sion\voces\piper-1.9.2-py3.12.10 con python312._pth limitado a site\ (no usa nada del Python del ordenador). Script propio resources/sion/voz.py (JSON por líneas → WAV base64).
+- Voces (huellas iguales a Hugging Face y a las escuchadas en la prueba): SION = Bruno (Dancenteno, Apache-2.0), SHALOM = claude mejorada (HirCoir, Apache-2.0), EDÉN = sharvard speaker 1 v1.0.0 (CC BY 3.0) con tono ×1,09 al reproducir. Créditos en el panel.
+- src/shared/sion/voices.ts (lista de archivos), src/main/sion/natural.ts (SionNatural: descarga, arranque bajo prioridad, cierre a los 5 min, 0 MB apagado). sion:speak usa la natural si está disponible; si falla, Windows (nunca mudo). Ajuste sion.natural **activado por defecto** (como los oídos); panel «Voz natural».
+- Total a descargar ~280 MB (motor ~76 MB + voces ~204 MB).
+- ✅ Prueba real tests/lab/sion-voces.mjs (descarga de verdad 279 MB en 12 s, huellas comprobadas): primera frase 1–5 s (arrancar + cargar la voz), siguientes 0,25–0,45 s en la 940M. Solo se carga la voz del asistente en uso: 210 MB (con las tres eran 521). Apagada: habla Windows y el motor se cierra.
+
+### Para más adelante (petición del usuario, 24-12-2026)
+- **Chat con SION**: como el que se probó el 23-12 (BrainPanel, modo avanzado: escribir y que responda). El usuario lo quiere como función propia en un paso posterior; diseñarlo entonces (dónde va, si vale también en clásico, historial). No olvidar.

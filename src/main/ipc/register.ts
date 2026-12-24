@@ -3,8 +3,9 @@ import type { SionEngineHost } from '../sion/engineHost'
 import type { SionBrain } from '../sion/brain'
 import type { SionEars } from '../sion/ears'
 import type { SionFloat } from '../sion/floatHost'
+import type { SionNatural } from '../sion/natural'
 import type { SionMemory } from '../sion/memory'
-import { FALLBACK_VOICE } from '@shared/sion/assistants'
+import { ASSISTANTS, FALLBACK_VOICE, type AssistantId } from '@shared/sion/assistants'
 import { basename } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { z } from 'zod'
@@ -49,6 +50,7 @@ export interface IpcContext {
   sionEngine: SionEngineHost
   sionBrain: SionBrain
   sionEars: SionEars
+  sionNatural: SionNatural
   sionFloat: SionFloat
   sionMemory: SionMemory
   /** Cierra la base de datos y pone en su lugar la copia indicada (guardando antes la actual). */
@@ -129,6 +131,7 @@ export function registerIpc(ctx: IpcContext): void {
     if (patch && typeof patch === 'object' && 'sion' in patch) {
       ctx.sionBrain.setEnabled(s.sion.enabled && s.sion.advanced)
       ctx.sionEars.setEnabled(s.sion.enabled && s.sion.ears)
+      ctx.sionNatural.setEnabled(s.sion.enabled && s.sion.natural)
       if (!s.sion.enabled) ctx.sionFloat.close()
     }
     // la forma de las vistas previas sigue a la pantalla de proyección elegida
@@ -328,7 +331,21 @@ export function registerIpc(ctx: IpcContext): void {
   // --- Asistente de voz (SION / SHALOM / EDÉN): solo la voz vive aquí; el resto, en la ventana principal
   const { sionVoice } = ctx
   handle('sion:voices', () => sionVoice.voices())
-  handle('sion:speak', (_e, text, voice, rate) => sionVoice.speak(text, voice, FALLBACK_VOICE, rate))
+  handle('sion:speak', async (_e, text, voice, rate) => {
+    // voz natural (Piper) si está activada y descargada; si falla, la de Windows (SION nunca se queda mudo)
+    const who = (Object.keys(ASSISTANTS) as AssistantId[]).find((k) => ASSISTANTS[k].voice === voice)
+    if (who && ctx.sionNatural.available()) {
+      try {
+        const r = await ctx.sionNatural.speak(who, text, rate)
+        if (r.wav) return r
+      } catch (e) {
+        log.warn('SION: voz natural no disponible, se usa la de Windows: ' + (e instanceof Error ? e.message : e))
+      }
+    }
+    return sionVoice.speak(text, voice, FALLBACK_VOICE, rate)
+  })
+  handle('sion:natural', () => ctx.sionNatural.getStatus())
+  handle('sion:naturalDownload', () => ctx.sionNatural.download())
   handle('sion:stop', () => sionVoice.stop())
   handle('sion:engine', (_e, cmd) => ctx.sionEngine.send(cmd))
   handle('sion:brain', () => ctx.sionBrain.getStatus())

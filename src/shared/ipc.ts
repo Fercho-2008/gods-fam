@@ -10,6 +10,7 @@ import type { CheckReport, MonitorSnapshot } from './check'
 import type { RemoteStatus } from './remote'
 import type { BrainStatus } from './sion/brain'
 import type { EarsStatus } from './sion/ears'
+import type { VoiceStatus } from './sion/voices'
 import type { Alert } from './overlay'
 import type {
   Feed,
@@ -202,6 +203,8 @@ export const SettingsSchema = z.object({
       humor: z.enum(['none', 'subtle', 'more']).default('subtle'),
       /** Oídos mejorados (Whisper): en los dos modos; ACTIVADOS por defecto (petición del usuario). Sin descargar, siguen los de siempre. */
       ears: z.boolean().default(true),
+      /** Voz natural (Piper) en los dos modos; ACTIVADA por defecto. Sin descargar, habla la voz de Windows. */
+      natural: z.boolean().default(true),
       /** Dispositivos elegidos (id del navegador + nombre para reencontrarlo si cambia el id). Vacío = sin elegir. */
       micId: z.string().max(300).default(''),
       micLabel: z.string().max(300).default(''),
@@ -433,6 +436,8 @@ export const ipcSchemas = {
   ]),
   'sion:brainStop': z.tuple([]),
   'sion:ears': z.tuple([]),
+  'sion:natural': z.tuple([]),
+  'sion:naturalDownload': z.tuple([]),
   'sion:float': z.tuple([
     z.object({
       status: z.enum(['off', 'idle', 'waking', 'listening', 'processing', 'executing', 'speaking', 'error']),
@@ -556,7 +561,7 @@ export interface IpcResults {
   'remote:state': void
   'remote:layout': RemoteStatus
   'sion:voices': string[]
-  'sion:speak': { wav: string; voice: string }
+  'sion:speak': { wav: string; voice: string; pitch?: number }
   'sion:stop': void
   'sion:engine': void
   'sion:brain': BrainStatus
@@ -564,6 +569,8 @@ export interface IpcResults {
   'sion:brainChat': { message: unknown; speed: number | null }
   'sion:brainStop': void
   'sion:ears': EarsStatus
+  'sion:natural': VoiceStatus
+  'sion:naturalDownload': void
   'sion:float': void
   'sion:earsDownload': void
   'sion:memList': { id: string; text: string; at: string }[]
