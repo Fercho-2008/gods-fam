@@ -11,12 +11,12 @@ import { Dialog } from '../components/Dialog'
 import { useApp } from '../state/AppState'
 import { requestNewSong } from '../utils/newSong'
 import { sion } from './controller'
-import { speak, SpeakerMissing } from './speaker'
+import { speak, speakingLevel, SpeakerMissing } from './speaker'
 import { SionOrb } from './SionOrb'
 import { SionAura } from './SionAura'
 import { BrainPanel, EarsPanel } from './BrainPanel'
 import { warmOrb } from './orb3d'
-import { useSion } from './store'
+import { getSion, subscribeSion, useSion } from './store'
 import './sion.css'
 
 const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
@@ -38,6 +38,61 @@ const usePlacing = (): boolean =>
     () => placingNow
   )
 
+const ACTIVE = new Set(['waking', 'listening', 'processing', 'executing', 'speaking', 'error'])
+
+type SionCfg = { enabled: boolean; assistant: string; size: number; position: string; posX: number; posY: number }
+
+/**
+ * Puente con la esfera flotante (encima de otros programas): manda el estado del asistente al proceso principal, que
+ * la enseña solo si está activo y GOD'S FAM no tiene el foco. Devuelve true si GOD'S FAM está detrás (entonces la esfera
+ * de dentro no se pinta: se ve la flotante). Nivel de la voz como mucho 15 veces por segundo y solo en ese caso.
+ */
+function useFloatBridge(cfg: SionCfg | undefined): boolean {
+  // el proceso principal avisa de verdad si GOD'S FAM está delante (la página puede creer que siempre lo está)
+  const [focused, setFocused] = useState(true)
+  useEffect(() => window.gf.on('sion:focus', (v) => setFocused(v !== false)), [])
+  const enabled = !!cfg?.enabled
+  useEffect(() => {
+    if (!cfg || !enabled) return
+    let lastKey = ''
+    let lastAt = 0
+    const send = (tick: boolean): void => {
+      const s = getSion()
+      const active = ACTIVE.has(s.status)
+      const key = `${s.status}|${s.text}`
+      const now = performance.now()
+      if (key === lastKey && !(tick && active && !focused)) return
+      if (key === lastKey && now - lastAt < 60) return
+      lastKey = key
+      lastAt = now
+      const v = speakingLevel()
+      void api('sion:float', {
+        status: s.status,
+        text: s.text.slice(0, 600),
+        level: Math.min(1, Math.max(0, s.level || 0)),
+        voice: v === null ? null : Math.min(4, Math.max(0, v)),
+        assistant: cfg.assistant,
+        size: Math.min(800, Math.max(60, cfg.size)),
+        position: cfg.position,
+        posX: Math.min(100, Math.max(0, cfg.posX)),
+        posY: Math.min(100, Math.max(0, cfg.posY)),
+        focused
+      }).catch(() => undefined)
+    }
+    const unsub = subscribeSion(() => send(false))
+    const t = window.setInterval(() => {
+      if (!focused && ACTIVE.has(getSion().status)) send(true)
+    }, 66)
+    lastKey = ''
+    send(false)
+    return () => {
+      unsub()
+      clearInterval(t)
+    }
+  }, [enabled, cfg?.assistant, cfg?.size, cfg?.position, cfg?.posX, cfg?.posY, focused])
+  return enabled && !focused
+}
+
 /** Aplica los ajustes al controlador, dibuja la esfera y atiende Esc para cancelar. Montado una vez en App. */
 export function SionHost(): JSX.Element | null {
   const { settings, updateSettings, setDialog, setLibraryTab, service, setService } = useApp()
@@ -46,6 +101,7 @@ export function SionHost(): JSX.Element | null {
   svcRef.current = service
   const cfg = settings?.sion
   const placingOn = usePlacing()
+  const away = useFloatBridge(cfg as SionCfg | undefined)
   const placing = useMemo(
     () =>
       placingOn
@@ -108,8 +164,8 @@ export function SionHost(): JSX.Element | null {
   if (!cfg || (!cfg.enabled && !placing)) return null
   return (
     <>
-      {cfg.enabled && !placing && <SionAura assistant={cfg.assistant} warm={warm} />}
-      <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} warm={warm && !placing} />
+      {cfg.enabled && !placing && !away && <SionAura assistant={cfg.assistant} warm={warm} />}
+      {(!away || placing) && <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} warm={warm && !placing} />}
     </>
   )
 }

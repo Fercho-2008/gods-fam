@@ -22,7 +22,7 @@ export interface OrbPlacing {
   onCancel: () => void
 }
 
-export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placing, warm }: { assistant: AssistantId; size: number; position: string; posX?: number; posY?: number; placing?: OrbPlacing; warm?: boolean }): JSX.Element | null {
+export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placing, warm, voice: voiceOf = speakingLevel }: { assistant: AssistantId; size: number; position: string; posX?: number; posY?: number; placing?: OrbPlacing; warm?: boolean; /** volumen de la voz del asistente (la esfera flotante lo recibe de la ventana principal) */ voice?: () => number | null }): JSX.Element | null {
   const v = useSion()
   const show = VISIBLE.has(v.status) || !!placing
   // posición libre (y la que se va arrastrando), en px del centro de la esfera
@@ -86,7 +86,7 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
       const s = getSion()
       const st = s.status
       // volumen de quien habla: usted (micrófono) o el asistente (su propia voz, tramo a tramo)
-      const voice = speakingLevel()
+      const voice = voiceOf()
       const target =
         voice !== null ? Math.min(1, voice * 1.6) : st === 'listening' || st === 'waking' ? Math.min(1, s.level * 2) : st === 'processing' || st === 'executing' ? 0.25 : 0.08
       // sube al momento y baja más despacio: el movimiento se nota y no tiembla
@@ -119,7 +119,7 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
       x.setTransform(1, 0, 0, 1, 0, 0)
       x.clearRect(0, 0, cv.width, cv.height)
     }
-  }, [mounted, assistant, size])
+  }, [mounted, assistant, size, voiceOf])
 
   useEffect(() => {
     if (!placing) return

@@ -32,7 +32,8 @@ export default defineConfig({
           index: resolve(__dirname, 'src/renderer/index.html'),
           output: resolve(__dirname, 'src/renderer/output.html'),
           remote: resolve(__dirname, 'src/renderer/remote.html'),
-          'sion-engine': resolve(__dirname, 'src/renderer/sion-engine.html')
+          'sion-engine': resolve(__dirname, 'src/renderer/sion-engine.html'),
+          'sion-float': resolve(__dirname, 'src/renderer/sion-float.html')
         }
       }
     }

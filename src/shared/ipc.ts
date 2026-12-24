@@ -431,6 +431,20 @@ export const ipcSchemas = {
   ]),
   'sion:brainStop': z.tuple([]),
   'sion:ears': z.tuple([]),
+  'sion:float': z.tuple([
+    z.object({
+      status: z.enum(['off', 'idle', 'waking', 'listening', 'processing', 'executing', 'speaking', 'error']),
+      text: z.string().max(600),
+      level: z.number().min(0).max(1),
+      voice: z.number().min(0).max(4).nullable(),
+      assistant: z.string().max(20),
+      size: z.number().min(60).max(800),
+      position: z.string().max(10),
+      posX: z.number().min(0).max(100),
+      posY: z.number().min(0).max(100),
+      focused: z.boolean()
+    })
+  ]),
   'sion:earsDownload': z.tuple([]),
   'sion:memList': z.tuple([]),
   'sion:memAdd': z.tuple([z.string().trim().min(1).max(300)]),
@@ -547,6 +561,7 @@ export interface IpcResults {
   'sion:brainChat': { message: unknown; speed: number | null }
   'sion:brainStop': void
   'sion:ears': EarsStatus
+  'sion:float': void
   'sion:earsDownload': void
   'sion:memList': { id: string; text: string; at: string }[]
   'sion:memAdd': { id: string; text: string; at: string }[]

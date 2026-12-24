@@ -2,6 +2,7 @@ import type { SionVoice } from '../sion/tts'
 import type { SionEngineHost } from '../sion/engineHost'
 import type { SionBrain } from '../sion/brain'
 import type { SionEars } from '../sion/ears'
+import type { SionFloat } from '../sion/floatHost'
 import type { SionMemory } from '../sion/memory'
 import { FALLBACK_VOICE } from '@shared/sion/assistants'
 import { basename } from 'node:path'
@@ -48,6 +49,7 @@ export interface IpcContext {
   sionEngine: SionEngineHost
   sionBrain: SionBrain
   sionEars: SionEars
+  sionFloat: SionFloat
   sionMemory: SionMemory
   /** Cierra la base de datos y pone en su lugar la copia indicada (guardando antes la actual). */
   restoreDb(backupPath: string): void
@@ -127,6 +129,7 @@ export function registerIpc(ctx: IpcContext): void {
     if (patch && typeof patch === 'object' && 'sion' in patch) {
       ctx.sionBrain.setEnabled(s.sion.enabled && s.sion.advanced)
       ctx.sionEars.setEnabled(s.sion.enabled && s.sion.ears)
+      if (!s.sion.enabled) ctx.sionFloat.close()
     }
     // la forma de las vistas previas sigue a la pantalla de proyección elegida
     if (patch && typeof patch === 'object' && 'outputs' in patch) {
@@ -333,6 +336,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('sion:brainChat', (_e, messages, tools, max) => ctx.sionBrain.chat(messages, tools, max))
   handle('sion:brainStop', () => ctx.sionBrain.stop())
   handle('sion:ears', () => ctx.sionEars.getStatus())
+  handle('sion:float', (_e, s) => ctx.sionFloat.update(s))
   handle('sion:earsDownload', () => ctx.sionEars.download())
   handle('sion:memList', () => ctx.sionMemory.list())
   handle('sion:memAdd', (_e, text) => ctx.sionMemory.add(text))

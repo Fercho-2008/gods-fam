@@ -14,6 +14,7 @@ import { SionVoice } from './sion/tts'
 import { SionEngineHost } from './sion/engineHost'
 import { SionBrain } from './sion/brain'
 import { SionEars } from './sion/ears'
+import { SionFloat } from './sion/floatHost'
 import { stripWakeLoose } from '@shared/sion/assistants'
 import { EARS_TIMEOUT_MS, earsPrompt, pickHeard } from '@shared/sion/ears'
 import { SionMemory } from './sion/memory'
@@ -98,6 +99,8 @@ if (!app.requestSingleInstanceLock()) {
       control?.webContents.send('sion:event', use ? { ...rest, text: use } : rest)
     })
   })
+  // esfera flotante encima de otros programas (solo con el asistente activo y GOD'S FAM detrás)
+  const sionFloat = new SionFloat(log, () => control)
   // cerebro de SION (modo avanzado): programa aparte que solo existe mientras se usa
   const sionBrain = new SionBrain(join(paths.root, 'sion', 'brain'), log, (s) => control?.webContents.send('sion:brain', s))
   const updater = new Updater({
@@ -282,6 +285,7 @@ if (!app.requestSingleInstanceLock()) {
       sionEngine,
       sionBrain,
       sionEars,
+      sionFloat,
       sionMemory: new SionMemory(join(paths.root, 'sion', 'memoria.json'), log),
       restoreDb: (p) => {
         closeDb()
@@ -321,6 +325,15 @@ if (!app.requestSingleInstanceLock()) {
       setTimeout(auto, 45_000)
       setInterval(auto, 12 * 60 * 60 * 1000).unref()
     })
+    // foco de la ventana principal: con GOD'S FAM detrás, la esfera sale flotando encima del otro programa
+    control.on('focus', () => {
+      control?.webContents.send('sion:focus', true)
+      sionFloat.refresh()
+    })
+    control.on('blur', () => {
+      control?.webContents.send('sion:focus', false)
+      sionFloat.refresh()
+    })
     control.on('closed', () => {
       monitor.stop()
       void remote.stop()
@@ -328,6 +341,7 @@ if (!app.requestSingleInstanceLock()) {
       sionEngine.close() // la ventana oculta del motor no debe mantener vivo el programa
       sionBrain.stop()
       sionEars.stop()
+      sionFloat.close()
       out.close()
     })
 
@@ -345,6 +359,7 @@ if (!app.requestSingleInstanceLock()) {
     sionEngine.close()
     sionBrain.stop()
     sionEars.stop()
+      sionFloat.close()
     updater.cancel('Descarga pausada al cerrar el programa.')
     closeDb()
     log.info('Cierre ordenado')

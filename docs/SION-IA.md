@@ -405,3 +405,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - El motor guarda el audio de la orden (solo en memoria) y lo manda con el texto de Vosk; el proceso principal lo pasa a Whisper (audio_ctx a medida + pista con los títulos de canciones) y **elige** con pickHeard: Whisper salvo que no se entienda como orden o que Vosk nombre mejor un título real. Fallo o más de 3 s → lo de siempre.
 - Prueba real tests/lab/sion-oidos.mjs: 4/4 frases bien (antes «vídeo de hoy» y «ponla pantalla negro»); 0,3–0,5 s por frase en la 940M; 148–277 MB cargado.
 - Panel: «Activados: se cargan al decir «Oye …»» en vez de «Apagado» (el usuario creía que se desactivaba).
+
+### 0.6.0 paso 2 ✅ Esfera flotante encima de otros programas (24-12-2026)
+- src/main/sion/floatHost.ts (SionFloat): ventana transparente, sin marco, siempre encima (nivel screen-saver), setIgnoreMouseEvents (los clics pasan), focusable:false (no roba el foco a OBS), en la pantalla de GOD'S FAM (zona útil), nunca en la de proyección.
+- Página src/renderer/sion-float.html + sion/floatWindow.tsx: la MISMA esfera (SionOrb, nueva prop voice), borde y tinte (SionAura). Preload sion.js reutilizado (solo recibe estado).
+- Solo se ve con SION activo y GOD'S FAM sin foco; el foco lo decide el proceso principal (control focus/blur → evento sion:focus + refresh). Con GOD'S FAM delante se ve la de dentro (nunca dos). Escondida no pinta; se destruye al apagar el asistente.
+- Canal sion:float (estado + nivel de voz, máx. 15/s y solo con GOD'S FAM detrás).
+- Prueba real tests/lab/sion-flotante.mjs: 8/8 (dentro sin flotante; con otra ventana delante aparece, no coge el foco, se esconde al terminar, se cierra al apagar). Captura de pantalla real revisada. Falta: probarlo el usuario con OBS a pantalla completa.
