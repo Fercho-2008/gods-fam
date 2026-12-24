@@ -518,3 +518,8 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - Instrucciones fijas en el mensaje de sistema y lo variable en el del usuario (prepUserMessage): el cerebro reutiliza lo leído → 3–6 s por frase en vez de ~17 s (medido con Qwen3 1.7B en el PC de la 940M).
 - Arreglo: «sí» ya no se busca como título («no encuentro la fuente sí»).
 - Pruebas: tests/unit/sion-preparar-cerebro.test.ts; con GF_BRAIN_URL (llama-server con el modelo) 16 frases libres con el cerebro real: 16/16.
+
+### 24-12-2026 ✅ Borrar y vaciar servicios por voz (pedido del usuario)
+- serviceClear («vacía el servicio», «borra/quita todo lo del servicio»): pregunta «¿Vacío el servicio? Tiene N elementos. Se puede deshacer.» y lo deja sin elementos (se puede deshacer por voz).
+- serviceDelete («borra el servicio», «borra este servicio», «elimina el servicio del domingo» → busca por nombre): pregunta y lo manda a la papelera (services:remove); si era el abierto, el programa abre otro.
+- Probado en directo (tests/lab/sion-directo.mjs ahora admite varias frases y GF_LAB_CHECK): «vacía el servicio» → «ya está vacío»; «borra el servicio» → pregunta → «sí» → borrado y en la papelera.

@@ -9,17 +9,22 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../..')
-const phrase = process.argv[2] ?? 'Oye SION, proyecta Juan tres dieciséis, y además quiero decir otra cosa larga después'
+const phrases = process.argv.slice(2).length ? process.argv.slice(2) : ['Oye SION, proyecta Juan tres dieciséis, y además quiero decir otra cosa larga después']
+const phrase = phrases.join(' / ')
 const dataDir = mkdtempSync(join(tmpdir(), 'gf-directo-'))
 const voice = join(dataDir, 'voz.wav')
 const ps = `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer;
 $v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'es*' } | Select-Object -First 1; if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }
 $s.Rate = -1; $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
 $s.SetOutputToWaveFile($env:GF_WAV, $f); $s.Speak($env:GF_TEXT); $s.Dispose()`
-spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { env: { ...process.env, GF_WAV: voice, GF_TEXT: phrase } })
-// 6 s de silencio (mientras arranca el asistente) + la frase + 20 s de silencio
-const pcm = readFileSync(voice).subarray(44)
-const body = Buffer.concat([Buffer.alloc(16000 * 2 * 6), pcm, Buffer.alloc(16000 * 2 * 20)])
+// 6 s de silencio (mientras arranca el asistente), cada frase y 9 s de silencio tras cada una (para que conteste)
+const parts = [Buffer.alloc(16000 * 2 * 6)]
+for (const p of phrases) {
+  spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { env: { ...process.env, GF_WAV: voice, GF_TEXT: p } })
+  parts.push(readFileSync(voice).subarray(44), Buffer.alloc(16000 * 2 * 9))
+}
+parts.push(Buffer.alloc(16000 * 2 * 12))
+const body = Buffer.concat(parts)
 const h = Buffer.alloc(44)
 h.write('RIFF', 0); h.writeUInt32LE(36 + body.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22)
 h.writeUInt32LE(16000, 24); h.writeUInt32LE(32000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(body.length, 40)
@@ -53,10 +58,11 @@ try {
   await page.click('.sion-switch input')
   await page.keyboard.press('Escape')
   const end = Date.now() + 60000
-  while (!heard.length && Date.now() < end) await page.waitForTimeout(100)
-  await page.waitForTimeout(3000)
+  while (heard.length < phrases.length && Date.now() < end + phrases.length * 15000) await page.waitForTimeout(200)
+  await page.waitForTimeout(4000)
   console.log(`Dicho: «${phrase}»`)
   console.log(`Oyó:   «${heard.join(' | ') || '(nada)'}»`)
+  if (process.env.GF_LAB_CHECK) console.log('Comprobación:', JSON.stringify(await page.evaluate(new Function('return (' + process.env.GF_LAB_CHECK + ')()'))))
   console.log(`Dijo:  ${said.join(' | ') || '(nada)'}`)
   code = heard.length ? 0 : 1
 } catch (e) {

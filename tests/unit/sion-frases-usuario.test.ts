@@ -28,4 +28,15 @@ describe('Frases reales del usuario', () => {
       expect(interpret(s).kind, s).toBe('check')
     }
   })
+  it('borrar y vaciar servicios (pedido del usuario)', () => {
+    expect(interpret('vacía el servicio')).toEqual({ kind: 'serviceClear' })
+    expect(interpret('borra todo lo del servicio')).toEqual({ kind: 'serviceClear' })
+    expect(interpret('quita todo del servicio')).toEqual({ kind: 'serviceClear' })
+    expect(interpret('borra el servicio')).toEqual({ kind: 'serviceDelete', query: '' })
+    expect(interpret('borra este servicio')).toEqual({ kind: 'serviceDelete', query: '' })
+    expect(interpret('elimina el servicio del domingo')).toEqual({ kind: 'serviceDelete', query: 'domingo' })
+    expect(interpret('borra el servicio culto jueves')).toEqual({ kind: 'serviceDelete', query: 'culto jueves' })
+    // quitar UN elemento sigue igual
+    expect(interpret('quita sublime gracia del servicio').kind).toBe('serviceRemove')
+  })
 })

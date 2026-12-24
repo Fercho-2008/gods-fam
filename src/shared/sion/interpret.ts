@@ -48,6 +48,8 @@ export type Intent =
   /** Quitar del servicio: lo último añadido («borra eso del servicio») o por su nombre. */
   | { kind: 'serviceRemove'; query: string }
   | { kind: 'serviceList' }
+  | { kind: 'serviceClear'; sure?: boolean }
+  | { kind: 'serviceDelete'; query: string; sure?: boolean }
   /** Fondo por defecto («pon de fondo montañas», «quita el fondo de la biblia»). query vacío = quitarlo. */
   | { kind: 'background'; query: string; target: 'both' | 'song' | 'bible' }
   /** Aviso encima de lo proyectado; text vacío = quitarlo. */
@@ -355,7 +357,16 @@ const REMOVE_RE = /^(?:quita|quitame|borra|borrame|elimina|saca)\s+(.+?)\s+(?:de
 const LIST_RE = /^(?:que hay|que tenemos|que tengo|que lleva|que queda|lee|leeme|dime|repasa|repasame)(?: en)?\s+(?:el|del)?\s*(?:servicio|culto|orden del culto|programa)(?: de hoy)?$/
 
 /** «añade sublime gracia y juan 3 16 al servicio», «borra eso del servicio», «qué hay en el servicio» */
+const SVC_WORD = '(servicio|culto|programa)'
+/** «vacía el servicio», «borra todo lo del servicio», «quita todo del servicio» → dejarlo sin elementos. */
+const CLEAR_SVC_RE = new RegExp(`^(vacia|vaciar|vaciame|limpia|limpiame|borra todo( lo)?( de| del)?|quita todo( lo)?( de| del)?|elimina todo( lo)?( de| del)?)( el| este)? ${SVC_WORD}( entero| de hoy)?$|^(borra|quita|elimina) todo lo que hay en el ${SVC_WORD}$`)
+/** «borra el servicio», «elimina el servicio del domingo», «borra este servicio» → a la papelera. */
+const DELETE_SVC_RE = new RegExp(`^(borra|borrar|borrame|elimina|eliminar|eliminame|tira|quita)( el| este| ese)? ${SVC_WORD}(?: (?:de |del |que se llama |llamado )?(.+))?$`)
+
 function serviceIntent(t: string): Intent | null {
+  if (CLEAR_SVC_RE.test(t)) return { kind: 'serviceClear' }
+  const del = DELETE_SVC_RE.exec(t)
+  if (del) return { kind: 'serviceDelete', query: /^(ahora|actual|abierto|de ahora|de hoy|este|entero)$/.test(del[4] ?? '') ? '' : (del[4] ?? '').trim() }
   if (LIST_RE.test(t)) return { kind: 'serviceList' }
   const rm = REMOVE_RE.exec(t)
   if (rm) return { kind: 'serviceRemove', query: /^(eso|esto|lo ultimo|el ultimo|la ultima|lo de antes)$/.test(rm[1]) ? '' : rm[1].replace(/^(el|la|los|las) /, '') }

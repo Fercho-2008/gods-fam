@@ -551,7 +551,7 @@ export function setPendingQuestion(p: Pending): void {
   mem.at = Date.now()
 }
 
-const UNDOABLE = new Set<Intent['kind']>(['bible', 'named', 'project', 'next', 'prev', 'slide', 'screen', 'background', 'alert', 'clock', 'serviceAdd', 'serviceRemove', 'prepAnswer', 'choose', 'yes', 'back', 'verse', 'chapter'])
+const UNDOABLE = new Set<Intent['kind']>(['bible', 'named', 'project', 'next', 'prev', 'slide', 'screen', 'background', 'alert', 'clock', 'serviceAdd', 'serviceRemove', 'serviceClear', 'prepAnswer', 'choose', 'yes', 'back', 'verse', 'chapter'])
 
 /** Ejecuta una intención. `settings` = ajustes actuales del programa. */
 export async function execute(intent: Intent, settings: Settings | null, actions?: Actions): Promise<Reply> {
@@ -612,6 +612,26 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'obsRecord':
     case 'obsStream':
       return doObs(intent)
+    case 'serviceClear': {
+      const svc = actions?.service?.()
+      if (!svc || !actions?.setService) return { say: 'No hay ningún servicio abierto.' }
+      if (!svc.items.length) return { say: 'El servicio ya está vacío.' }
+      const n = svc.items.length
+      if (!intent.sure) return { say: `¿Vacío el servicio? Tiene ${n === 1 ? 'un elemento' : `{n} elementos`}. Se puede deshacer.`, ask: { type: 'confirm-intent', intent: { ...intent, sure: true } } }
+      actions.setService(await api('services:setItems', svc.id, []))
+      return { say: 'Servicio vacío.' }
+    }
+    case 'serviceDelete': {
+      const cur = actions?.service?.()
+      const all = await api('services:list').catch(() => [])
+      const q = intent.query
+      const target = q ? all.map((s) => ({ s, sc: nameScore(q, s.name) })).filter((x) => x.sc >= 0.5).sort((a, b) => b.sc - a.sc)[0]?.s : all.find((s) => s.id === cur?.id)
+      if (!target) return { say: q ? `No encuentro el servicio «${q}».` : 'No hay ningún servicio abierto.' }
+      if (!intent.sure) return { say: `¿Borro el servicio «${target.name}»? Irá a la papelera; se puede recuperar.`, ask: { type: 'confirm-intent', intent: { kind: 'serviceDelete', query: target.name, sure: true } } }
+      const now = await api('services:remove', target.id)
+      if (target.id === cur?.id) actions?.setService?.(now)
+      return { say: `Servicio «${target.name}» borrado. Está en la papelera.` }
+    }
     case 'prepare':
       if (!actions?.service?.()) return { say: 'No hay ningún servicio abierto.' }
       // decisión del usuario (24-12-2026): preparar el servicio hablando solo en modo avanzado, para que entienda todo lo que dice
