@@ -76,7 +76,7 @@ try {
   await page.waitForFunction(() => window.__s.some((x) => /diez segundos/.test(x)), null, { timeout: 15000 }).catch(() => {})
   const said2 = await page.evaluate(() => window.__s)
   const spoke = await page.evaluate(() => window.__speak ?? -1)
-  check(said2.some((x) => /diez segundos/.test(x)), 'Silenciado: el aviso se ve escrito bajo la esfera')
+  check(said2.some((x) => /diez segundos/.test(x)), `Silenciado: el aviso se ve escrito bajo la esfera ${JSON.stringify(said2)}`)
   check(spoke === 0, `Silenciado: no se genera voz (${spoke} peticiones de voz)`)
   await page.click('.tb-sion-mute')
   check((await inv('settings:get')).sion.silent === false, 'Al pulsar otra vez vuelve a hablar')
