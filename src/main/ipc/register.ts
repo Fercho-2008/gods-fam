@@ -1,6 +1,7 @@
 import type { SionVoice } from '../sion/tts'
 import type { SionEngineHost } from '../sion/engineHost'
 import type { SionBrain } from '../sion/brain'
+import type { SionEars } from '../sion/ears'
 import type { SionMemory } from '../sion/memory'
 import { FALLBACK_VOICE } from '@shared/sion/assistants'
 import { basename } from 'node:path'
@@ -46,6 +47,7 @@ export interface IpcContext {
   sionVoice: SionVoice
   sionEngine: SionEngineHost
   sionBrain: SionBrain
+  sionEars: SionEars
   sionMemory: SionMemory
   /** Cierra la base de datos y pone en su lugar la copia indicada (guardando antes la actual). */
   restoreDb(backupPath: string): void
@@ -122,7 +124,10 @@ export function registerIpc(ctx: IpcContext): void {
   handle('settings:update', (_e, patch) => {
     const s = data.settings.update(patch)
     // modo avanzado de SION: apagar el asistente o el modo cierra el cerebro al momento
-    if (patch && typeof patch === 'object' && 'sion' in patch) ctx.sionBrain.setEnabled(s.sion.enabled && s.sion.advanced)
+    if (patch && typeof patch === 'object' && 'sion' in patch) {
+      ctx.sionBrain.setEnabled(s.sion.enabled && s.sion.advanced)
+      ctx.sionEars.setEnabled(s.sion.enabled && s.sion.ears)
+    }
     // la forma de las vistas previas sigue a la pantalla de proyección elegida
     if (patch && typeof patch === 'object' && 'outputs' in patch) {
       // si se proyecta y se elige otra pantalla (o un perfil), la proyección se mueve a ella
@@ -327,6 +332,8 @@ export function registerIpc(ctx: IpcContext): void {
   handle('sion:brainDownload', () => ctx.sionBrain.download())
   handle('sion:brainChat', (_e, messages, tools, max) => ctx.sionBrain.chat(messages, tools, max))
   handle('sion:brainStop', () => ctx.sionBrain.stop())
+  handle('sion:ears', () => ctx.sionEars.getStatus())
+  handle('sion:earsDownload', () => ctx.sionEars.download())
   handle('sion:memList', () => ctx.sionMemory.list())
   handle('sion:memAdd', (_e, text) => ctx.sionMemory.add(text))
   handle('sion:memRemove', (_e, id) => ctx.sionMemory.remove(id))

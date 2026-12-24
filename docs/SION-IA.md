@@ -398,3 +398,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
   para la 0.6.0). Lo que el maestro prohíbe y el usuario no ha cambiado sigue prohibido (p. ej. no recuperar solo una cámara en pleno
   culto: SION avisa y PREGUNTA, también con los arreglos aprendidos; no controlar por voz volumen/pausa de vídeos).
   **Empezar por**: paso 1 del plan de la 0.6.0 = oídos (Whisper) en los dos modos con el interruptor «Oídos mejorados».
+
+### 0.6.0 paso 1 ✅ Oídos mejorados (24-12-2026)
+- Whisper (whisper.cpp b5907, ggml-base-q5_1 / small-q5_1 en la RTX) como programa aparte: src/main/sion/ears.ts (SionEars), reglas puras src/shared/sion/ears.ts. Descarga comprobada por huella (~80 MB con base), se carga al decir «Oye …», se cierra a los 5 min, 0 MB apagado.
+- **Activados por defecto** (petición del usuario). Sin descargar, siguen los de siempre y el panel avisa. Valen en los dos modos (no es IA).
+- El motor guarda el audio de la orden (solo en memoria) y lo manda con el texto de Vosk; el proceso principal lo pasa a Whisper (audio_ctx a medida + pista con los títulos de canciones) y **elige** con pickHeard: Whisper salvo que no se entienda como orden o que Vosk nombre mejor un título real. Fallo o más de 3 s → lo de siempre.
+- Prueba real tests/lab/sion-oidos.mjs: 4/4 frases bien (antes «vídeo de hoy» y «ponla pantalla negro»); 0,3–0,5 s por frase en la 940M; 148–277 MB cargado.
+- Panel: «Activados: se cargan al decir «Oye …»» en vez de «Apagado» (el usuario creía que se desactivaba).

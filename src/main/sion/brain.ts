@@ -235,7 +235,7 @@ export class SionBrain {
 }
 
 /** Puerto libre en 127.0.0.1. */
-function freePort(): Promise<number> {
+export function freePort(): Promise<number> {
   return new Promise((ok, ko) => {
     const s = createServer()
     s.unref()
@@ -249,7 +249,7 @@ function freePort(): Promise<number> {
 }
 
 /** Memoria de trabajo de un proceso (MB), con tasklist de Windows. */
-function memoryOf(pid: number): Promise<number | undefined> {
+export function memoryOf(pid: number): Promise<number | undefined> {
   return new Promise((ok) =>
     execFile('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { timeout: 4000, windowsHide: true }, (e, so) => {
       if (e) return ok(undefined)
@@ -263,7 +263,7 @@ function memoryOf(pid: number): Promise<number | undefined> {
  * Descarga con comprobación: solo https y servidores permitidos (también en cada redirección), tamaño exacto y huella SHA-256.
  * Se guarda como .part y solo se renombra si todo cuadra.
  */
-async function fetchVerified(f: BrainFile, dest: string, onProgress: (n: number) => void): Promise<void> {
+export async function fetchVerified(f: BrainFile, dest: string, onProgress: (n: number) => void): Promise<void> {
   let url = f.url
   let res: Response | null = null
   for (let hop = 0; hop < 6; hop++) {

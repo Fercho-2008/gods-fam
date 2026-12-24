@@ -18,7 +18,8 @@ export type EngineEvent =
   | { type: 'level'; value: number }
   | { type: 'wake' }
   | { type: 'listening' }
-  | { type: 'command'; text: string }
+  /** audio = la frase en PCM 16 bits (para los oídos mejorados, que la vuelven a escuchar con Whisper) */
+  | { type: 'command'; text: string; audio?: Uint8Array }
   | { type: 'timeout' }
   | { type: 'error'; code: 'model' | 'mic-missing' | 'mic-denied' | 'mic-lost'; message: string }
   | { type: 'mic'; label: string }
@@ -31,6 +32,19 @@ const MAX_UTTER = RATE * 10
 const COMMAND_MS = 12000
 /** Mientras se está hablando, margen extra tras la última palabra oída. */
 const SPEAKING_MS = 3500
+/** Máximo de audio de una orden que se guarda para los oídos mejorados (en memoria; nunca se graba en disco). */
+const MAX_CMD_AUDIO = RATE * 30
+
+/** Trozos de audio → PCM 16 bits (lo que entiende whisper-server). */
+function toPcm16(chunks: Float32Array[]): Uint8Array {
+  const n = chunks.reduce((a, c) => a + c.length, 0)
+  const out = new Uint8Array(n * 2)
+  const v = new DataView(out.buffer)
+  let o = 0
+  for (const c of chunks)
+    for (let i = 0; i < c.length; i++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, c[i])) * 32767, true)
+  return out
+}
 
 /** Trozo suelto que no es una orden (1–2 palabras sin sentido): se ignora y se sigue escuchando la orden. */
 const isScrap = (text: string): boolean => text.split(' ').length <= 2 && interpret(text).kind === 'unknown'
@@ -54,6 +68,9 @@ export class SionEngine {
   private node: ScriptProcessorNode | null = null
   private utter: Float32Array[] = []
   private utterLen = 0
+  /** Audio de la orden en curso (desde «Oye …»), para los oídos mejorados. */
+  private cmdAudio: Float32Array[] = []
+  private cmdAudioLen = 0
   private mode: 'off' | 'wake' | 'command' | 'muted' = 'off'
   private cmdTimer: ReturnType<typeof setTimeout> | null = null
   private listeners = new Set<(e: EngineEvent) => void>()
@@ -186,9 +203,16 @@ export class SionEngine {
       while (this.utterLen > MAX_UTTER && this.utter.length > 1) this.utterLen -= this.utter.shift()!.length
       this.wakeRec.acceptWaveformFloat(data, RATE)
     } else if (this.mode === 'command' && this.cmdRec) {
+      this.keepCmd(data)
       this.cmdRec.acceptWaveformFloat(data, RATE)
       this.guideRec?.acceptWaveformFloat(data, RATE)
     }
+  }
+
+  private keepCmd(data: Float32Array): void {
+    if (this.cmdAudioLen >= MAX_CMD_AUDIO) return
+    this.cmdAudio.push(data)
+    this.cmdAudioLen += data.length
   }
 
   private newWakeRec(): void {
@@ -233,6 +257,7 @@ export class SionEngine {
     const tail = new Float32Array(RATE)
     this.phoneOwned = true
     if (this.mode === 'command') {
+      this.keepCmd(pcm)
       for (const d of [pcm, tail]) {
         this.cmdRec?.acceptWaveformFloat(d, RATE)
         this.guideRec?.acceptWaveformFloat(d, RATE)
@@ -289,6 +314,7 @@ export class SionEngine {
     } else if (this.mode === 'command') {
       this.phoneOwned = true
       if (n) {
+        this.keepCmd(pcm)
         this.cmdRec?.acceptWaveformFloat(pcm, RATE)
         this.guideRec?.acceptWaveformFloat(pcm, RATE)
       }
@@ -389,6 +415,9 @@ export class SionEngine {
     })
     this.cmdRec = rec
     this.mode = 'command'
+    this.cmdAudio = []
+    this.cmdAudioLen = 0
+    for (const chunk of buffered) this.keepCmd(chunk)
     for (const chunk of buffered) rec.acceptWaveformFloat(chunk, RATE)
     this.emit({ type: 'listening' })
     this.armTimeout()
@@ -415,8 +444,9 @@ export class SionEngine {
     const finish = (text: string): void => {
       if (this.decideTimer) clearTimeout(this.decideTimer)
       this.decideTimer = null
+      const audio = this.cmdAudioLen ? toPcm16(this.cmdAudio) : undefined
       this.endCommand()
-      this.emit({ type: 'command', text })
+      this.emit({ type: 'command', text, audio })
     }
     // con los dos: el guiado solo gana si es fiable Y dice básicamente lo mismo que el libre
     // (si no, el guiado ha forzado palabras de órdenes sobre algo que no era una orden)
@@ -441,6 +471,8 @@ export class SionEngine {
     this.cmdRec = null
     this.guideRec?.remove()
     this.guideRec = null
+    this.cmdAudio = []
+    this.cmdAudioLen = 0
     if (this.mode === 'command') this.mode = 'muted'
   }
 

@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BRAIN_MODELS, BRAIN_RUNTIME, formatBytes, type BrainStatus } from '@shared/sion/brain'
+import { EARS_MODELS, EARS_RUNTIME, type EarsStatus } from '@shared/sion/ears'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
 import { chatLines, forgetChat, subscribeChat, warmBrain } from './converse'
@@ -47,6 +48,60 @@ const STATE: Record<BrainStatus['state'], string> = {
 }
 
 type Humor = 'none' | 'subtle' | 'more'
+
+/**
+ * «Oídos mejorados» (Whisper): vale en los DOS modos. No es inteligencia: solo escribe mejor lo que se dice tras «Oye …».
+ * Programa aparte que se descarga una vez, se carga al usarlo y se cierra solo (0 MB apagado).
+ */
+export function EarsPanel({ enabled, ears, onToggle }: { enabled: boolean; ears: boolean; onToggle: (on: boolean) => void }): JSX.Element {
+  const [st, setSt] = useState<EarsStatus | null>(null)
+  const [msg, setMsg] = useState('')
+  useEffect(() => {
+    void api('sion:ears').then(setSt).catch(() => undefined)
+    return window.gf.on('sion:ears', (s) => setSt(s as EarsStatus))
+  }, [])
+  const total = st?.total ?? (st ? EARS_MODELS[st.model].bytes + EARS_RUNTIME.bytes : 0)
+  const download = async (): Promise<void> => {
+    setMsg('')
+    try {
+      await api('sion:earsDownload')
+    } catch (e) {
+      setMsg(errMsg(e))
+    }
+  }
+  return (
+    <fieldset className="sion-brain sion-ears">
+      <legend>Oídos mejorados</legend>
+      <label className="chk">
+        <input type="checkbox" checked={ears} onChange={(e) => onToggle(e.target.checked)} /> Entender mejor lo que se dice (números, nombres, títulos de canciones)
+      </label>
+      <p className="sion-note">Sirve en el modo normal y en el avanzado. «Oye …» se sigue oyendo igual; lo que dice después lo escribe un reconocedor más preciso, sin Internet. Solo ocupa memoria mientras lo usa.</p>
+      {ears && st && (
+        <>
+          <div className="sion-brain-row">
+            <span><b>{EARS_MODELS[st.model].label}</b></span>
+            <span className={'sion-brain-state b-' + st.state}>{st.state === 'off' ? 'Activados: se cargan al decir «Oye …»' : st.state === 'ready' ? 'Activados y cargados' : STATE[st.state]}{st.state === 'ready' && st.memMb ? ` · ${st.memMb.toLocaleString('es-ES')} MB` : ''}</span>
+          </div>
+          {st.state === 'missing' && (
+            <div className="sion-brain-row">
+              <span className="sion-note">Hay que descargarlos una vez: <b>{formatBytes(total)}</b> (whisper.cpp y su modelo, licencia MIT). Se comprueba que los archivos son los correctos.</span>
+              <button onClick={() => void download()}>Descargar ({formatBytes(total)})</button>
+            </div>
+          )}
+          {st.state === 'downloading' && (
+            <div className="sion-brain-bar">
+              <i style={{ width: `${Math.min(100, ((st.done ?? 0) / Math.max(1, st.total ?? 1)) * 100)}%` }} />
+              <span>{formatBytes(st.done ?? 0)} de {formatBytes(st.total ?? 0)}</span>
+            </div>
+          )}
+          {st.state === 'error' && st.message && <p className="sion-warn">{st.message}</p>}
+        </>
+      )}
+      {ears && !enabled && <p className="sion-warn">Active el asistente (arriba) para usarlos.</p>}
+      {msg && <p className="sion-warn">{msg}</p>}
+    </fieldset>
+  )
+}
 
 export function BrainPanel({ enabled, advanced, assistant, humor, onToggle, onHumor }: { enabled: boolean; advanced: boolean; assistant: AssistantId; humor: Humor; onToggle: (on: boolean) => void; onHumor: (h: Humor) => void }): JSX.Element {
   const [st, setSt] = useState<BrainStatus | null>(null)

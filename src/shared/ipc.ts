@@ -9,6 +9,7 @@ import type { InvokeChannel } from './channels'
 import type { CheckReport, MonitorSnapshot } from './check'
 import type { RemoteStatus } from './remote'
 import type { BrainStatus } from './sion/brain'
+import type { EarsStatus } from './sion/ears'
 import type { Alert } from './overlay'
 import type {
   Feed,
@@ -199,6 +200,8 @@ export const SettingsSchema = z.object({
       advanced: z.boolean().default(false),
       /** Humor del modo avanzado: sin bromas, sutil (por defecto) o algo más. */
       humor: z.enum(['none', 'subtle', 'more']).default('subtle'),
+      /** Oídos mejorados (Whisper): en los dos modos; ACTIVADOS por defecto (petición del usuario). Sin descargar, siguen los de siempre. */
+      ears: z.boolean().default(true),
       /** Dispositivos elegidos (id del navegador + nombre para reencontrarlo si cambia el id). Vacío = sin elegir. */
       micId: z.string().max(300).default(''),
       micLabel: z.string().max(300).default(''),
@@ -427,6 +430,8 @@ export const ipcSchemas = {
     z.number().int().min(16).max(2000).optional()
   ]),
   'sion:brainStop': z.tuple([]),
+  'sion:ears': z.tuple([]),
+  'sion:earsDownload': z.tuple([]),
   'sion:memList': z.tuple([]),
   'sion:memAdd': z.tuple([z.string().trim().min(1).max(300)]),
   'sion:memRemove': z.tuple([z.string().min(1).max(64)]),
@@ -541,6 +546,8 @@ export interface IpcResults {
   'sion:brainDownload': void
   'sion:brainChat': { message: unknown; speed: number | null }
   'sion:brainStop': void
+  'sion:ears': EarsStatus
+  'sion:earsDownload': void
   'sion:memList': { id: string; text: string; at: string }[]
   'sion:memAdd': { id: string; text: string; at: string }[]
   'sion:memRemove': { id: string; text: string; at: string }[]

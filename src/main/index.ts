@@ -13,6 +13,9 @@ import { registerIpc } from './ipc/register'
 import { SionVoice } from './sion/tts'
 import { SionEngineHost } from './sion/engineHost'
 import { SionBrain } from './sion/brain'
+import { SionEars } from './sion/ears'
+import { stripWakeLoose } from '@shared/sion/assistants'
+import { EARS_TIMEOUT_MS, earsPrompt, pickHeard } from '@shared/sion/ears'
 import { SionMemory } from './sion/memory'
 import { installBibles } from './bibles'
 import { handleMediaProtocol, registerMediaScheme } from './mediaProtocol'
@@ -66,7 +69,35 @@ if (!app.requestSingleInstanceLock()) {
   if (feed) log.warn(`GOD'S FAM UPDATE: servidor de pruebas ${feed}`)
   // GOD'S FAM UPDATE: existe desde el principio para poder ofrecer volver atrás aunque la versión nueva no arranque
   const sionVoice = new SionVoice(log)
-  const sionEngine = new SionEngineHost(log, (e) => control?.webContents.send('sion:event', e))
+  // oídos mejorados (Whisper): vuelven a escuchar la orden antes de dársela al asistente; si fallan o tardan, vale lo de siempre
+  const sionEars = new SionEars(join(paths.root, 'sion', 'ears'), log, (s) => control?.webContents.send('sion:ears', s))
+  // pista para Whisper con los títulos de las canciones (se rehace como mucho cada minuto)
+  let earsHint = { at: 0, text: '', titles: [] as string[] }
+  const hintNow = (): typeof earsHint => {
+    if (Date.now() - earsHint.at > 60000 && data) {
+      try {
+        const songs = data.songs.list({ limit: 5000 })
+        earsHint = { at: Date.now(), text: earsPrompt(songs), titles: songs.map((s) => s.title) }
+      } catch {
+        /* sin base de datos: sin pista */
+      }
+    }
+    return earsHint
+  }
+  const sionEngine = new SionEngineHost(log, (e) => {
+    const ev = e as { type?: string; text?: string; audio?: Uint8Array }
+    if (ev.type === 'wake' || ev.type === 'listening') sionEars.warm()
+    if (ev.type !== 'command') return void control?.webContents.send('sion:event', e)
+    const { audio, ...rest } = ev
+    if (!audio || !sionEars.isEnabled) return void control?.webContents.send('sion:event', rest)
+    const hint = hintNow()
+    void sionEars.transcribe(audio, EARS_TIMEOUT_MS, hint.text).then((heard) => {
+      const w = heard ? stripWakeLoose(heard) : ''
+      const use = w && pickHeard(w, rest.text ?? '', hint.titles) === 'whisper' ? w : ''
+      if (w) log.info(`SION oídos: «${w}» · de siempre: «${rest.text}» → se usa ${use ? 'Whisper' : 'el de siempre'}`)
+      control?.webContents.send('sion:event', use ? { ...rest, text: use } : rest)
+    })
+  })
   // cerebro de SION (modo avanzado): programa aparte que solo existe mientras se usa
   const sionBrain = new SionBrain(join(paths.root, 'sion', 'brain'), log, (s) => control?.webContents.send('sion:brain', s))
   const updater = new Updater({
@@ -250,6 +281,7 @@ if (!app.requestSingleInstanceLock()) {
       sionVoice,
       sionEngine,
       sionBrain,
+      sionEars,
       sionMemory: new SionMemory(join(paths.root, 'sion', 'memoria.json'), log),
       restoreDb: (p) => {
         closeDb()
@@ -277,7 +309,7 @@ if (!app.requestSingleInstanceLock()) {
     // la vigilancia empieza cuando el programa ya está abierto (no retrasa el arranque)
     control.webContents.once('did-finish-load', () => setTimeout(() => monitor.start(), 8000))
     control.webContents.once('did-finish-load', () => void remote.init())
-    { const s = data.settings.get().sion; sionBrain.setEnabled(s.enabled && s.advanced) }
+    { const s = data.settings.get().sion; sionBrain.setEnabled(s.enabled && s.advanced); sionEars.setEnabled(s.enabled && s.ears) }
     // arrancó bien → se cierra la actualización pendiente; luego, si está activado, se buscan versiones nuevas
     // (con calma, sin retrasar el arranque, nunca durante la proyección y otra vez cada 12 h)
     control.webContents.once('did-finish-load', () => {
@@ -295,6 +327,7 @@ if (!app.requestSingleInstanceLock()) {
       control = null
       sionEngine.close() // la ventana oculta del motor no debe mantener vivo el programa
       sionBrain.stop()
+      sionEars.stop()
       out.close()
     })
 
@@ -311,6 +344,7 @@ if (!app.requestSingleInstanceLock()) {
     sionVoice.stop()
     sionEngine.close()
     sionBrain.stop()
+    sionEars.stop()
     updater.cancel('Descarga pausada al cerrar el programa.')
     closeDb()
     log.info('Cierre ordenado')

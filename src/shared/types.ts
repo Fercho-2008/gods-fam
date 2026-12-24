@@ -166,6 +166,7 @@ export interface Settings {
     /** modo avanzado (cerebro local con IA) */
     advanced: boolean
     humor: 'none' | 'subtle' | 'more'
+    ears: boolean
     micId: string
     micLabel: string
     outId: string
