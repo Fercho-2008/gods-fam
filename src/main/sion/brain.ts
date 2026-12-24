@@ -8,7 +8,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { Logger } from '../logger'
 import {
-  BRAIN_IDLE_MS, BRAIN_MODELS, BRAIN_RUNTIME, brainHostAllowed, pickProfile,
+  BRAIN_IDLE_MS, BRAIN_MODELS, BRAIN_RUNTIME, brainHostAllowed, pickProfile, runtimeFor,
   type BrainFile, type BrainProfile, type BrainStatus, type MachineInfo
 } from '@shared/sion/brain'
 
@@ -65,11 +65,15 @@ export class SionBrain {
     this.emit(this.status)
   }
 
+  /** Motor que toca: con tarjeta potente, el de Vulkan; si no, el de procesador. */
+  private runtime(): typeof BRAIN_RUNTIME {
+    return runtimeFor(this.profile)
+  }
   private runtimeDir(): string {
-    return join(this.dir, BRAIN_RUNTIME.version)
+    return join(this.dir, this.runtime().version)
   }
   private exe(): string {
-    return join(this.runtimeDir(), BRAIN_RUNTIME.exe)
+    return join(this.runtimeDir(), this.runtime().exe)
   }
   private modelPath(): string {
     return join(this.dir, BRAIN_MODELS[this.profile?.model ?? this.status.model].name)
@@ -77,7 +81,7 @@ export class SionBrain {
   /** Lo que falta por descargar (motor y modelo), con su tamaño. */
   private missing(): BrainFile[] {
     const out: BrainFile[] = []
-    if (!existsSync(this.exe())) out.push(BRAIN_RUNTIME)
+    if (!existsSync(this.exe())) out.push(this.runtime())
     const model = BRAIN_MODELS[this.profile?.model ?? this.status.model]
     if (!existsSync(join(this.dir, model.name))) out.push(model)
     return out
@@ -111,12 +115,12 @@ export class SionBrain {
           const dest = join(this.dir, f.name)
           await fetchVerified(f, dest, (n) => this.set({ state: 'downloading', done: base + n, total }))
           base += f.bytes
-          if (f === BRAIN_RUNTIME) {
+          if (f === this.runtime()) {
             const tmp = this.runtimeDir() + '.tmp'
             rmSync(tmp, { recursive: true, force: true })
             mkdirSync(tmp, { recursive: true })
             await new Promise<void>((ok, ko) => execFile('tar', ['-xf', dest, '-C', tmp], { windowsHide: true, timeout: 120000 }, (e) => (e ? ko(e) : ok())))
-            if (!existsSync(join(tmp, BRAIN_RUNTIME.exe))) throw new Error('El motor descargado no tiene el formato esperado.')
+            if (!existsSync(join(tmp, this.runtime().exe))) throw new Error('El motor descargado no tiene el formato esperado.')
             rmSync(this.runtimeDir(), { recursive: true, force: true })
             renameSync(tmp, this.runtimeDir())
             rmSync(dest, { force: true })
@@ -147,6 +151,8 @@ export class SionBrain {
       this.set({ state: 'starting' })
       this.port = await freePort()
       const args = ['-m', this.modelPath(), '--host', '127.0.0.1', '--port', String(this.port), '-t', String(prof.threads), '-tb', String(Math.max(prof.threads, cpus().length)), '-c', '4096', '--jinja', '--no-webui']
+      // con tarjeta: el modelo entero en la tarjeta gráfica (si no hubiera dispositivo Vulkan, llama.cpp sigue en el procesador)
+      if (prof.gpu) args.push('-ngl', '99')
       const proc = spawn(this.exe(), args, { cwd: this.runtimeDir(), windowsHide: true, stdio: 'ignore' })
       this.proc = proc
       this.stopping = false
@@ -170,7 +176,7 @@ export class SionBrain {
           const r = await fetch(`http://127.0.0.1:${this.port}/health`, { signal: AbortSignal.timeout(1500) })
           if (r.ok) {
             this.set({ state: 'ready' })
-            this.log.info(`SION: cerebro listo en ${Date.now() - t0} ms (${BRAIN_MODELS[prof.model].name}, ${prof.threads} hilos)`)
+            this.log.info(`SION: cerebro listo en ${Date.now() - t0} ms (${BRAIN_MODELS[prof.model].name}, ${prof.gpu ? 'en la tarjeta gráfica' : prof.threads + ' hilos'})`)
             return
           }
         } catch {

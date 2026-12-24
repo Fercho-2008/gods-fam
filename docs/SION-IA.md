@@ -554,3 +554,7 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - Medido: ayuda con el cerebro 13–26 s en la 940M (lento: mejora con la GPU de la iglesia). cleanSay quita emojis.
 - Corregido (prueba del usuario): las respuestas largas se cortaban tras el primer trozo porque playOne llamaba a stopSpeaking(), que cancelaba los trozos pendientes. Ahora solo pausa el audio anterior.
 - Usted (prueba del usuario, Filipenses 4:13: «lo que necesites», «tú puede», «¡Y tú también puede!»): fixUsted amplía las correcciones (tú + verbo, subjuntivos -es/-as, te ayuda, tu vida…) y arregla un fallo antiguo: \b de JavaScript no reconoce letras con tilde, así que «tú», «estás», «estés» nunca se corregían (ahora límite de palabra Unicode). USTED_RULE con ejemplos en las instrucciones del cerebro (ayuda y Biblia).
+
+### 24-12-2026 🟡 Cerebro en la tarjeta gráfica (PC de la iglesia)
+- Antes: siempre el motor de procesador; en la iglesia (RTX 2060) se elegía el modelo 4B en el procesador → más lento que el 1.7B. Ahora pickProfile marca gpu con tarjeta ≥ 5,5 GB y runtimeFor da BRAIN_RUNTIME_GPU: llama.cpp b13661 Vulkan (30 MB, huella sha256 publicada por ggml-org; CUDA eran 600 MB), carpeta propia b13661-vulkan, arranque con -ngl 99. PC de pruebas (940M) sigue en el procesador.
+- ❔ Sin probar con una tarjeta real: lo comprobará el usuario en el PC de la iglesia (el registro dirá «cerebro listo … en la tarjeta gráfica»).

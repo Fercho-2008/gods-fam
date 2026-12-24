@@ -24,6 +24,25 @@ export const BRAIN_RUNTIME: BrainFile & { version: string; exe: string } = {
   exe: 'llama-server.exe'
 }
 
+/**
+ * Motor llama.cpp con tarjeta gráfica (Vulkan: vale para NVIDIA, AMD e Intel sin instalar nada; 30 MB frente a los
+ * 600 MB de la versión CUDA). Misma versión; huella publicada por ggml-org en la página de la versión.
+ * Se usa solo con tarjeta potente (p. ej. la RTX 2060 de la iglesia): el modelo entero va a la tarjeta.
+ */
+export const BRAIN_RUNTIME_GPU: BrainFile & { version: string; exe: string } = {
+  version: 'b13661-vulkan',
+  name: 'llama-b13661-bin-win-vulkan-x64.zip',
+  url: 'https://github.com/ggml-org/llama.cpp/releases/download/b13661/llama-b13661-bin-win-vulkan-x64.zip',
+  sha256: '4fa8afb488df8c6865a148175e7a5e637426ee232134693b892110b15d5c38ac',
+  bytes: 31157723,
+  exe: 'llama-server.exe'
+}
+
+/** Motor que toca según el perfil. */
+export function runtimeFor(p: BrainProfile | null): BrainFile & { version: string; exe: string } {
+  return p?.gpu ? BRAIN_RUNTIME_GPU : BRAIN_RUNTIME
+}
+
 export type BrainModelId = 'qwen3-1.7b' | 'qwen3-4b'
 
 export interface BrainModel extends BrainFile {
@@ -85,17 +104,19 @@ export interface BrainProfile {
   threads: number
   /** motivo, para enseñarlo en los ajustes */
   why: string
+  /** el cerebro va en la tarjeta gráfica (motor Vulkan): mucho más rápido */
+  gpu?: boolean
 }
 
 /**
- * Perfil según el ordenador. Por ahora el cerebro va siempre en el procesador (el motor con tarjeta NVIDIA llegará después).
+ * Perfil según el ordenador. Con tarjeta potente (5,5 GB o más) el cerebro va en la tarjeta (motor Vulkan); si no, en el procesador.
  * - Poca memoria o tarjeta modesta (p. ej. la 940M del PC de pruebas) → modelo ligero.
  * - 16 GB o más y tarjeta potente (p. ej. la RTX 2060 de la iglesia) → modelo completo.
  */
 export function pickProfile(m: MachineInfo): BrainProfile {
   const threads = Math.max(2, Math.min(6, Math.floor(m.cores / 2)))
   const strongGpu = (m.gpuMemMb ?? 0) >= 5500
-  if (m.totalMemMb >= 15000 && strongGpu) return { model: 'qwen3-4b', threads, why: `Ordenador potente (${m.gpuName ?? 'tarjeta'} con ${Math.round((m.gpuMemMb ?? 0) / 1024)} GB)` }
+  if (m.totalMemMb >= 15000 && strongGpu) return { model: 'qwen3-4b', threads, gpu: true, why: `Ordenador potente (${m.gpuName ?? 'tarjeta'} con ${Math.round((m.gpuMemMb ?? 0) / 1024)} GB): cerebro completo en la tarjeta gráfica` }
   if (m.totalMemMb < 7500) return { model: 'qwen3-1.7b', threads: Math.min(threads, 3), why: 'Poca memoria: modelo ligero' }
   return { model: 'qwen3-1.7b', threads, why: m.gpuName ? `Tarjeta modesta (${m.gpuName}): modelo ligero` : 'Sin tarjeta potente: modelo ligero' }
 }
