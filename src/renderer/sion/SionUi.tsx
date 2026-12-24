@@ -3,7 +3,7 @@
  * (no está en Configuración, decisión del usuario) y el anfitrión que aplica los ajustes y dibuja la esfera.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Move, Mic, MicOff, RotateCcw, Volume2 } from 'lucide-react'
+import { Move, Mic, MicOff, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import heart from '../assets/sion-heart-128.png'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { api, errMsg } from '../api'
@@ -20,7 +20,7 @@ import { getSion, subscribeSion, useSion } from './store'
 import './sion.css'
 
 const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
-const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, tint: 1, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true, natural: true }
+const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, tint: 1, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true, natural: true, silent: false, alerts: true }
 
 /** Modo «colocar la esfera arrastrando»: solo se entra desde el apartado Esfera del panel. */
 let placingNow = false
@@ -173,7 +173,7 @@ export function SionHost(): JSX.Element | null {
 
 /** Botones de la barra: el del logo (ajustes, siempre) y el de activación (si está encendido y con botón). */
 export function SionToolbarButtons(): JSX.Element {
-  const { settings, setDialog } = useApp()
+  const { settings, setDialog, updateSettings } = useApp()
   const cfg = settings?.sion
   const v = useSion()
   const a = ASSISTANTS[cfg?.assistant ?? 'sion']
@@ -190,6 +190,13 @@ export function SionToolbarButtons(): JSX.Element {
         </span>
         {a.name}
       </button>
+      {on && (
+        // SILENCIAR: a mano y muy visible; silenciado = rojo y tachado (hace las cosas y contesta por escrito)
+        <button className={'tb-btn tb-sion-mute' + (cfg?.silent ? ' muted' : '')} onClick={() => void updateSettings({ sion: { silent: !cfg?.silent } })} title={cfg?.silent ? ` está en silencio: pulse para que vuelva a hablar` : `Silenciar a  (sigue obedeciendo y contesta por escrito)`} aria-pressed={!!cfg?.silent}>
+          {cfg?.silent ? <VolumeX size={24} strokeWidth={2.2} /> : <Volume2 size={24} strokeWidth={1.9} />}
+          {cfg?.silent ? 'Silenciado' : 'Silenciar'}
+        </button>
+      )}
       {on && cfg?.button && (
         <button className={'tb-btn tb-sion-talk' + (listening ? ' live' : '')} onClick={() => (listening ? sion.cancel() : sion.listenNow())} title={listening ? 'Dejar de escuchar (Esc)' : `Hablar con ${a.name} sin decir «Oye ${a.name}»`} disabled={v.status === 'off'}>
           {listening ? <Mic size={24} strokeWidth={2} /> : <Mic size={24} strokeWidth={1.9} />}
@@ -372,6 +379,8 @@ export function SionDialog(): JSX.Element {
           </select>
           <p className="sion-note">La respuesta suena solo aquí. Si se desconectan los cascos, el asistente no hablará por otra salida.</p>
           <label className="row">Volumen<Range min={0} max={1} step={0.05} value={cfg.volume} onChange={(n) => set({ volume: n })} /><span>{Math.round(cfg.volume * 100)} %</span></label>
+          <label className="chk"><input type="checkbox" checked={cfg.alerts !== false} onChange={(e) => set({ alerts: e.target.checked })} /> Avisos hablados: temporizador a 10 segundos, vídeo que termina y cámara desconectada</label>
+          {cfg.silent && <p className="sion-warn">{a.name} está en silencio (botón «Silenciado» de la barra): obedece y contesta por escrito, sin voz.</p>}
           <label className="row">Velocidad<Range min={0.6} max={1.6} step={0.05} value={cfg.rate} onChange={(n) => set({ rate: n })} /><span>{cfg.rate.toFixed(2)}×</span></label>
           <button className="sion-plain" onClick={() => void testVoice()}><Volume2 size={15} /> Probar la voz</button>
         </fieldset>

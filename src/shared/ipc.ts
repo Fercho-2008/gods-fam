@@ -205,6 +205,10 @@ export const SettingsSchema = z.object({
       ears: z.boolean().default(true),
       /** Voz natural (Piper) en los dos modos; ACTIVADA por defecto. Sin descargar, habla la voz de Windows. */
       natural: z.boolean().default(true),
+      /** Modo silencioso (botón SILENCIAR SION): hace las cosas pero no habla; responde por escrito. */
+      silent: z.boolean().default(false),
+      /** Avisos hablados del directo: temporizador a 10 s, vídeo que acaba, cámara desconectada. */
+      alerts: z.boolean().default(true),
       /** Dispositivos elegidos (id del navegador + nombre para reencontrarlo si cambia el id). Vacío = sin elegir. */
       micId: z.string().max(300).default(''),
       micLabel: z.string().max(300).default(''),

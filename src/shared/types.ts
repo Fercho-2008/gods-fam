@@ -168,6 +168,8 @@ export interface Settings {
     humor: 'none' | 'subtle' | 'more'
     ears: boolean
     natural: boolean
+    silent: boolean
+    alerts: boolean
     micId: string
     micLabel: string
     outId: string

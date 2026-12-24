@@ -15,6 +15,7 @@ import { TimerView } from './TimerView'
 import { OverlayLayer } from './OverlayLayer'
 import type { AlertRun, ClockConfig } from '@shared/overlay'
 import { acquireFeed, feedIsReady, feedKey, releaseFeed } from '../state/feeds'
+import { noteLiveVideo } from '../state/liveWatch'
 import type { MotionConfig } from '@shared/motion'
 import { MotionGuard, MotionText } from './MotionText'
 import './slideview.css'
@@ -225,6 +226,13 @@ function MediaContent({ m, motion, audio, video }: { m: Background; motion: bool
     if (paused) v.pause()
     else if (!v.ended || v.loop) void v.play().catch(() => {})
   }, [paused])
+  // el vídeo en marcha se apunta para los avisos de SION («el vídeo termina en diez segundos»)
+  useEffect(() => {
+    const v = ref.current
+    if (!v || !motion) return
+    noteLiveVideo(v, true)
+    return () => noteLiveVideo(v, false)
+  }, [motion, m.mediaId])
   const restart = video?.restart ?? 0
   const first = useRef(restart)
   useEffect(() => {

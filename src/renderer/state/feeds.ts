@@ -1,3 +1,4 @@
+import { feedLost } from './liveWatch'
 /** Fuentes en directo (cámaras, capturadoras, cámara virtual de OBS): lista compartida y apertura del dispositivo. */
 import { useEffect, useState } from 'react'
 import type { Feed, FeedConfig } from '@shared/types'
@@ -79,7 +80,13 @@ export function acquireFeed(c: FeedConfig, audio: boolean): Promise<MediaStream>
   let e = pool.get(k)
   if (!e) {
     const entry: PoolEntry = { p: openFeed(c, audio), n: 0, ready: false }
-    entry.p.then(() => (entry.ready = true)).catch(() => pool.get(k) === entry && pool.delete(k))
+    entry.p
+      .then((s) => {
+        entry.ready = true
+        // cámara arrancada del USB, apagada o tapada por el controlador: se avisa (SION lo dice si está activo)
+        for (const t of s.getVideoTracks()) t.addEventListener('ended', () => pool.get(k) === entry && entry.n > 0 && feedLost(c.videoLabel || 'la cámara'))
+      })
+      .catch(() => pool.get(k) === entry && pool.delete(k))
     pool.set(k, entry)
     e = entry
   }

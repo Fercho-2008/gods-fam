@@ -13,6 +13,10 @@ import { converse, noteExchange, pickInsight, setHumor, warmBrain } from './conv
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
+import { AlertTracker, ALERT_TEXT } from '@shared/sion/alerts'
+import { timerValue } from '@shared/timer'
+import { getProjection } from '../state/projection'
+import { liveVideo, onFeedLost } from '../state/liveWatch'
 
 /** Pausa entre órdenes (evita encadenar frases y que la cola de su propia voz lo reactive). */
 const COOLDOWN_MS = 350
@@ -30,6 +34,10 @@ class Controller {
   /** Acciones de la interfaz (cambiar ajustes, abrir el editor de canciones). */
   private actions: Actions | null = null
   private busy = false
+  // avisos hablados (temporizador, vídeo, cámara)
+  private alerts = new AlertTracker()
+  private alertTimer: ReturnType<typeof setInterval> | null = null
+  private offLost: (() => void) | null = null
   private starting: Promise<void> | null = null
   /** Veces seguidas sin oír o sin entender la orden: la primera pide repetir; la segunda lo deja. */
   private misses = 0
@@ -84,6 +92,7 @@ class Controller {
     this.cfg = next
     if (next) setHumor(next.humor ?? 'subtle')
     this.watchDevices(!!next?.enabled)
+    this.watchAlerts(!!next?.enabled && next.alerts !== false)
     if (!next?.enabled) {
       if (prev?.enabled) void this.shutdown()
       setSion({ status: 'off', text: '', level: 0 })
@@ -143,6 +152,46 @@ class Controller {
     const { resolveOutput } = await import('./speaker')
     const ok = await resolveOutput(this.cfg.outId, this.cfg.outLabel).catch(() => null)
     setSion({ outProblem: ok ? '' : this.cfg.outId || this.cfg.outLabel ? 'Los cascos del asistente no están conectados' : 'Elija los cascos del asistente' })
+  }
+
+  /** Vigila el directo una vez por segundo (solo con el asistente encendido y los avisos activados). */
+  private watchAlerts(on: boolean): void {
+    if (on === !!this.alertTimer) return
+    if (!on) {
+      if (this.alertTimer) clearInterval(this.alertTimer)
+      this.alertTimer = null
+      this.offLost?.()
+      this.offLost = null
+      return
+    }
+    this.alertTimer = setInterval(() => this.tickAlerts(), 1000)
+    this.offLost = onFeedLost((label) => void this.notify(ALERT_TEXT.camera(label)))
+  }
+
+  private tickAlerts(): void {
+    const p = getProjection()
+    if (p.mode !== 'show' || p.rehearsal) return
+    const slide = p.live?.slides[p.liveIndex]
+    const timer = slide?.timer ? { key: String(p.timer.startedAt), final: timerValue(slide.timer, p.timer, Date.now()).final } : null
+    const v = liveVideo()
+    const video = v ? { key: v.currentSrc + ':' + p.video.restart, left: v.duration - v.currentTime, duration: v.duration } : null
+    for (const text of this.alerts.check({ timer, video })) void this.notify(text)
+  }
+
+  /** Aviso hablado: espera a que termine lo que esté haciendo (sin cortar una orden) y lo dice una vez. */
+  private async notify(text: string): Promise<void> {
+    if (!this.cfg?.enabled || this.cfg.alerts === false) return
+    for (let i = 0; (this.busy || getSion().status === 'listening') && i < 24; i++) await new Promise((r) => setTimeout(r, 250))
+    if (this.busy || !this.cfg?.enabled) return
+    this.busy = true
+    this.engine.mute()
+    try {
+      await this.say(text)
+      await new Promise((r) => setTimeout(r, COOLDOWN_MS))
+    } finally {
+      this.busy = false
+      this.idle()
+    }
   }
 
   private idle(): void {
@@ -311,6 +360,11 @@ class Controller {
     if (!cfg) return
     const who = as ?? cfg.assistant
     setSion({ status: 'speaking', text })
+    // modo silencioso (botón SILENCIAR): no suena nada; la respuesta se lee bajo la esfera
+    if (cfg.silent) {
+      await new Promise((r) => setTimeout(r, Math.min(4000, 1400 + text.length * 35)))
+      return
+    }
     try {
       await speak(text, { voice: ASSISTANTS[who].voice, rate: cfg.rate, volume: cfg.volume, outId: cfg.outId, outLabel: cfg.outLabel })
       setSion({ outProblem: '' })

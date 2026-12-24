@@ -82,6 +82,9 @@ export function backgroundPending(s: ProjectionState = state): boolean {
   return id(s.backgrounds.song) !== id(s.liveBackgrounds.song) || id(s.backgrounds.bible) !== id(s.liveBackgrounds.bible) || id(s.backgrounds.timer ?? null) !== id(s.liveBackgrounds.timer ?? null)
 }
 
+/** Estado actual (para quien vigila sin dibujar: avisos de SION). */
+export const getProjection = (): ProjectionState => state
+
 /** Avisa de cada cambio sin volver a dibujar ningún componente (para puentes como el del móvil). */
 export function subscribeProjection(f: () => void): () => void {
   subs.add(f)

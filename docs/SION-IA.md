@@ -423,3 +423,8 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 
 ### Para más adelante (petición del usuario, 24-12-2026)
 - **Chat con SION**: como el que se probó el 23-12 (BrainPanel, modo avanzado: escribir y que responda). El usuario lo quiere como función propia en un paso posterior; diseñarlo entonces (dónde va, si vale también en clásico, historial). No olvidar.
+
+### 0.6.0 paso 4 ✅ SILENCIAR SION y avisos hablados (24-12-2026)
+- Botón **Silenciar** (.tb-sion-mute) junto al logo de SION, visible con el asistente encendido; silenciado = rojo lleno con el altavoz tachado («Silenciado»). Ajuste sion.silent: obedece y contesta por escrito bajo la esfera, sin generar voz.
+- Avisos hablados (ajuste sion.alerts, activado por defecto, casilla en el panel junto al volumen): temporizador en sus últimos 10 s, vídeo sin bucle a 10 s del final (vídeos de más de 20 s), cámara en uso desconectada. Reglas puras src/shared/sion/alerts.ts (una vez por marcha/vídeo); señales src/renderer/state/liveWatch.ts (vídeo en directo, cámara perdida desde feeds.ts); vigilancia 1/s en el controlador, esperando a que acabe una orden. Volumen: el mismo de SION (ajustable).
+- Prueba real tests/lab/sion-avisos.mjs: aviso del temporizador a los 4,7 s de uno de 14 s; silenciado se ve escrito y 0 peticiones de voz. Falta probar con cámara y vídeo de verdad (vídeo largo y desenchufar la cámara).
