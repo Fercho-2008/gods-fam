@@ -1,6 +1,6 @@
 import { spawn, execFile, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { cpus, totalmem, setPriority, constants as osc } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +8,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { Logger } from '../logger'
 import {
-  BRAIN_IDLE_MS, BRAIN_MODELS, BRAIN_RUNTIME, brainHostAllowed, pickProfile, runtimeFor,
+  BRAIN_IDLE_MS, BRAIN_MODELS, BRAIN_RUNTIME, BRAIN_RUNTIME_GPU, brainHostAllowed, pickProfile, runtimeFor,
   type BrainFile, type BrainProfile, type BrainStatus, type MachineInfo
 } from '@shared/sion/brain'
 
@@ -29,6 +29,8 @@ export class SionBrain {
   private status: BrainStatus
   private enabled = false
   private stopping = false
+  /** la tarjeta gráfica falló alguna vez: desde entonces, siempre en el procesador (archivo gpu-failed.json) */
+  private gpuOff: boolean
 
   constructor(
     private dir: string,
@@ -36,6 +38,7 @@ export class SionBrain {
     private emit: (s: BrainStatus) => void
   ) {
     mkdirSync(dir, { recursive: true })
+    this.gpuOff = existsSync(join(dir, 'gpu-failed.json'))
     const p = pickProfile({ cores: cpus().length, totalMemMb: Math.round(totalmem() / 1048576) })
     this.status = { state: 'off', model: p.model, modelLabel: BRAIN_MODELS[p.model].label, why: p.why }
   }
@@ -54,8 +57,27 @@ export class SionBrain {
       /* sin NVIDIA o sin nvidia-smi: perfil por procesador */
     }
     this.profile = pickProfile(m)
+    if (this.profile.gpu && this.gpuOff) this.profile = this.cpuProfile(this.profile)
     this.set({ model: this.profile.model, modelLabel: BRAIN_MODELS[this.profile.model].label, why: this.profile.why })
     return this.profile
+  }
+
+  private cpuProfile(p: BrainProfile): BrainProfile {
+    return { ...p, gpu: false, why: p.why.replace(/ en la tarjeta gr[aá]fica/, '') + ' (la tarjeta gráfica dio un fallo: va en el procesador)' }
+  }
+
+  /** La tarjeta gráfica no arrancó el cerebro o se cerró: se recuerda y se sigue en el procesador (mismo modelo). */
+  private gpuFailed(why: string): void {
+    if (!this.profile?.gpu) return
+    this.log.warn(`SION: la tarjeta gráfica falló (${why}); el cerebro pasa al procesador`)
+    this.gpuOff = true
+    try {
+      writeFileSync(join(this.dir, 'gpu-failed.json'), JSON.stringify({ at: new Date().toISOString(), why }))
+    } catch {
+      /* si no se puede guardar, al menos en esta sesión va en el procesador */
+    }
+    this.profile = this.cpuProfile(this.profile)
+    this.set({ why: this.profile.why })
   }
 
   private set(p: Partial<BrainStatus>): void {
@@ -82,6 +104,8 @@ export class SionBrain {
   private missing(): BrainFile[] {
     const out: BrainFile[] = []
     if (!existsSync(this.exe())) out.push(this.runtime())
+    // con tarjeta también el motor de procesador (28 MB): si la tarjeta falla, se sigue sin Internet
+    if (this.profile?.gpu && !existsSync(join(this.dir, BRAIN_RUNTIME.version, BRAIN_RUNTIME.exe))) out.push(BRAIN_RUNTIME)
     const model = BRAIN_MODELS[this.profile?.model ?? this.status.model]
     if (!existsSync(join(this.dir, model.name))) out.push(model)
     return out
@@ -115,14 +139,16 @@ export class SionBrain {
           const dest = join(this.dir, f.name)
           await fetchVerified(f, dest, (n) => this.set({ state: 'downloading', done: base + n, total }))
           base += f.bytes
-          if (f === this.runtime()) {
-            const tmp = this.runtimeDir() + '.tmp'
+          const rt = f === BRAIN_RUNTIME ? BRAIN_RUNTIME : f === BRAIN_RUNTIME_GPU ? BRAIN_RUNTIME_GPU : null
+          if (rt) {
+            const final = join(this.dir, rt.version)
+            const tmp = final + '.tmp'
             rmSync(tmp, { recursive: true, force: true })
             mkdirSync(tmp, { recursive: true })
             await new Promise<void>((ok, ko) => execFile('tar', ['-xf', dest, '-C', tmp], { windowsHide: true, timeout: 120000 }, (e) => (e ? ko(e) : ok())))
-            if (!existsSync(join(tmp, this.runtime().exe))) throw new Error('El motor descargado no tiene el formato esperado.')
-            rmSync(this.runtimeDir(), { recursive: true, force: true })
-            renameSync(tmp, this.runtimeDir())
+            if (!existsSync(join(tmp, rt.exe))) throw new Error('El motor descargado no tiene el formato esperado.')
+            rmSync(final, { recursive: true, force: true })
+            renameSync(tmp, final)
             rmSync(dest, { force: true })
           }
         }
@@ -143,6 +169,21 @@ export class SionBrain {
     if (this.proc && this.status.state === 'ready') return Promise.resolve()
     if (this.starting) return this.starting
     this.starting = (async () => {
+      const wasGpu = !!(await this.ensureProfile()).gpu
+      try {
+        await this.launch()
+      } catch (e) {
+        // con la tarjeta gráfica: se intenta otra vez en el procesador (mismo modelo) antes de rendirse
+        if (!wasGpu || (e instanceof Error && e.message === 'missing')) throw e
+        this.gpuFailed(e instanceof Error ? e.message : String(e))
+        await this.launch()
+      }
+    })().finally(() => (this.starting = null))
+    return this.starting
+  }
+
+  private async launch(): Promise<void> {
+    {
       const prof = await this.ensureProfile()
       if (this.missing().length) {
         this.set({ state: 'missing' })
@@ -166,6 +207,7 @@ export class SionBrain {
         this.proc = null
         if (!this.stopping) {
           this.log.warn(`SION: el cerebro se cerró solo (código ${code})`)
+          if (prof.gpu) this.gpuFailed(`se cerró con el código ${code}`)
           this.set({ state: 'error', message: 'El cerebro se ha cerrado. SION sigue en modo clásico; se volverá a abrir en la próxima pregunta.', memMb: undefined })
         } else this.set({ state: 'off', memMb: undefined })
       })
@@ -186,8 +228,7 @@ export class SionBrain {
       }
       this.stop()
       throw new Error('El cerebro tarda demasiado en arrancar.')
-    })().finally(() => (this.starting = null))
-    return this.starting
+    }
   }
 
   private touch(): void {

@@ -85,6 +85,6 @@ export function sionPassed(x: SionCheckInput): string[] {
   if (x.naturalOn && (x.natural?.state === 'ready' || x.natural?.state === 'off')) out.push('Voz natural instalada.')
   else if (x.windowsVoices > 0 && !has('voz')) out.push('Voz de Windows disponible.')
   if (x.advanced && (x.brain?.state === 'ready' || x.brain?.state === 'off' || x.brain?.state === 'starting'))
-    out.push(`Modo avanzado: cerebro instalado${x.brain?.state === 'ready' ? ' y preparado' : ''}${x.brainWhy && /tarjeta gráfica/.test(x.brainWhy) ? ', en la tarjeta gráfica' : ''}.`)
+    out.push(`Modo avanzado: cerebro instalado${x.brain?.state === 'ready' ? ' y preparado' : ''}${x.brainWhy && /en la tarjeta gráfica/.test(x.brainWhy) ? ', en la tarjeta gráfica' : ''}.`)
   return out
 }
