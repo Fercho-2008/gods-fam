@@ -149,6 +149,9 @@ class Controller {
   private warm(): void {
     const cfg = this.cfg
     if (!cfg) return
+    // modo avanzado: el cerebro lee sus instrucciones nada más encender (la primera lectura tarda ~20 s en la 940M);
+    // antes se hacía al decir «Oye …» y la primera pregunta esperaba todo ese tiempo
+    if (cfg.advanced) setTimeout(() => this.cfg?.advanced && this.cfg.enabled && warmBrain(this.cfg.assistant), 4000)
     const voice = ASSISTANTS[cfg.assistant].voice
     // la voz natural cambia el sonido: al activarla o desactivarla se olvidan las frases preparadas
     const key = voice + cfg.rate + (cfg.natural ? ':natural' : '')

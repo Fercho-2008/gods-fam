@@ -67,6 +67,23 @@ interface Memory {
 const PENDING_MS = 45000
 /** Más letras que esto: el pasaje no se lee entero (se resume en modo avanzado). */
 const LONG_VERSE = 300
+/** Lo que se le pasa al cerebro de un pasaje (un capítulo largo no cabe entero ni haría falta). */
+const BRAIN_TEXT = 3000
+
+/**
+ * Texto de una cita para leerlo en voz alta. Sin versículo («qué dice Salmo 23») = el capítulo entero
+ * (si es largo, quien lo usa lo resume). Devuelve también la cita real (hasta el último versículo que existe).
+ */
+async function readPassage(bibleId: string, ref: BibleTarget): Promise<{ text: string; first: string; ref: BibleTarget; label: string } | null> {
+  const from = ref.from ?? 1
+  const want = ref.from == null ? 255 : Math.min(255, ref.to ?? ref.from)
+  const p = await api('bibles:passage', bibleId, { book: ref.book, chapter: ref.chapter, from, to: want }).catch(() => null)
+  const verses = p?.verses ?? []
+  const text = verses.map((v) => v.text).join(' ').replace(/\s+/g, ' ').trim()
+  if (!text) return null
+  const real: BibleTarget = { ...ref, from: ref.from == null ? null : from, to: ref.from == null ? null : Math.min(want, verses[verses.length - 1].verseTo) }
+  return { text, first: (verses[0]?.text ?? '').trim(), ref: real, label: refLabel(real) }
+}
 /** Preparando el servicio se piensa más los títulos: se espera más la respuesta. */
 const PREP_MS = 60000
 /** «Déjame pensar»: espera en silencio hasta 2 minutos. */
@@ -633,26 +650,20 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'obsStream':
       return doObs(intent)
     case 'verseRead': {
-      const ref = intent.ref
-      if (ref.from == null) return { say: `¿Qué versículo de ${refLabel(ref)}? Dígamelo así: «qué dice ${refLabel(ref)}:1».` }
-      const to = Math.min(ref.to ?? ref.from, ref.from + 5) // como mucho 6 versículos en voz alta
       const bible = await pickBible(settings)
       if (!bible) return { say: 'No hay ninguna Biblia instalada.' }
-      const p = await api('bibles:passage', bible.id, { book: ref.book, chapter: ref.chapter, from: ref.from, to }).catch(() => null)
-      const text = (p?.verses ?? []).map((v) => v.text).join(' ').replace(/\s+/g, ' ').trim()
-      if (!text) return { say: `No he encontrado ${refLabel(ref)} en la Biblia.` }
-      const r2 = { ...ref, to }
-      const label = refLabel(r2)
+      const got = await readPassage(bible.id, intent.ref)
+      if (!got) return { say: `No he encontrado ${refLabel(intent.ref)} en la Biblia.` }
+      const { text, first, ref: r2, label } = got
       mem.bible = { bibleId: bible.id, abbrev: bible.abbrev, ref: r2 }
       // pasaje largo (petición del usuario): en vez de leerlo entero, un resumen breve (modo avanzado) o solo el principio
       let read = `${label} dice: «${text}».`
       if (text.length > LONG_VERSE) {
-        const first = (p?.verses[0]?.text ?? '').trim()
         read = `${label} es largo. Empieza así: «${first.length > LONG_VERSE ? first.slice(0, first.lastIndexOf(' ', LONG_VERSE)) + '…' : first}».`
         if (settings?.sion?.advanced) {
           const r = await api('sion:brainChat', [
             { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Hablas de usted y en español.' },
-            { role: 'user', content: `Resume en una o dos frases cortas lo que dice este pasaje, fiel al texto, sin explicarlo ni añadir nada.\n${label}: «${text}»` }
+            { role: 'user', content: `Resume en una o dos frases cortas lo que dice este pasaje, fiel al texto, sin explicarlo ni añadir nada.\n${label}: «${text.slice(0, BRAIN_TEXT)}»` }
           ], [], 140).catch(() => null)
           const sum = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
           if (sum) read = `${label}, en resumen: ${sum}`
@@ -668,20 +679,18 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     }
     case 'explainLast': {
       const ref = mem.bible?.ref
-      if (!ref?.from) return { say: '¿Qué versículo le explico? Dígame, por ejemplo, «explícame Juan 3:16».' }
+      if (!ref) return { say: '¿Qué versículo le explico? Dígame, por ejemplo, «explícame Juan 3:16».' }
       // solo la explicación: el versículo ya se leyó
       const bible = await pickBible(settings)
-      const to = Math.min(ref.to ?? ref.from, ref.from + 5)
-      const p = bible ? await api('bibles:passage', bible.id, { book: ref.book, chapter: ref.chapter, from: ref.from, to }).catch(() => null) : null
-      const text = (p?.verses ?? []).map((v) => v.text).join(' ').replace(/\s+/g, ' ').trim()
-      if (!text) return { say: `No he encontrado ${refLabel(ref)} en la Biblia.` }
-      return run({ kind: 'verseExplain', ref: { ...ref, to }, label: refLabel({ ...ref, to }), text }, settings, null, actions)
+      const got = bible ? await readPassage(bible.id, ref) : null
+      if (!got) return { say: `No he encontrado ${refLabel(ref)} en la Biblia.` }
+      return run({ kind: 'verseExplain', ref: got.ref, label: got.label, text: got.text }, settings, null, actions)
     }
     case 'verseExplain': {
       if (!settings?.sion?.advanced) return { say: 'Para explicar versículos, active el modo avanzado en el panel de SION.' }
       const r = await api('sion:brainChat', [
         { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Explicas la Biblia con sencillez, con respeto y fiel al texto. Hablas de usted y en español.' },
-        { role: 'user', content: `Explica en 3 o 4 frases cortas y sencillas qué enseña este versículo y cómo se aplica a la vida. No cites otros versículos ni inventes datos históricos. Sin listas ni títulos.\n${intent.label}: «${intent.text}»` }
+        { role: 'user', content: `Explica en 3 o 4 frases cortas y sencillas qué enseña este pasaje y cómo se aplica a la vida. No cites otros versículos ni inventes datos históricos. Sin listas ni títulos.\n${intent.label}: «${intent.text.slice(0, BRAIN_TEXT)}»` }
       ], [], 260).catch(() => null)
       const say = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
       if (!say) return { say: 'Perdone, ahora mismo no puedo explicarlo.' }

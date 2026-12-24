@@ -543,3 +543,7 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - «Explícame Juan 3:16» se quedaba mudo: versículo + explicación > 400 letras y sion:speak lo rechazaba. speaker.ts habla por trozos de frases (speechChunks), preparando el siguiente mientras suena el actual.
 - Pasaje largo (> 300 letras, petición del usuario): en modo avanzado el cerebro lo resume en 1–2 frases; en clásico dice solo cómo empieza.
 - Whisper atascado repitiendo («qué dice juan 36 qué dice juan 36…», «lo lo») → isRepeating → se usa el de siempre. «quedice» → «que dice». «se explícamelo», «c explícalo» = explícalo / sí.
+
+### 24-12-2026 ✅ Tercera prueba (registro 14:57–14:59)
+- La primera frase tardó ~25 s: el cerebro arrancaba al decir «Oye …» y leía sus instrucciones en frío (987 piezas en 23,6 s). Ahora, en modo avanzado, se prepara 4 s después de encender SION, y se cierra tras 20 minutos sin uso (antes 5).
+- «qué dice Salmo 23» (sin versículo) pedía un versículo: ahora lee el capítulo entero (readPassage) y, si es largo, lo resume (Salmo 23 resumido en ~10 s) y ofrece explicarlo. Al cerebro se le pasan como mucho 3000 letras.

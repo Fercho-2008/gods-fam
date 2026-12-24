@@ -116,7 +116,7 @@ export interface BrainStatus {
 }
 
 /** Minutos sin uso tras los que el cerebro se cierra solo (decisión del usuario: 5). */
-export const BRAIN_IDLE_MS = 5 * 60 * 1000
+export const BRAIN_IDLE_MS = 20 * 60 * 1000
 
 export function formatBytes(n: number): string {
   if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(1).replace('.', ',') + ' GB'

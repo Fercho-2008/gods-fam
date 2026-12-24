@@ -14,7 +14,7 @@ import {
 
 /**
  * Cerebro de SION (modo avanzado): programa aparte (llama-server de llama.cpp) que GOD'S FAM descarga la primera vez,
- * arranca solo cuando hace falta y cierra al apagarlo, tras 5 minutos sin uso o al salir del programa.
+ * arranca solo cuando hace falta y cierra al apagarlo, tras 20 minutos sin uso o al salir del programa.
  * - Prioridad baja y pocos hilos: OBS, Chrome y la proyección van antes.
  * - Solo escucha en 127.0.0.1 en un puerto libre; nadie de fuera puede usarlo.
  * - Si se cuelga o se cierra, GOD'S FAM sigue y SION vuelve al modo clásico.
@@ -187,7 +187,7 @@ export class SionBrain {
   private touch(): void {
     if (this.idle) clearTimeout(this.idle)
     this.idle = setTimeout(() => {
-      this.log.info('SION: cerebro cerrado tras 5 minutos sin uso')
+      this.log.info('SION: cerebro cerrado tras 20 minutos sin uso')
       this.stop()
     }, BRAIN_IDLE_MS)
   }
