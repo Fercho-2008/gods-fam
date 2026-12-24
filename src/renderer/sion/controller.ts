@@ -14,6 +14,7 @@ import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
 import { getSion, setSion } from './store'
 import { AlertTracker, ALERT_TEXT } from '@shared/sion/alerts'
+import { dueReminder } from '@shared/sion/reminders'
 import { timerValue } from '@shared/timer'
 import { getProjection } from '../state/projection'
 import { liveVideo, onFeedLost } from '../state/liveWatch'
@@ -38,6 +39,8 @@ class Controller {
   private alerts = new AlertTracker()
   private alertTimer: ReturnType<typeof setInterval> | null = null
   private offLost: (() => void) | null = null
+  private remTimer: ReturnType<typeof setInterval> | null = null
+  private remSaid = new Set<string>()
   private starting: Promise<void> | null = null
   /** Veces seguidas sin oír o sin entender la orden: la primera pide repetir; la segunda lo deja. */
   private misses = 0
@@ -93,6 +96,7 @@ class Controller {
     if (next) setHumor(next.humor ?? 'subtle')
     this.watchDevices(!!next?.enabled)
     this.watchAlerts(!!next?.enabled && next.alerts !== false)
+    this.watchReminders(!!next?.enabled && !!next.reminders?.on)
     if (!next?.enabled) {
       if (prev?.enabled) void this.shutdown()
       setSion({ status: 'off', text: '', level: 0 })
@@ -178,9 +182,24 @@ class Controller {
     for (const text of this.alerts.check({ timer, video })) void this.notify(text)
   }
 
+  /** Recordatorios amables: se mira cada 20 s si toca avisar de un culto (una vez por culto y día). */
+  private watchReminders(on: boolean): void {
+    if (on === !!this.remTimer) return
+    if (this.remTimer) clearInterval(this.remTimer)
+    this.remTimer = on
+      ? setInterval(() => {
+          const r = this.cfg?.reminders
+          const due = r ? dueReminder(r.times, r.lead, new Date(), this.remSaid) : null
+          if (!due) return
+          this.remSaid.add(due.key)
+          void this.notify(due.text, true)
+        }, 20000)
+      : null
+  }
+
   /** Aviso hablado: espera a que termine lo que esté haciendo (sin cortar una orden) y lo dice una vez. */
-  private async notify(text: string): Promise<void> {
-    if (!this.cfg?.enabled || this.cfg.alerts === false) return
+  private async notify(text: string, reminder = false): Promise<void> {
+    if (!this.cfg?.enabled || (!reminder && this.cfg.alerts === false)) return
     for (let i = 0; (this.busy || getSion().status === 'listening') && i < 24; i++) await new Promise((r) => setTimeout(r, 250))
     if (this.busy || !this.cfg?.enabled) return
     this.busy = true

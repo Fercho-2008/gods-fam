@@ -209,6 +209,14 @@ export const SettingsSchema = z.object({
       silent: z.boolean().default(false),
       /** Avisos hablados del directo: temporizador a 10 s, vídeo que acaba, cámara desconectada. */
       alerts: z.boolean().default(true),
+      /** Recordatorios amables antes del culto (opcionales, apagados): hora de cada culto por día y antelación. */
+      reminders: z
+        .object({
+          on: z.boolean().default(false),
+          lead: z.number().int().min(5).max(120).default(30),
+          times: z.array(z.object({ day: z.number().int().min(0).max(6), time: z.string().regex(/^\d{1,2}:\d{2}$/) })).max(14).default([{ day: 0, time: '11:00' }])
+        })
+        .prefault({}),
       /** Dispositivos elegidos (id del navegador + nombre para reencontrarlo si cambia el id). Vacío = sin elegir. */
       micId: z.string().max(300).default(''),
       micLabel: z.string().max(300).default(''),

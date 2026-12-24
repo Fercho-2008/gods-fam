@@ -442,3 +442,8 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - «haz un chequeo» (también «hace/haga un chequeo», «hazme una comprobación», «revisa que todo está bien», «¿está todo listo?»): ejecuta CHECK entero, abre la ventana y resume en voz alta (checkSummary: cuántos graves/avisos y el más importante con su arreglo).
 - Laboratorio reutilizable tests/lab/sion-ordenes.mjs: genera cada frase con la voz de Windows y la envía como «pulsar y hablar» del móvil; apunta lo que oyó y respondió. Probado: «haz un chequeo» → «No hay nada grave. Hay 4 avisos. El primero: …».
 - Recordatorios amables y «aprende de los arreglos»: siguientes pasos.
+
+### 0.6.0 paso 7 ✅ Recordatorios amables (24-12-2026)
+- Ajuste sion.reminders {on (apagado por defecto), lead (minutos de antelación), times [{day 0-6, time HH:MM}]}. En el panel del asistente, casilla «Recordatorios amables antes del culto»; al activarla sale el menú: día + hora por culto (añadir/quitar, máx. 14) y «Avisar N minutos/1 hora antes».
+- Reglas puras src/shared/sion/reminders.ts (dueReminder: ventana de 3 min desde hora − antelación, una vez por culto y día; nunca avisa tarde). El controlador lo mira cada 20 s y lo dice con notify (no depende de los avisos hablados). Texto: «Quedan 30 minutos para el culto de las 11:00. Si quiere, diga «haz un chequeo» y lo reviso todo.»
+- Probado: 3 unitarias + tests/lab/sion-recordatorio.mjs en la app real (aviso al momento y sin repetirse en 45 s).
