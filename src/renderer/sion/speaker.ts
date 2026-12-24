@@ -101,7 +101,9 @@ export async function speak(text: string, o: { voice: string; rate: number; volu
 async function playOne(got: Voiced, sink: string, volume: number): Promise<void> {
   const { bytes, pitch } = got
   const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
-  stopSpeaking()
+  // solo se para el audio que sonara; NO stopSpeaking(), que cancelaría los trozos que faltan por decir
+  // (fallo del 24-12-2026: las respuestas largas se cortaban tras el primer trozo)
+  if (current) current.pause()
   const el = new Audio()
   current = el
   currentEnv = envelope(bytes)
