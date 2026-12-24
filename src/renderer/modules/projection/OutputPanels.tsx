@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, TriangleAlert, ChevronLeft, ChevronRight, MonitorOff, Pause, Play, Repeat, RotateCcw, Square, SquareDashed, Volume2, VolumeX } from 'lucide-react'
+import { ChevronDown, TriangleAlert, ChevronLeft, ChevronRight, Pause, Play, Repeat, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import type { Presentation } from '@shared/types'
 import { sectionKind } from '@shared/slides'
@@ -61,7 +61,7 @@ export function PreviewPanel(): JSX.Element {
           {preview && !noSlides ? (
             <SlideList p={preview} current={previewIndex} kind="prep" onPick={(i) => projection.selectPreview(i)} onActivate={(i) => projection.goLive(i)} />
           ) : (
-            <div className="box">
+            <div className="box hint-box">
               {noSlides
                 ? `«${preview.title}» no tiene letra. Edítala para crear sus diapositivas.`
                 : item && empty
@@ -74,7 +74,6 @@ export function PreviewPanel(): JSX.Element {
         <Panel id="output" defaultSize="36" minSize="18" className="out-area">
           <div className="monitor-wrap">
             <div className={`monitor prep${(preview && !noSlides) || (!preview && pending) ? ' has-slide' : ''}`}>
-              <span className="badge">PREVIA</span>
               {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} live />}
               {!preview && pending && <SlideView presentation={null} index={0} mode="clear" backgrounds={backgrounds} />}
             </div>
@@ -85,7 +84,7 @@ export function PreviewPanel(): JSX.Element {
             {pending ? (
               <span className="pending-bg">Fondo nuevo: pulsa «Enviar a directo» (o Intro) para ponerlo en la pantalla</span>
             ) : (
-              <span className="muted">Doble clic en una diapositiva o «Enviar a directo» para proyectarla</span>
+              <span className="muted hint">Doble clic en una diapositiva o «Enviar a directo» para proyectarla</span>
             )}
             <span className="spacer" />
             <div className="out-nav">
@@ -128,14 +127,13 @@ export function LivePanel(): JSX.Element {
           {live ? (
             <SlideList p={live} current={liveIndex} kind="live" onPick={(i) => projection.goTo(i)} onActivate={(i) => projection.goTo(i)} />
           ) : (
-            <div className="box">Aquí verás las diapositivas de lo que está en pantalla</div>
+            <div className="box hint-box">Aquí verás las diapositivas de lo que está en pantalla</div>
           )}
         </Panel>
         <Separator />
         <Panel id="output" defaultSize="36" minSize="18" className="out-area">
           <div className="monitor-wrap">
             <div className={`monitor live${on ? ' on' : ''} has-slide`}>
-              <span className="badge">LIVE</span>
               {live || mode !== 'show' || backgrounds.song || ps.alert || ps.clock ? (
                 <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : backgrounds.song ? 'clear' : 'black'} backgrounds={backgrounds} motion={!(light && on)} transition={transitionMs} video={video} audio={!on} timer={timer} alert={ps.alert} clock={ps.clock} />
               ) : (
@@ -148,11 +146,6 @@ export function LivePanel(): JSX.Element {
           </div>
           <div className="out-info" aria-label="Controles de directo">
             {live && !liveVideo && !liveTimer && <span>Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
-            <div className={'out-modes' + (liveVideo || liveTimer ? ' compact' : '')}>
-              <button className={mode === 'black' ? 'active' : ''} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)"><Square size={13} fill="currentColor" /> Negro</button>
-              <button className={mode === 'white' ? 'active' : ''} onClick={() => projection.toggleMode('white')} title="Pantalla en blanco (W)"><SquareDashed size={13} /> Blanco</button>
-              <button className={mode === 'clear' ? 'active' : ''} onClick={() => projection.toggleMode('clear')} title="Quita el texto y deja el fondo (C)"><MonitorOff size={13} /> Limpiar</button>
-            </div>
             {liveVideo && mode === 'show' && <VideoControls />}
             {liveTimer && <TimerControls countdown={liveTimer.kind === 'countdown'} clock={liveTimer.kind === 'clock'} />}
             <span className="spacer" />

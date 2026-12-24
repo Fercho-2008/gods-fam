@@ -124,7 +124,7 @@ export function ServicePanel(): JSX.Element {
         {items.length === 0 && (
           <div className="empty">
             <h4>Servicio vacío</h4>
-            Arrastra aquí canciones, pasajes de la Biblia, imágenes, vídeos, presentaciones, fuentes o temporizadores, o haz doble clic en una canción.
+            <span className="hint">Arrastra aquí canciones, pasajes de la Biblia, imágenes, vídeos, presentaciones, fuentes o temporizadores, o usa «Añadir al servicio» o el clic derecho.</span>
             <button className="ts-add" onClick={() => openTextSlide()}><Type size={14} /> Añadir una diapositiva de texto</button>
           </div>
         )}

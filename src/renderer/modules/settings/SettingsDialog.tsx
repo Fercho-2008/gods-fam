@@ -163,6 +163,13 @@ function General(): JSX.Element {
       </div>
       <div className="field">
         <label className="row chk">
+          <input id="set-hints" type="checkbox" checked={s.ui.hints !== false} onChange={(e) => void updateSettings({ ui: { hints: e.target.checked } })} />
+          Mostrar textos de ayuda
+        </label>
+        <span className="muted">Las frases que explican qué hacer cuando un panel está vacío («Arrastra aquí…», «Selecciona un elemento…»). Quítelas cuando ya conozca el programa.</span>
+      </div>
+      <div className="field">
+        <label className="row chk">
           <input id="set-light" type="checkbox" checked={!!s.ui.light} onChange={(e) => void updateSettings({ ui: { light: e.target.checked } })} />
           Modo ligero (para ordenadores lentos)
         </label>

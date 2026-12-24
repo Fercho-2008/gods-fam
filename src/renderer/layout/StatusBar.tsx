@@ -4,6 +4,10 @@ import { useCheck } from '../state/check'
 import { useClock } from '../hooks/useClock'
 import { useApp } from '../state/AppState'
 
+/**
+ * Barra de estado (0.6.0, más limpia): iconos pequeños con la explicación al pasar el ratón.
+ * Solo se ve texto, en rojo, cuando algo va mal (base de datos con problemas, sin pantalla de proyección, equipo caliente).
+ */
 export function StatusBar(): JSX.Element {
   const { db, displays, settings, setDialog } = useApp()
   const { monitor } = useCheck()
@@ -11,28 +15,30 @@ export function StatusBar(): JSX.Element {
   const hot = !!monitor?.alerts.length
   const now = useClock()
   const proj = displays.find((d) => d.id === settings?.outputs.projectionDisplayId)
+  const dbBad = db?.integrity === 'error'
+  // con una sola pantalla no hay dónde proyectar aparte: no es un problema
+  const projBad = !proj && displays.length > 1
+  const dbText = db ? `Base de datos ${db.integrity === 'ok' ? 'correcta' : 'con problemas'} · esquema v${db.schemaVersion}` : 'Base de datos…'
+  const projText = `${displays.length} ${displays.length === 1 ? 'pantalla' : 'pantallas'} · Proyección: ${proj ? `${proj.label} (${proj.bounds.width}×${proj.bounds.height})` : 'sin asignar'}`
   return (
     <footer className="statusbar">
-      <span className="st" title={db?.path}>
-        <span className={'dot' + (db?.integrity === 'error' ? ' bad' : '')} />
+      <span className={'st' + (dbBad ? ' problem' : ' icon-only')} title={`${dbText}\n${db?.path ?? ''}`} aria-label={dbText}>
         <Database size={13} />
-        {db ? `Base de datos ${db.integrity === 'ok' ? 'correcta' : 'con problemas'} · esquema v${db.schemaVersion}` : 'Base de datos…'}
+        {dbBad && dbText}
       </span>
-      <span className="st">
+      <span className="st icon-only" title="Guardado automático: todo se guarda solo" aria-label="Guardado automático">
         <HardDrive size={13} />
-        Guardado automático
       </span>
-      <span className="st">
+      <span className={'st' + (projBad ? ' problem' : ' icon-only')} title={projText} aria-label={projText}>
         <Monitor size={13} />
-        {displays.length} {displays.length === 1 ? 'pantalla' : 'pantallas'} · Proyección:{' '}
-        {proj ? `${proj.label} (${proj.bounds.width}×${proj.bounds.height})` : 'sin asignar'}
+        {projBad && 'Proyección: sin asignar'}
       </span>
       <span className="spacer" />
       <UpdateChip />
       {r && (
-        <button className={'st st-eq' + (hot ? ' hot' : '')} onClick={() => setDialog('check')} title="Estado del equipo (abre GOD'S FAM CHECK)">
+        <button className={'st st-eq' + (hot ? ' hot' : '')} onClick={() => setDialog('check')} title={`Estado del equipo (abre GOD'S FAM CHECK)\nCPU ${r.cpuUse ?? '–'} %${r.cpuTemp != null ? ` · ${r.cpuTemp} °C` : ''} · GPU ${r.gpuUse != null ? `${r.gpuUse} %` : '–'}${r.gpuTemp != null ? ` · ${r.gpuTemp} °C` : ''}`}>
           <Activity size={13} />
-          CPU {r.cpuUse ?? '–'} %{r.cpuTemp != null ? ` · ${r.cpuTemp} °C` : ''} · GPU {r.gpuUse != null ? `${r.gpuUse} %` : '–'}{r.gpuTemp != null ? ` · ${r.gpuTemp} °C` : ''}
+          {hot && <>CPU {r.cpuUse ?? '–'} %{r.cpuTemp != null ? ` · ${r.cpuTemp} °C` : ''} · GPU {r.gpuUse != null ? `${r.gpuUse} %` : '–'}{r.gpuTemp != null ? ` · ${r.gpuTemp} °C` : ''}</>}
         </button>
       )}
       <span className="clock">{now.toLocaleTimeString('es-ES')}</span>

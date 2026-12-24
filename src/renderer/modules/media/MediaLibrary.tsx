@@ -10,6 +10,7 @@ import { projection, useProjection } from '../../state/projection'
 import { Badges, ContextMenu, MediaThumb } from './MediaTile'
 import { backgroundMenu } from './BackgroundPicker'
 import { serviceDrag } from '../../utils/serviceDrag'
+import { armPrepared, enterPrepared, projectIfArmed, typeAhead } from '../../utils/prepareThenProject'
 
 const plural = (n: number): string => (n === 1 ? '1 archivo' : `${n} archivos`)
 
@@ -179,27 +180,46 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
             Añade archivos con el botón «Añadir». Se enlazan desde su carpeta (no se copian), así que no los muevas ni los borres.
           </div>
         ) : (
-          <div className={'mgrid v-' + view}>
+          <div
+            className={'mgrid v-' + view}
+            onKeyDown={(e) => {
+              // buscar escribiendo: «coro» salta al primer archivo que empiece así
+              if (renaming || (e.target as HTMLElement).tagName === 'INPUT') return
+              const i = typeAhead(e, items.map((x) => x.name))
+              if (i === null) return
+              e.preventDefault()
+              e.stopPropagation()
+              if (i < 0) return
+              const it = items[i]
+              if (asItem) prepare(it)
+              else setSel(it)
+              const el = document.querySelector<HTMLElement>(`[data-media-tile="${it.id}"]`)
+              el?.focus()
+              el?.scrollIntoView({ block: 'nearest' })
+            }}
+          >
             {items.map((m) => (
               <div
                 key={m.id}
                 role="button"
                 tabIndex={0}
                 className={'bgtile big' + (sel?.id === m.id ? ' sel' : '')}
+                data-media-tile={m.id}
                 onKeyDown={(e) => {
                   if (renaming === m.id) return
-                  if (e.key === 'Enter') asItem ? showNow(m) : use(m, 'both')
+                  if (e.key === 'Enter') asItem ? enterPrepared(`media:${m.id}`, () => prepare(m)) : use(m, 'both')
                   if (e.key === 'F2') setRenaming(m.id)
                 }}
+                onMouseDown={(e) => asItem && armPrepared(e, (k) => k === `media:${m.id}`)}
                 onClick={() => (asItem ? prepare(m) : setSel(m))}
-                onDoubleClick={() => (asItem ? showNow(m) : use(m, 'both'))}
+                onDoubleClick={() => (asItem ? projectIfArmed() : use(m, 'both'))}
                 {...(asItem && renaming !== m.id ? serviceDrag(() => ({ kind: m.kind, refId: m.id, title: m.name })) : {})}
                 onContextMenu={(e) => {
                   e.preventDefault()
                   setSel(m)
                   setCtx({ m, x: e.clientX, y: e.clientY })
                 }}
-                title={asItem ? `${m.path}\nClic: a Preparado · Doble clic: proyectar ahora · Clic derecho: más opciones` : `${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
+                title={asItem ? `${m.path}\nClic o doble clic: a Preparado · Doble clic otra vez: proyectar · Escribir: buscar · Clic derecho: más opciones` : `${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
               >
                 <MediaThumb m={m} />
                 {asItem && m.kind === 'video' && m.loop && <span className="loop-badge" title="En bucle"><Repeat size={12} /></span>}

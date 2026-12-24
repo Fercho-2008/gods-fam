@@ -7,13 +7,15 @@ import { songToPresentation } from '../../state/loaders'
 import { projection } from '../../state/projection'
 import { listen } from '../../utils/events'
 import { serviceDrag } from '../../utils/serviceDrag'
+import { armPrepared, enterPrepared, projectIfArmed, typeAhead } from '../../utils/prepareThenProject'
+import { ContextMenu } from '../media/MediaTile'
 // se carga la primera vez que se abre (menos memoria al arrancar)
 const SongEditor = lazy(() => import('./SongEditor').then((m) => ({ default: m.SongEditor })))
 import { takeNewSongTitle } from '../../utils/newSong'
 
 /**
  * Biblioteca de canciones: lista a todo el ancho. Al elegir una canción, sus diapositivas aparecen en «Preparado»
- * (como en los programas de proyección habituales); doble clic la añade al servicio. Las acciones están en la barra de la biblioteca.
+ * (como en los programas de proyección habituales); doble clic sobre la ya preparada la proyecta. Al servicio: botón, arrastrar o clic derecho. Las acciones están en la barra de la biblioteca.
  */
 export function SongsLibrary(): JSX.Element {
   const { run, service, setService, notify, songsRevision, bumpSongs, settings, selectItem } = useApp()
@@ -23,6 +25,7 @@ export function SongsLibrary(): JSX.Element {
   const [selId, setSelId] = useState<string | null>(null)
   const [editor, setEditor] = useState<Song | 'new' | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const [ctx, setCtx] = useState<{ s: SongSummary; x: number; y: number } | null>(null)
   const sel = rows.find((r) => r.id === selId) ?? null
 
   const load = useCallback(async () => {
@@ -85,6 +88,29 @@ export function SongsLibrary(): JSX.Element {
     }, 'Canción eliminada')
   }
 
+  // teclado en la lista: flechas, Intro (preparar / proyectar) y buscar escribiendo («sub» → «Sublime gracia»)
+  const onListKey = (e: React.KeyboardEvent): void => {
+    const at = rows.findIndex((r) => r.id === selId)
+    let to = -1
+    if (e.key === 'ArrowDown') to = Math.min(rows.length - 1, at + 1)
+    else if (e.key === 'ArrowUp') to = Math.max(0, at - 1)
+    else if (e.key === 'Enter' && sel) {
+      e.preventDefault()
+      e.stopPropagation()
+      enterPrepared(`song:${sel.id}`, () => pick(sel.id))
+      return
+    } else {
+      const i = typeAhead(e, rows.map((r) => r.title))
+      if (i === null) return
+      to = i
+    }
+    e.preventDefault()
+    e.stopPropagation()
+    if (to < 0 || rows[to].id === selId) return
+    pick(rows[to].id)
+    document.querySelector(`[data-song-row="${rows[to].id}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
+
   return (
     <>
       <div className="lib-tools">
@@ -105,7 +131,7 @@ export function SongsLibrary(): JSX.Element {
           </button>
         </div>
         <span className="tool-sep" />
-        <button disabled={!sel} onClick={() => sel && addToService(sel)} title="Añade la canción elegida al servicio (también con doble clic)">
+        <button disabled={!sel} onClick={() => sel && addToService(sel)} title="Añade la canción elegida al servicio (también arrastrándola o con el clic derecho)">
           <ListPlus size={15} /> Añadir al servicio
         </button>
         <button disabled={!sel} onClick={() => sel && edit(sel.id)} title="Editar la letra y los datos de la canción elegida">
@@ -120,7 +146,7 @@ export function SongsLibrary(): JSX.Element {
           <Plus size={15} /> Nueva canción
         </button>
       </div>
-      <div className="panel-body" style={{ flex: 1, minHeight: 0 }}>
+      <div className="panel-body song-list" style={{ flex: 1, minHeight: 0 }} tabIndex={0} onKeyDown={onListKey} aria-label="Lista de canciones: escriba para buscar, Intro para preparar o proyectar">
         {rows.length === 0 ? (
           <div className="empty">
             <h4>{q || onlyFav ? 'Sin resultados' : 'Todavía no hay canciones'}</h4>
@@ -142,10 +168,17 @@ export function SongsLibrary(): JSX.Element {
                 <tr
                   key={s.id}
                   className={'r' + (s.id === selId ? ' sel' : '')}
+                  data-song-row={s.id}
+                  onMouseDown={(e) => armPrepared(e, (k) => k === `song:${s.id}`)}
                   onClick={() => pick(s.id)}
-                  onDoubleClick={() => addToService(s)}
+                  onDoubleClick={() => projectIfArmed()}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    pick(s.id)
+                    setCtx({ s, x: e.clientX, y: e.clientY })
+                  }}
                   {...serviceDrag(() => ({ kind: 'song', refId: s.id, title: s.title }))}
-                  title="Clic: ver en Preparado · Doble clic: añadir al servicio"
+                  title="Clic o doble clic: preparar · Doble clic otra vez: proyectar · Arrastrar: al servicio"
                 >
                   <td>
                     <button className="ghost icon" onClick={(e) => { e.stopPropagation(); toggleFav(s) }} aria-label="Favorita" title="Marcar como favorita">
@@ -162,6 +195,19 @@ export function SongsLibrary(): JSX.Element {
           </table>
         )}
       </div>
+      {ctx && (
+        <ContextMenu
+          at={ctx}
+          onClose={() => setCtx(null)}
+          items={[
+            { label: 'Proyectar ahora', onClick: () => void songToPresentation(ctx.s.id, settings).then((p) => projection.showNow(p)).catch((e) => notify(errMsg(e), 'error')) },
+            { label: 'Añadir al servicio', onClick: () => addToService(ctx.s) },
+            { label: 'Editar', onClick: () => edit(ctx.s.id) },
+            { label: ctx.s.favorite ? 'Quitar de favoritas' : 'Marcar como favorita', onClick: () => toggleFav(ctx.s) },
+            { label: 'Eliminar', onClick: () => remove(ctx.s) }
+          ]}
+        />
+      )}
       <Suspense fallback={null}>
       {editor && (
         <SongEditor

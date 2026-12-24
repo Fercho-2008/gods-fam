@@ -140,7 +140,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.textContent('.statusbar'), /correcta · esquema v14/)
+    assert.match(await page.getAttribute('.statusbar .st >> nth=0', 'aria-label'), /correcta · esquema v14/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -244,9 +244,11 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr').length === 2)
   })
 
-  await step('añadir al servicio (doble clic), duplicar y quitar', async () => {
-    await page.dblclick('table.grid td:has-text("Cuán Grande Es Él")')
-    await page.dblclick('table.grid td:has-text("Otra canción")')
+  await step('añadir al servicio (clic derecho), duplicar y quitar', async () => {
+    await page.click('table.grid td:has-text("Cuán Grande Es Él")', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Añadir al servicio")')
+    await page.click('table.grid td:has-text("Otra canción")', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Añadir al servicio")')
     await page.waitForFunction(() => document.querySelectorAll('.svc-item').length === 2)
     await page.click('.svc-item >> nth=0')
     await page.keyboard.press('Control+D')
@@ -799,7 +801,7 @@ try {
     assert.ok(id >= 1)
     const first = await page.locator('select >> nth=0').locator('option >> nth=1').getAttribute('value')
     await page.selectOption('select >> nth=0', first)
-    await page.waitForFunction(() => document.querySelector('.statusbar')?.textContent?.includes('Proyección: ') && !document.querySelector('.statusbar')?.textContent?.includes('sin asignar'))
+    await page.waitForFunction(() => [...document.querySelectorAll('.statusbar .st')].some((e) => /Proyección: /.test(e.getAttribute('aria-label') ?? '') && !/sin asignar/.test(e.getAttribute('aria-label') ?? '')))
     // diseño del programa: se cambia al momento, se guarda y se puede volver al clásico
     await page.click('.tabs-h button:has-text("General")')
     await page.click('.look-card:has-text("Moderno")')
@@ -1236,7 +1238,7 @@ try {
     await page.click('.svc-item:has-text("Juan 3:16-17")')
     await page.waitForFunction(() => document.querySelectorAll('.thumbs.prep .thumb').length === 2)
     await page.waitForSelector('table.grid td:has-text("Cuán Grande Es Él")')
-    assert.doesNotMatch(await page.textContent('.statusbar'), /sin asignar/)
+    assert.doesNotMatch([...await page.$$eval('.statusbar .st', (l) => l.map((e) => e.getAttribute('aria-label')))].join(' '), /sin asignar/)
   })
 
   await step('asistente «¿Qué canciones tenemos para hoy?»: elegir, ordenar, sin duplicados, confirmar; «No volver a mostrar» y reactivar', async () => {

@@ -55,6 +55,11 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
   useEffect(() => {
     document.documentElement.toggleAttribute('data-light', light)
   }, [light])
+  // textos de ayuda de los paneles (0.6.0): opcionales, activados por defecto
+  const hints = settings?.ui.hints !== false
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-nohints', !hints)
+  }, [hints])
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [service, setServiceRaw] = useState<ServiceWithItems | null>(null)
   // cada cambio del servicio queda en el historial de deshacer

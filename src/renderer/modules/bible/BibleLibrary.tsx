@@ -3,6 +3,7 @@ import { BookOpen, ChevronLeft, ChevronRight, FileDown, ListPlus, Search, Settin
 // se carga la primera vez que se abre (menos memoria al arrancar)
 const InsightPanel = lazy(() => import('./InsightPanel').then((m) => ({ default: m.InsightPanel })))
 import { serviceDrag } from '../../utils/serviceDrag'
+import { armPrepared, projectIfArmed } from '../../utils/prepareThenProject'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
@@ -499,10 +500,17 @@ export function BibleLibrary(): JSX.Element {
                     return { kind: 'bible', title: `${name} ${chapter}:${from}${to !== from ? `-${to}` : ''} (${abbrev})`, data: { bibleId, book, chapter, from, to } }
                   })}
                   onClick={(e) => clickVerse(v, e.shiftKey)}
-                  onDoubleClick={() =>
-                    bibleId && void run(() => api('bibles:passage', bibleId, { book, chapter, from: v.verse, to: v.verseTo })).then((p) => p && showNow(p))
+                  onMouseDown={(e) =>
+                    armPrepared(e, (k) => {
+                      // ¿este versículo ya estaba en Preparado (solo o dentro del pasaje preparado)?
+                      const pre = `bible:${bibleId}:${book}:${chapter}:`
+                      if (!k?.startsWith(pre)) return false
+                      const [a, z] = k.slice(pre.length).split('-').map(Number)
+                      return v.verse >= a && v.verse <= z
+                    })
                   }
-                  title="Clic: preparar · Mayús+clic: elegir varios · Doble clic: proyectar"
+                  onDoubleClick={() => projectIfArmed()}
+                  title="Clic o doble clic: preparar · Doble clic otra vez: proyectar · Mayús+clic: elegir varios"
                 >
                   <sup>{v.verseTo !== v.verse ? `${v.verse}-${v.verseTo}` : v.verse}</sup> {v.text || <span className="muted">(agrupado con el anterior)</span>}
                 </div>

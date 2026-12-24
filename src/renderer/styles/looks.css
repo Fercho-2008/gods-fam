@@ -252,10 +252,7 @@ html[data-look='mac'] {
 /* cabeceras: Preparado y En directo como cápsulas de color */
 [data-look='mac'] .panel-head { height: 34px; padding: 0 12px; box-shadow: none !important; }
 [data-look='mac'] .panel-head h2 { font-size: 13px; }
-[data-look='mac'] .panel-head.prep h2,
-[data-look='mac'] .panel-head.live h2 { padding: 3px 10px; border-radius: 999px; font-size: 12px; }
-[data-look='mac'] .panel-head.prep h2 { background: rgba(10, 132, 255, 0.2); color: #79b8ff; }
-[data-look='mac'] .panel-head.live h2 { background: rgba(255, 69, 58, 0.2); color: #ff8a82; }
+/* 0.6.0: «Preparado» / «En directo» como texto normal, sin pastilla de color */
 /* miniaturas en lista con esquinas */
 [data-look='mac'] .thumbs.slist .thumb.srow { margin: 2px 8px; border-radius: 9px; overflow: hidden; border: none; }
 /* biblioteca: pestañas como control segmentado dentro de una cápsula */

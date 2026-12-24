@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Wifi, WifiOff } from 'lucide-react'
 // icono de la aplicación (el logotipo con borde blanco se usa en el botón Logo y en la pantalla de inicio)
 import logo from '../assets/app-icon-64.png'
 import { Dropdown, type MenuEntry } from '../components/Dropdown'
@@ -90,7 +91,8 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
         { label: 'Copias de seguridad…', action: () => cmd.settings('backups') },
         { label: 'Comprobación y avisos…', action: () => cmd.settings('check') },
         { label: 'Plantillas de texto…', action: () => setDialog('templates') },
-        { label: 'Atajos de teclado', action: cmd.shortcuts }
+        { label: 'Atajos de teclado', action: cmd.shortcuts },
+        { label: 'Actualizaciones…', action: () => cmd.settings('update') }
       ],
       Ayuda: [
         { label: 'Atajos de teclado', shortcut: 'F1', action: cmd.shortcuts },
@@ -132,9 +134,8 @@ export function TitleBar({ cmd }: { cmd: Commands }): JSX.Element {
           </>
         ) : null}
       </div>
-      <span className={'net ' + (online ? 'on' : 'off')} title="GOD'S FAM funciona sin Internet. Solo se usa para funciones opcionales.">
-        <i />
-        {online ? 'Internet: sí' : 'Sin Internet · todo funciona igual'}
+      <span className={'net icon ' + (online ? 'on' : 'off')} title={(online ? 'Hay Internet.' : 'Sin Internet: todo funciona igual.') + " GOD'S FAM funciona sin Internet; solo se usa para funciones opcionales."} aria-label={online ? 'Internet: sí' : 'Sin Internet'}>
+        {online ? <Wifi size={13} /> : <WifiOff size={13} />}
       </span>
       <span className="ver">v{info?.version ?? '…'}</span>
       {open && <Dropdown anchor={open.rect} items={menus[open.name]} onClose={() => setOpen(null)} />}

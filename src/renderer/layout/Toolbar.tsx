@@ -9,7 +9,7 @@ import { SionToolbarButtons } from '../sion/SionUi'
 import { useApp } from '../state/AppState'
 
 /**
- * Barra de herramientas: archivo a la izquierda; «Enviar a directo» en el centro, bien visible; directo (alertas, logo, negro, blanco, limpiar, proyectar) a la derecha.
+ * Barra de herramientas: archivo a la izquierda; «Enviar a directo» en el centro, bien visible; directo (alertas, logo, negro, limpiar, proyectar; el blanco sigue con la tecla W) a la derecha.
  */
 export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
   const ps = useProjection()
@@ -75,10 +75,6 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
       <button className={act('black')} onClick={() => projection.toggleMode('black')} title="Pantalla en negro (B)">
         <Square {...ic} fill="#000" />
         Negro
-      </button>
-      <button className={act('white')} onClick={() => projection.toggleMode('white')} title="Pantalla en blanco (W)">
-        <Square {...ic} fill="#f4f1ec" />
-        Blanco
       </button>
       <button className={act('clear')} onClick={() => projection.toggleMode('clear')} title="Quita el texto y deja el fondo (C)">
         <MonitorOff {...ic} />
