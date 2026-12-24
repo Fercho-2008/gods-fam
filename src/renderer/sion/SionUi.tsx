@@ -14,7 +14,7 @@ import { useApp } from '../state/AppState'
 import { requestNewSong } from '../utils/newSong'
 import { sion } from './controller'
 import { speak, speakingLevel, SpeakerMissing } from './speaker'
-import { SionOrb } from './SionOrb'
+import { orbText, SionOrb } from './SionOrb'
 import { SionAura } from './SionAura'
 import { BrainPanel, EarsPanel, MemoryList, VoicePanel } from './BrainPanel'
 import { subscribeLog, todayLog } from './history'
@@ -23,7 +23,7 @@ import { getSion, subscribeSion, useSion } from './store'
 import './sion.css'
 
 const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
-const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, tint: 1, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true, natural: true, silent: false, alerts: true, favorites: [], reminders: { on: false, lead: 30, times: [{ day: 0, time: '11:00' }] } }
+const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, tint: 1, showText: true, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true, natural: true, silent: false, alerts: true, favorites: [], reminders: { on: false, lead: 30, times: [{ day: 0, time: '11:00' }] } }
 
 /** Modo «colocar la esfera arrastrando»: solo se entra desde el apartado Esfera del panel. */
 let placingNow = false
@@ -43,7 +43,7 @@ const usePlacing = (): boolean =>
 
 const ACTIVE = new Set(['waking', 'listening', 'processing', 'executing', 'speaking', 'error'])
 
-type SionCfg = { enabled: boolean; assistant: string; size: number; tint: number; position: string; posX: number; posY: number }
+type SionCfg = { enabled: boolean; assistant: string; size: number; tint: number; position: string; posX: number; posY: number; showText?: boolean; silent?: boolean }
 
 /**
  * Puente con la esfera flotante (encima de otros programas): manda el estado del asistente al proceso principal, que
@@ -71,7 +71,7 @@ function useFloatBridge(cfg: SionCfg | undefined): boolean {
       const v = speakingLevel()
       void api('sion:float', {
         status: s.status,
-        text: s.text.slice(0, 600),
+        text: orbText(s.status, s.text, cfg.showText !== false, cfg.silent).slice(0, 600),
         level: Math.min(1, Math.max(0, s.level || 0)),
         voice: v === null ? null : Math.min(4, Math.max(0, v)),
         assistant: cfg.assistant,
@@ -93,7 +93,7 @@ function useFloatBridge(cfg: SionCfg | undefined): boolean {
       unsub()
       clearInterval(t)
     }
-  }, [enabled, cfg?.assistant, cfg?.size, cfg?.tint, cfg?.position, cfg?.posX, cfg?.posY, focused])
+  }, [enabled, cfg?.assistant, cfg?.size, cfg?.tint, cfg?.position, cfg?.posX, cfg?.posY, cfg?.showText, cfg?.silent, focused])
   return enabled && !focused
 }
 
@@ -173,7 +173,7 @@ export function SionHost(): JSX.Element | null {
   return (
     <>
       {cfg.enabled && !placing && !away && <SionAura assistant={cfg.assistant} warm={warm} tint={cfg.tint} />}
-      {(!away || placing) && <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} warm={warm && !placing} />}
+      {(!away || placing) && <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} warm={warm && !placing} showText={cfg.showText !== false || cfg.silent} />}
     </>
   )
 }
@@ -397,6 +397,7 @@ export function SionDialog(): JSX.Element {
         <fieldset>
           <legend>Esfera</legend>
           <label className="row">Tamaño<Range min={160} max={400} step={10} value={cfg.size} onChange={(n) => set({ size: n })} /><span>{cfg.size} px</span></label>
+          <label className="row"><input type="checkbox" checked={cfg.showText !== false} onChange={(e) => set({ showText: e.target.checked })} /> Mostrar lo que dice junto a la esfera (si no, solo «Escuchando…», «Pensando…», «Respondiendo…»)</label>
           <label className="row">Tinte de pantalla<Range min={0.3} max={1.6} step={0.1} value={cfg.tint ?? 1} onChange={(n) => set({ tint: Math.round(n * 10) / 10 })} /><span>{(cfg.tint ?? 1) < 0.75 ? 'Suave' : (cfg.tint ?? 1) > 1.25 ? 'Fuerte' : 'Normal'}</span></label>
           <label className="row">
             Posición

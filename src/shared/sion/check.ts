@@ -25,6 +25,11 @@ export interface SionCheckInput {
   silent: boolean
   /** voces en español de Windows (la de reserva) */
   windowsVoices: number
+  /** nombres del micrófono y los cascos elegidos (para decir qué se comprobó) */
+  micLabel?: string
+  outLabel?: string
+  /** motivo del perfil del cerebro (dice si va en la tarjeta gráfica) */
+  brainWhy?: string
 }
 
 export function sionIssues(x: SionCheckInput): CheckItem[] {
@@ -63,4 +68,23 @@ export function checkSummary(items: CheckItem[]): string {
     ? `Hay ${plural(e.length, 'problema grave', 'problemas graves')}${w.length ? ` y ${plural(w.length, 'aviso', 'avisos')}` : ''}.`
     : `No hay nada grave. Hay ${plural(w.length, 'aviso', 'avisos')}.`
   return `${head} ${e.length ? 'El más importante' : 'El primero'}: ${clean(first.title)}. ${clean(first.fix)}.`
+}
+
+/**
+ * Lo que está bien del asistente, en frases cortas para la sección «Comprobado y bien» de CHECK
+ * (antes, si todo iba bien, SION no aparecía y parecía que no se comprobaba).
+ */
+export function sionPassed(x: SionCheckInput): string[] {
+  if (!x.enabled) return []
+  const bad = new Set(sionIssues(x).map((i) => i.title))
+  const out: string[] = []
+  const has = (s: string): boolean => [...bad].some((t) => t.includes(s))
+  if (x.mics > 0 && !x.micProblem && x.status !== 'error') out.push(`${x.name} escucha${x.micLabel ? ` con «${x.micLabel}»` : ''}.`)
+  if (!x.outProblem && x.outLabel) out.push(`${x.name} responde por «${x.outLabel}».`)
+  if (x.earsOn && (x.ears?.state === 'ready' || x.ears?.state === 'off')) out.push('Oídos mejorados instalados.')
+  if (x.naturalOn && (x.natural?.state === 'ready' || x.natural?.state === 'off')) out.push('Voz natural instalada.')
+  else if (x.windowsVoices > 0 && !has('voz')) out.push('Voz de Windows disponible.')
+  if (x.advanced && (x.brain?.state === 'ready' || x.brain?.state === 'off' || x.brain?.state === 'starting'))
+    out.push(`Modo avanzado: cerebro instalado${x.brain?.state === 'ready' ? ' y preparado' : ''}${x.brainWhy && /tarjeta gráfica/.test(x.brainWhy) ? ', en la tarjeta gráfica' : ''}.`)
+  return out
 }

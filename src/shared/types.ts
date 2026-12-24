@@ -167,6 +167,8 @@ export interface Settings {
     /** modo avanzado (cerebro local con IA) */
     advanced: boolean
     humor: 'none' | 'subtle' | 'more'
+    /** texto de lo que dice junto a la esfera (si no, solo el estado) */
+    showText: boolean
     ears: boolean
     natural: boolean
     silent: boolean

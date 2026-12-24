@@ -54,6 +54,7 @@ export type Intent =
   | { kind: 'explainLast' }
   | { kind: 'howTo'; question: string }
   | { kind: 'about' }
+  | { kind: 'identity' }
   | { kind: 'serviceClear'; sure?: boolean }
   | { kind: 'serviceDelete'; query: string; sure?: boolean }
   /** Fondo por defecto («pon de fondo montañas», «quita el fondo de la biblia»). query vacío = quitarlo. */
@@ -316,6 +317,8 @@ function interpretRaw(text: string): Intent {
     .trim()
   if (!t) return { kind: 'unknown', text }
   // «¿cómo se proyecta un versículo?», «¿dónde está…?»: pregunta de ayuda, ANTES que las órdenes (si no, «cómo proyecto…» proyectaría)
+  // «¿quién eres?»: respuesta fija (el cerebro pequeño contestaba cosas raras)
+  if (/^(quien eres|quien es usted|que eres|como te llamas|como se llama|cual es tu nombre|presentate|preséntate|quien te (ha )?(hecho|creado|programado)|de donde eres|eres una (ia|inteligencia artificial)|eres un robot)( tu| usted)?$/.test(t)) return { kind: 'identity' }
   if (/^(para que sirve|que es|que hace) (este programa|el programa|gods? fam|god s fam|esto)$|^que (puedes|sabes) hacer$/.test(t)) return { kind: 'about' }
   const how = howToQuestion(t)
   if (how) return { kind: 'howTo', question: text }

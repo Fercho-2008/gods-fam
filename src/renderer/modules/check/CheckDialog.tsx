@@ -73,6 +73,12 @@ export function CheckDialog(): JSX.Element {
                 </section>
               )
             })}
+          {!!report?.passed?.length && (
+            <section className="ck-sec ck-ok">
+              <h3>Comprobado y bien</h3>
+              {report.passed.map((s) => <p key={s} className="muted">✓ {s}</p>)}
+            </section>
+          )}
           {!!report?.skipped.length && (
             <section className="ck-sec ck-skip">
               <h3>No se pudo comprobar</h3>

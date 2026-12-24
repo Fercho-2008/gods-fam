@@ -9,6 +9,19 @@ import { getSion, useSion } from './store'
 import { OrbAnim, ORB_W } from './orb3d'
 import { speakingLevel } from './speaker'
 
+/**
+ * Texto que se ve junto a la esfera. Con «Mostrar lo que dice» apagado, solo el estado; los errores siempre, y en modo
+ * silencioso también el texto (es la única forma de ver la respuesta).
+ */
+export function orbText(status: string, text: string, showText: boolean, silent = false): string {
+  if (!text || showText || silent || status === 'error') return text
+  if (status === 'waking' || status === 'listening') return 'Escuchando…'
+  if (status === 'processing') return 'Pensando…'
+  if (status === 'executing') return 'Haciéndolo…'
+  if (status === 'speaking') return 'Respondiendo…'
+  return ''
+}
+
 const VISIBLE = new Set(['waking', 'listening', 'processing', 'executing', 'speaking', 'error'])
 
 /** Centro de la esfera (en px) limitado para que quede entera dentro de la ventana. */
@@ -22,7 +35,7 @@ export interface OrbPlacing {
   onCancel: () => void
 }
 
-export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placing, warm, voice: voiceOf = speakingLevel }: { assistant: AssistantId; size: number; position: string; posX?: number; posY?: number; placing?: OrbPlacing; warm?: boolean; /** volumen de la voz del asistente (la esfera flotante lo recibe de la ventana principal) */ voice?: () => number | null }): JSX.Element | null {
+export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placing, warm, voice: voiceOf = speakingLevel, showText = true }: { showText?: boolean; assistant: AssistantId; size: number; position: string; posX?: number; posY?: number; placing?: OrbPlacing; warm?: boolean; /** volumen de la voz del asistente (la esfera flotante lo recibe de la ventana principal) */ voice?: () => number | null }): JSX.Element | null {
   const v = useSion()
   const show = VISIBLE.has(v.status) || !!placing
   // posición libre (y la que se va arrastrando), en px del centro de la esfera
@@ -159,7 +172,7 @@ export function SionOrb({ assistant, size, position, posX = 50, posY = 70, placi
             <button onClick={placing.onCancel}>Cancelar</button>
           </div>
         ) : (
-          mounted && v.text && <div className={'sion-orb-text' + (v.status === 'error' ? ' err' : '')}>{v.text}</div>
+          mounted && orbText(v.status, v.text, showText) && <div className={'sion-orb-text' + (v.status === 'error' ? ' err' : '')}>{orbText(v.status, v.text, showText)}</div>
         )}
       </div>
     </>

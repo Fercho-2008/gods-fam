@@ -23,6 +23,8 @@ export interface CheckReport {
   items: CheckItem[]
   /** Comprobaciones que no se pudieron hacer (se informa y se sigue). */
   skipped: string[]
+  /** Lo comprobado que está bien (se enseña para que se vea qué se revisó; p. ej. el asistente de voz). */
+  passed?: string[]
 }
 
 export const CHECK_AREA_LABEL: Record<CheckArea, string> = {

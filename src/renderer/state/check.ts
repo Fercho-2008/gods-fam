@@ -8,7 +8,7 @@ import type { CheckItem, CheckReport, MonitorAlert, MonitorSnapshot } from '@sha
 import type { FeedConfig, MediaItem } from '@shared/types'
 import { api } from '../api'
 import { acquireFeed, releaseFeed } from './feeds'
-import { sionIssues } from '@shared/sion/check'
+import { sionIssues, sionPassed } from '@shared/sion/check'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { getSion } from '../sion/store'
 
@@ -58,10 +58,11 @@ export async function runCheck(startup = false): Promise<CheckReport> {
     await checkVideos(items, skipped).catch((e) => skipped.push(`Reproducción de vídeos: ${e instanceof Error ? e.message : e}`))
     if (startup) skipped.push('Cámaras: se prueban al pulsar «Volver a comprobar» (no se abren al iniciar).')
     else await checkFeeds(items, skipped).catch((e) => skipped.push(`Cámaras: ${e instanceof Error ? e.message : e}`))
-    await checkSion(items).catch((e) => skipped.push(`Asistente de voz: ${e instanceof Error ? e.message : e}`))
+    const passed: string[] = []
+    await checkSion(items, passed).catch((e) => skipped.push(`Asistente de voz: ${e instanceof Error ? e.message : e}`))
     const order = { error: 0, warning: 1, tip: 2 }
     items.sort((a, b) => order[a.level] - order[b.level])
-    const report: CheckReport = { ranAt: Date.now(), items, skipped }
+    const report: CheckReport = { ranAt: Date.now(), items, skipped, passed }
     set({ report, running: false, startupNotice: startup && items.some((i) => i.level !== 'tip') })
     return report
   } catch (e) {
@@ -178,7 +179,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 // ------------------------------------------------------------ asistente de voz (SION / SHALOM / EDÉN)
 
 /** Micrófono, cascos, oídos, voces, cerebro y silencio. Solo si el asistente está encendido. */
-async function checkSion(items: CheckItem[]): Promise<void> {
+async function checkSion(items: CheckItem[], passed: string[]): Promise<void> {
   const settings = await api('settings:get')
   const c = settings.sion
   if (!c?.enabled) return
@@ -192,10 +193,13 @@ async function checkSion(items: CheckItem[]): Promise<void> {
   ])
   const v = getSion()
   const a = ASSISTANTS[c.assistant] ?? ASSISTANTS.sion
-  for (const i of sionIssues({
+  const input = {
     enabled: true, name: a.name, status: v.status, statusText: v.text, micProblem: v.micProblem, outProblem: v.outProblem,
     mics: (devices ?? []).filter((d) => d.kind === 'audioinput').length,
     earsOn: !!c.ears, ears, naturalOn: !!c.natural, natural, advanced: !!c.advanced, brain, silent: !!c.silent,
-    windowsVoices: Array.isArray(voices) ? voices.length : 1
-  })) items.push(i)
+    windowsVoices: Array.isArray(voices) ? voices.length : 1,
+    micLabel: c.micLabel, outLabel: c.outLabel, brainWhy: (brain as { why?: string } | null)?.why
+  }
+  for (const i of sionIssues(input)) items.push(i)
+  passed.push(...sionPassed(input))
 }

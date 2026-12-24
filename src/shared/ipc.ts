@@ -240,6 +240,8 @@ export const SettingsSchema = z.object({
       size: z.number().int().min(160).max(400).default(280),
       /** Intensidad del tinte de pantalla y la línea del borde (0,3 suave – 1,6 fuerte; 1 = normal). */
       tint: z.number().min(0.3).max(1.6).default(1),
+      /** Texto de lo que dice junto a la esfera (por defecto sí); sin él solo se ve el estado: Escuchando…, Pensando…, Respondiendo… */
+      showText: z.boolean().default(true),
       position: z.enum(['bc', 'br', 'bl', 'c', 'tr', 'free']).default('bc'),
     /** centro de la esfera en % de la ventana (posición «free», colocada arrastrando) */
     posX: z.number().min(0).max(100).default(50),

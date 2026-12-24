@@ -5,7 +5,7 @@
  * Al cambiar la interfaz, actualizar este texto.
  */
 import { norm } from './interpret'
-import { USTED_RULE } from './persona'
+import { humorLine, USTED_RULE } from './persona'
 
 export interface HelpTopic {
   id: string
@@ -206,9 +206,12 @@ export function findHelp(question: string, max = 2): HelpTopic[] {
 }
 
 /** Para el cerebro: instrucciones fijas (se reutilizan entre preguntas). */
-export function helpSystemPrompt(humor: 'none' | 'subtle' | 'more' = 'subtle'): string {
-  void humor // el humor de la ayuda lo pone helpQuip (el cerebro pequeño no lo hacía)
-  return USTED_RULE + ' Eres SION, el asistente de GOD\'S FAM. Explicas cómo usar el programa A MANO, paso a paso, con claridad, como un buen profesor. ' +
+/**
+ * Instrucciones de la ayuda. Con el cerebro grande (PC de la iglesia) el humor lo inventa él (`brainHumor`); con el
+ * pequeño casi nunca lo hacía, así que allí la broma la pone helpQuip (lista escrita a mano).
+ */
+export function helpSystemPrompt(humor: 'none' | 'subtle' | 'more' = 'subtle', brainHumor = false): string {
+  return (brainHumor ? humorLine(humor, 'help') + ' ' : '') + USTED_RULE + ' Eres SION, el asistente de GOD\'S FAM. Explicas cómo usar el programa A MANO, paso a paso, con claridad, como un buen profesor. ' +
     'Hablas de usted, en español, con frases cortas y naturales (se van a decir en voz alta: sin listas con guiones, sin asteriscos ni títulos; ' +
     'puedes decir «primero», «después», «por último»). Usa SOLO la información de la ayuda que se te da: no inventes botones, menús ni funciones. ' +
     'Si la ayuda no responde a la pregunta, dilo con sinceridad y sugiere lo más parecido. No digas que el usuario me lo pida por voz salvo que lo pregunte.'

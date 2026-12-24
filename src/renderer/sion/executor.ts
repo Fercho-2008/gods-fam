@@ -8,7 +8,7 @@
  */
 import type { Presentation, ServiceItem, ServiceItemInput, ServiceWithItems, Settings } from '@shared/types'
 import { BOOKS } from '@shared/insight/books'
-import { ASSISTANTS } from '@shared/sion/assistants'
+import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import { commandVocabulary, norm, type BibleTarget, type Intent, type NamedHint } from '@shared/sion/interpret'
 import { nameScore } from '@shared/sion/names'
 import { feedPresentation, mediaPresentation } from '@shared/slides'
@@ -27,7 +27,7 @@ import { fixSteps, moveIndex, parsePrepAnswer, prepQuick, PREP_TOOLS, prepQuesti
 import { getObs } from '../state/obs'
 import type { ObsAction, ObsResult } from '@shared/obs'
 import { checkSummary } from '@shared/sion/check'
-import { cleanSay, humorLine, humorTemp } from '@shared/sion/persona'
+import { cleanSay, humorLine, humorTemp, PERSONAS } from '@shared/sion/persona'
 import { findHelp, helpQuip, HELP_ABOUT, helpPlain, helpSystemPrompt, helpUserMessage } from '@shared/sion/help'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
@@ -680,16 +680,28 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     }
     case 'about':
       return { say: HELP_ABOUT }
+    case 'identity': {
+      const id = (settings?.sion?.assistant ?? 'sion') as AssistantId
+      const fem = PERSONAS[id].female
+      const others = (Object.keys(ASSISTANTS) as AssistantId[]).filter((x) => x !== id).map((x) => ASSISTANTS[x].name).join(' y ')
+      return {
+        say: `Soy ${ASSISTANTS[id].name}, ${fem ? 'la asistente' : 'el asistente'} de voz de GOD'S FAM, el programa de proyección de la Iglesia Maranatha. ` +
+          'Puedo proyectar versículos, canciones y vídeos, buscar versículos por tema, preparar el servicio, explicarle un pasaje y enseñarle cómo se usa el programa. ' +
+          `Funciono en este ordenador, sin Internet. Mis compañeros son ${others}.`
+      }
+    }
     case 'howTo': {
       const topics = findHelp(intent.question)
       // modo avanzado: el cerebro lo explica con sus palabras (solo con la ayuda revisada); clásico: la ayuda tal cual
       if (settings?.sion?.advanced) {
+        // cerebro grande (PC de la iglesia): él mismo inventa las bromas; el pequeño usa la lista escrita a mano
+        const big = (await api('sion:brain').catch(() => null))?.model === 'qwen3-4b'
         const r = await api('sion:brainChat', [
-          { role: 'system', content: helpSystemPrompt(settings.sion.humor) },
+          { role: 'system', content: helpSystemPrompt(settings.sion.humor, big) },
           { role: 'user', content: helpUserMessage(intent.question, topics) }
         ], [], 320, humorTemp(settings.sion.humor)).catch(() => null)
         const say = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
-        if (say) return { say: (say + ' ' + (topics.length ? helpQuip(settings.sion.humor) : '')).trim() }
+        if (say) return { say: (say + ' ' + (topics.length && !big ? helpQuip(settings.sion.humor) : '')).trim() }
       }
       return { say: (helpPlain(topics) + ' ' + (topics.length ? helpQuip(settings?.sion?.humor) : '')).trim() }
     }
@@ -706,7 +718,7 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       if (!settings?.sion?.advanced) return { say: 'Para explicar versículos, active el modo avanzado en el panel de SION.' }
       const r = await api('sion:brainChat', [
         { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Explicas la Biblia con sencillez, con respeto y fiel al texto. Hablas de usted y en español. ' + humorLine(settings?.sion?.humor, 'bible') },
-        { role: 'user', content: `Explica en 3 o 4 frases cortas y sencillas qué enseña este pasaje y cómo se aplica a la vida. No cites otros versículos ni inventes datos históricos. Sin listas ni títulos.\n${intent.label}: «${intent.text.slice(0, BRAIN_TEXT)}»` }
+        { role: 'user', content: `Explica en 3 o 4 frases cortas y sencillas qué enseña este pasaje y cómo se aplica a la vida. No cites otros versículos ni inventes datos históricos. No añadas nombres de personas, pueblos ni lugares que no aparezcan en el texto. Sin listas ni títulos.\n${intent.label}: «${intent.text.slice(0, BRAIN_TEXT)}»` }
       ], [], 300, humorTemp(settings?.sion?.humor)).catch(() => null)
       const say = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
       if (!say) return { say: 'Perdone, ahora mismo no puedo explicarlo.' }

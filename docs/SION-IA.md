@@ -564,3 +564,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - 🔌 Falta que lo pruebe el usuario con hardware real: OBS real, móvil real (Sunday y pulsar y hablar), cámara por nombre, cerebro en la RTX 2060 de la iglesia.
 - Aplazados por el usuario: CHECK comprueba SION, perfiles completos; humor inventado por el cerebro en la ayuda (PC de la iglesia).
 - Siguiente: revisión final y unir jarvis → main para publicar 0.6.0 «SION inteligente» (solo con el OK del usuario).
+
+### 24-12-2026 ✅ Pedidos del usuario para la 0.6.0 (tras su prueba)
+- «¿Quién eres?» (y cómo te llamas, preséntate, quién te ha creado, eres una IA…): intención identity con respuesta fija según el asistente (antes el cerebro decía cosas raras). systemPrompt también dice qué hace y que no invente nada más sobre sí.
+- Explicaciones: prohibido añadir personas, pueblos o lugares que no estén en el texto (dijo «árabes y paganos» en Hebreos 11:2).
+- Ajuste sion.showText (por defecto sí): «Mostrar lo que dice junto a la esfera». Apagado → solo Escuchando…/Pensando…/Haciéndolo…/Respondiendo… (orbText, también en la esfera flotante); errores y modo silencioso siempre con texto.
+- CHECK × SION ya existía (sionIssues) pero solo salía lo que fallaba: ahora CheckReport.passed + sección «Comprobado y bien» (sionPassed: micrófono, cascos, oídos, voz, cerebro y si va en la tarjeta).
+- Ayuda con el cerebro grande (qwen3-4b, PC de la iglesia): helpSystemPrompt(humor, true) → el cerebro inventa las bromas y no se añade helpQuip. ❔ Sin probar con el 4B.
