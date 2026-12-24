@@ -354,7 +354,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('sion:engine', (_e, cmd) => ctx.sionEngine.send(cmd))
   handle('sion:brain', () => ctx.sionBrain.getStatus())
   handle('sion:brainDownload', () => ctx.sionBrain.download())
-  handle('sion:brainChat', (_e, messages, tools, max) => ctx.sionBrain.chat(messages, tools, max))
+  handle('sion:brainChat', (_e, messages, tools, max, temp) => ctx.sionBrain.chat(messages, tools, max, temp))
   handle('sion:brainStop', () => ctx.sionBrain.stop())
   handle('sion:ears', () => ctx.sionEars.getStatus())
   handle('sion:float', (_e, s) => ctx.sionFloat.update(s))

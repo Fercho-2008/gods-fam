@@ -196,14 +196,14 @@ export class SionBrain {
    * Una petición al cerebro (formato de chat con herramientas). Lo arranca si hace falta.
    * Devuelve el mensaje de respuesta (texto y/o herramientas pedidas). Nunca ejecuta nada: eso lo decide la capa de permisos.
    */
-  async chat(messages: unknown[], tools: unknown[], maxTokens = 400): Promise<{ message: unknown; speed: number | null }> {
+  async chat(messages: unknown[], tools: unknown[], maxTokens = 400, temperature = 0.25): Promise<{ message: unknown; speed: number | null }> {
     if (!this.enabled) throw new Error('El modo avanzado de SION está apagado.')
     await this.start()
     this.touch()
     const r = await fetch(`http://127.0.0.1:${this.port}/v1/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages, tools: tools.length ? tools : undefined, temperature: 0.25, top_p: 0.9, max_tokens: maxTokens, chat_template_kwargs: { enable_thinking: false } }),
+      body: JSON.stringify({ messages, tools: tools.length ? tools : undefined, temperature, top_p: 0.9, max_tokens: maxTokens, chat_template_kwargs: { enable_thinking: false } }),
       signal: AbortSignal.timeout(120000)
     })
     this.touch()

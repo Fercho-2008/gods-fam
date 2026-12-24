@@ -547,3 +547,8 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 ### 24-12-2026 ✅ Tercera prueba (registro 14:57–14:59)
 - La primera frase tardó ~25 s: el cerebro arrancaba al decir «Oye …» y leía sus instrucciones en frío (987 piezas en 23,6 s). Ahora, en modo avanzado, se prepara 4 s después de encender SION, y se cierra tras 20 minutos sin uso (antes 5).
 - «qué dice Salmo 23» (sin versículo) pedía un versículo: ahora lee el capítulo entero (readPassage) y, si es largo, lo resume (Salmo 23 resumido en ~10 s) y ofrece explicarlo. Al cerebro se le pasan como mucho 3000 letras.
+
+### 24-12-2026 ✅ «¿Cómo se hace…?» y humor
+- src/shared/sion/help.ts: ayuda revisada del programa (25 temas con los nombres reales de botones y menús: Toolbar, TitleBar, LibraryPanel, SongEditor, SettingsDialog). howToQuestion detecta «cómo se…», «cómo puedo…», «dónde está…», «para qué sirve…» ANTES que las órdenes; «para qué sirve este programa» → about. findHelp elige el tema; en modo avanzado el cerebro lo explica con sus palabras solo con esa ayuda (no inventa botones); en clásico se dice la ayuda tal cual.
+- Humor (petición del usuario): humorLine(humor, 'help'|'bible') y humorTemp (creatividad 0,3/0,5/0,8; sion:brainChat acepta temperatura). Versículos con «algo más»: humor de verdad sobre la vida diaria, nunca sobre Dios ni el texto (probado con Qwen 1.7B: sale bien). En la ayuda el 1.7B casi no hacía la broma → helpQuip: 12 frases escritas a mano, al azar sin repetir las 5 últimas (sutil: 1 de cada 2; algo más: siempre). El usuario acepta que el humor inventado por el cerebro en la ayuda quede para el PC de la iglesia (cerebro mayor).
+- Medido: ayuda con el cerebro 13–26 s en la 940M (lento: mejora con la GPU de la iglesia). cleanSay quita emojis.

@@ -159,7 +159,31 @@ export function cleanSay(text: string): string {
     text
       .replace(/<think>[\s\S]*?<\/think>/g, '')
       .replace(/[*_#`]+/g, '')
+      .replace(/\p{Extended_Pictographic}\uFE0F?/gu, '')
       .replace(/\s+/g, ' ')
       .trim()
   )
+}
+
+/**
+ * Humor del panel de SION aplicado a cada tipo de respuesta (petición del usuario, 24-12-2026):
+ * - ayuda («cómo se hace…»): bromas ligeras según el nivel, sin quitar claridad a los pasos;
+ * - Biblia (leer, resumir, explicar): tono cálido y cercano, NUNCA bromas sobre el texto bíblico.
+ */
+export function humorLine(humor: 'none' | 'subtle' | 'more' = 'subtle', place: 'help' | 'bible'): string {
+  if (place === 'bible') {
+    if (humor === 'none') return 'Tono sereno y respetuoso.'
+    return humor === 'more'
+      ? 'Explícalo CON HUMOR de verdad, como un predicador simpático que hace sonreír: usa una comparación graciosa de la vida diaria (el café, el tráfico, el móvil, la abuela, el lunes por la mañana…) o una exageración divertida al explicar la enseñanza y al aplicarla a la vida. Cada vez una broma distinta. El humor va sobre nosotros y la vida diaria, NUNCA se ríe de Dios, de Jesús ni del texto bíblico, y la enseñanza tiene que quedar clara y fiel. Siempre de usted, como mucho 5 frases.'
+      : 'Tono cálido y cercano; si encaja, una sonrisa ligera con un ejemplo de la vida diaria, nunca riéndote del texto bíblico.'
+  }
+  if (humor === 'none') return 'Sin bromas.'
+  return humor === 'more'
+    ? 'HUMOR: empieza con una broma corta sobre la situación (el técnico de sonido, las prisas del domingo, el hermano que siempre llega tarde…) y termina con otra frase graciosa; cada vez bromas distintas. Los pasos, en medio, claros y serios. Siempre de usted.'
+    : 'Termina con una frase breve, simpática y distinta cada vez (por ejemplo sobre el culto o la técnica). Siempre de usted.'
+}
+
+/** Creatividad del cerebro según el humor: más alta = bromas distintas cada vez (los pasos y el texto no cambian). */
+export function humorTemp(humor: 'none' | 'subtle' | 'more' = 'subtle'): number {
+  return humor === 'more' ? 0.8 : humor === 'subtle' ? 0.5 : 0.3
 }

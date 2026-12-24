@@ -4,6 +4,7 @@
  * solo hay proyección si la frase lo pide expresamente («proyecta…», «ponlo en directo»…).
  * Para añadir una orden nueva basta con una regla más en `RULES` o en `contentIntent`.
  */
+import { howToQuestion } from './help'
 import { BOOKS } from '../insight/books'
 import { ASSISTANTS, type AssistantId } from './assistants'
 
@@ -51,6 +52,8 @@ export type Intent =
   | { kind: 'verseRead'; ref: BibleTarget; explain: boolean }
   | { kind: 'verseExplain'; ref: BibleTarget; label: string; text: string }
   | { kind: 'explainLast' }
+  | { kind: 'howTo'; question: string }
+  | { kind: 'about' }
   | { kind: 'serviceClear'; sure?: boolean }
   | { kind: 'serviceDelete'; query: string; sure?: boolean }
   /** Fondo por defecto («pon de fondo montañas», «quita el fondo de la biblia»). query vacío = quitarlo. */
@@ -312,6 +315,10 @@ function interpretRaw(text: string): Intent {
     .replace(/\s+/g, ' ')
     .trim()
   if (!t) return { kind: 'unknown', text }
+  // «¿cómo se proyecta un versículo?», «¿dónde está…?»: pregunta de ayuda, ANTES que las órdenes (si no, «cómo proyecto…» proyectaría)
+  if (/^(para que sirve|que es|que hace) (este programa|el programa|gods? fam|god s fam|esto)$|^que (puedes|sabes) hacer$/.test(t)) return { kind: 'about' }
+  const how = howToQuestion(t)
+  if (how) return { kind: 'howTo', question: text }
   const mem = memoryIntent(text, t)
   if (mem) return mem
   if (PROJECT_ALONE.test(t)) return { kind: 'project' }

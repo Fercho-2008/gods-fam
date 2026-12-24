@@ -468,7 +468,9 @@ export const ipcSchemas = {
   'sion:brainChat': z.tuple([
     z.array(z.looseObject({ role: z.enum(['system', 'user', 'assistant', 'tool']), content: z.string().max(20000).nullable().optional() })).min(1).max(80),
     z.array(z.looseObject({ type: z.literal('function') })).max(40),
-    z.number().int().min(16).max(2000).optional()
+    z.number().int().min(16).max(2000).optional(),
+    /** creatividad (0,25 órdenes y servicio; más alta en explicaciones con humor, para que no repita las mismas bromas) */
+    z.number().min(0).max(1.2).optional()
   ]),
   'sion:brainStop': z.tuple([]),
   'sion:ears': z.tuple([]),

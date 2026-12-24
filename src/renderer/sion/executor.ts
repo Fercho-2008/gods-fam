@@ -27,7 +27,8 @@ import { fixSteps, moveIndex, parsePrepAnswer, prepQuick, PREP_TOOLS, prepQuesti
 import { getObs } from '../state/obs'
 import type { ObsAction, ObsResult } from '@shared/obs'
 import { checkSummary } from '@shared/sion/check'
-import { cleanSay } from '@shared/sion/persona'
+import { cleanSay, humorLine, humorTemp } from '@shared/sion/persona'
+import { findHelp, helpQuip, HELP_ABOUT, helpPlain, helpSystemPrompt, helpUserMessage } from '@shared/sion/help'
 import { DEFAULT_ALERT, DEFAULT_CLOCK } from '@shared/overlay'
 
 export type Pending =
@@ -662,7 +663,7 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
         read = `${label} es largo. Empieza así: «${first.length > LONG_VERSE ? first.slice(0, first.lastIndexOf(' ', LONG_VERSE)) + '…' : first}».`
         if (settings?.sion?.advanced) {
           const r = await api('sion:brainChat', [
-            { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Hablas de usted y en español.' },
+            { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Hablas de usted y en español. ' + humorLine(settings?.sion?.humor, 'bible') },
             { role: 'user', content: `Resume en una o dos frases cortas lo que dice este pasaje, fiel al texto, sin explicarlo ni añadir nada.\n${label}: «${text.slice(0, BRAIN_TEXT)}»` }
           ], [], 140).catch(() => null)
           const sum = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
@@ -677,6 +678,21 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       if (!settings?.sion?.advanced) return { say: read }
       return { say: `${read} ¿Quiere que se lo explique?`, ask: { type: 'confirm-intent', intent: { kind: 'verseExplain', ref: r2, label, text } } }
     }
+    case 'about':
+      return { say: HELP_ABOUT }
+    case 'howTo': {
+      const topics = findHelp(intent.question)
+      // modo avanzado: el cerebro lo explica con sus palabras (solo con la ayuda revisada); clásico: la ayuda tal cual
+      if (settings?.sion?.advanced) {
+        const r = await api('sion:brainChat', [
+          { role: 'system', content: helpSystemPrompt(settings.sion.humor) },
+          { role: 'user', content: helpUserMessage(intent.question, topics) }
+        ], [], 320, humorTemp(settings.sion.humor)).catch(() => null)
+        const say = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
+        if (say) return { say: (say + ' ' + (topics.length ? helpQuip(settings.sion.humor) : '')).trim() }
+      }
+      return { say: (helpPlain(topics) + ' ' + (topics.length ? helpQuip(settings?.sion?.humor) : '')).trim() }
+    }
     case 'explainLast': {
       const ref = mem.bible?.ref
       if (!ref) return { say: '¿Qué versículo le explico? Dígame, por ejemplo, «explícame Juan 3:16».' }
@@ -689,9 +705,9 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
     case 'verseExplain': {
       if (!settings?.sion?.advanced) return { say: 'Para explicar versículos, active el modo avanzado en el panel de SION.' }
       const r = await api('sion:brainChat', [
-        { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Explicas la Biblia con sencillez, con respeto y fiel al texto. Hablas de usted y en español.' },
+        { role: 'system', content: 'Eres SION, el asistente de GOD\'S FAM en una iglesia cristiana evangélica. Explicas la Biblia con sencillez, con respeto y fiel al texto. Hablas de usted y en español. ' + humorLine(settings?.sion?.humor, 'bible') },
         { role: 'user', content: `Explica en 3 o 4 frases cortas y sencillas qué enseña este pasaje y cómo se aplica a la vida. No cites otros versículos ni inventes datos históricos. Sin listas ni títulos.\n${intent.label}: «${intent.text.slice(0, BRAIN_TEXT)}»` }
-      ], [], 260).catch(() => null)
+      ], [], 300, humorTemp(settings?.sion?.humor)).catch(() => null)
       const say = cleanSay(((r?.message ?? {}) as { content?: string | null }).content ?? '')
       if (!say) return { say: 'Perdone, ahora mismo no puedo explicarlo.' }
       return { say: `${say} ¿Quiere que lo proyecte?`, ask: { type: 'confirm-intent', intent: { kind: 'bible', ref: intent.ref, project: true } } }
