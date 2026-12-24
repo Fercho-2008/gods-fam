@@ -212,6 +212,8 @@ export const SettingsSchema = z.object({
       /** 1 = muy tolerante … 5 = muy exigente al reconocer «Oye …». */
       sensitivity: z.number().int().min(1).max(5).default(3),
       size: z.number().int().min(160).max(400).default(280),
+      /** Intensidad del tinte de pantalla y la línea del borde (0,3 suave – 1,6 fuerte; 1 = normal). */
+      tint: z.number().min(0.3).max(1.6).default(1),
       position: z.enum(['bc', 'br', 'bl', 'c', 'tr', 'free']).default('bc'),
     /** centro de la esfera en % de la ventana (posición «free», colocada arrastrando) */
     posX: z.number().min(0).max(100).default(50),
@@ -442,6 +444,7 @@ export const ipcSchemas = {
       position: z.string().max(10),
       posX: z.number().min(0).max(100),
       posY: z.number().min(0).max(100),
+      tint: z.number().min(0.3).max(1.6),
       focused: z.boolean()
     })
   ]),

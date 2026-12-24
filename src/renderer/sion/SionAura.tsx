@@ -19,23 +19,31 @@ const MOVES: Record<string, Keyframe[]> = {
   l: [{ transform: 'translateY(250%) scaleY(-1)' }, { transform: 'translateY(-100%) scaleY(-1)' }]
 }
 
-export function SionAura({ assistant, warm }: { assistant: AssistantId; warm?: boolean }): JSX.Element {
+export function SionAura({ assistant, warm, flash, tint: strength = 1 }: { assistant: AssistantId; warm?: boolean; /** intensidad del tinte (ajuste sion.tint) */ tint?: number; /** cada cambio repite el destello (la esfera flotante lo pide al aparecer) */ flash?: number }): JSX.Element {
   const v = useSion()
   const prev = useRef(v.status)
   const box = useRef<HTMLDivElement>(null)
   const tint = useRef<HTMLElement>(null)
   const edges = useRef<Record<string, HTMLElement | null>>({})
 
+  const play = (): void => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    box.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.06 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 2600, easing: 'ease-out' })
+    tint.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 2600, easing: 'ease-out' })
+    if (!reduced) for (const [k, el] of Object.entries(edges.current)) el?.animate(MOVES[k], { duration: 1500, easing: EASE })
+  }
   useEffect(() => {
     const was = prev.current
     prev.current = v.status
     // despertar de verdad (desde la espera), no la reapertura tras una pregunta
-    if (!AWAKE.has(v.status) || !(was === 'idle' || was === 'off' || was === 'error')) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    box.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 1900, easing: 'ease-out' })
-    tint.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: 1900, easing: 'ease-out' })
-    if (!reduced) for (const [k, el] of Object.entries(edges.current)) el?.animate(MOVES[k], { duration: 1500, easing: EASE })
+    if (flash !== undefined) return // en la ventana flotante el destello lo marca «flash» (cuando ya se ve)
+    if (AWAKE.has(v.status) && (was === 'idle' || was === 'off' || was === 'error')) play()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.status])
+  useEffect(() => {
+    if (flash) play()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flash])
 
   // ensayo invisible (1 % de opacidad): misma animación, para que la primera de verdad vaya fluida
   useEffect(() => {
@@ -47,7 +55,7 @@ export function SionAura({ assistant, warm }: { assistant: AssistantId; warm?: b
 
   const a = ASSISTANTS[assistant]
   const rgb = (c: number[]): string => `${c[0]}, ${c[1]}, ${c[2]}`
-  const style = { '--au-a': rgb(a.colors[0]), '--au-b': rgb(a.colors[1]) } as React.CSSProperties
+  const style = { '--au-a': rgb(a.colors[0]), '--au-b': rgb(a.colors[1]), '--au-k': String(strength) } as React.CSSProperties
   return (
     <>
       <div className={'sion-aura-hold' + (AWAKE.has(v.status) ? ' on' : '')} style={style} aria-hidden="true" />

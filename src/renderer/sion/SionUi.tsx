@@ -20,7 +20,7 @@ import { getSion, subscribeSion, useSion } from './store'
 import './sion.css'
 
 const rgb = (c: number[]): string => `rgb(${c[0]},${c[1]},${c[2]})`
-const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true }
+const DEFAULTS = { enabled: false, wake: true, button: true, assistant: 'sion', micId: '', micLabel: '', outId: '', outLabel: '', volume: 0.9, rate: 1, sensitivity: 3, size: 280, tint: 1, position: 'bc', posX: 50, posY: 70, advanced: false, humor: 'subtle', ears: true }
 
 /** Modo «colocar la esfera arrastrando»: solo se entra desde el apartado Esfera del panel. */
 let placingNow = false
@@ -40,7 +40,7 @@ const usePlacing = (): boolean =>
 
 const ACTIVE = new Set(['waking', 'listening', 'processing', 'executing', 'speaking', 'error'])
 
-type SionCfg = { enabled: boolean; assistant: string; size: number; position: string; posX: number; posY: number }
+type SionCfg = { enabled: boolean; assistant: string; size: number; tint: number; position: string; posX: number; posY: number }
 
 /**
  * Puente con la esfera flotante (encima de otros programas): manda el estado del asistente al proceso principal, que
@@ -76,6 +76,7 @@ function useFloatBridge(cfg: SionCfg | undefined): boolean {
         position: cfg.position,
         posX: Math.min(100, Math.max(0, cfg.posX)),
         posY: Math.min(100, Math.max(0, cfg.posY)),
+        tint: Math.min(1.6, Math.max(0.3, cfg.tint ?? 1)),
         focused
       }).catch(() => undefined)
     }
@@ -89,7 +90,7 @@ function useFloatBridge(cfg: SionCfg | undefined): boolean {
       unsub()
       clearInterval(t)
     }
-  }, [enabled, cfg?.assistant, cfg?.size, cfg?.position, cfg?.posX, cfg?.posY, focused])
+  }, [enabled, cfg?.assistant, cfg?.size, cfg?.tint, cfg?.position, cfg?.posX, cfg?.posY, focused])
   return enabled && !focused
 }
 
@@ -164,7 +165,7 @@ export function SionHost(): JSX.Element | null {
   if (!cfg || (!cfg.enabled && !placing)) return null
   return (
     <>
-      {cfg.enabled && !placing && !away && <SionAura assistant={cfg.assistant} warm={warm} />}
+      {cfg.enabled && !placing && !away && <SionAura assistant={cfg.assistant} warm={warm} tint={cfg.tint} />}
       {(!away || placing) && <SionOrb assistant={cfg.assistant} size={cfg.size} position={cfg.position} posX={cfg.posX} posY={cfg.posY} placing={placing} warm={warm && !placing} />}
     </>
   )
@@ -377,6 +378,7 @@ export function SionDialog(): JSX.Element {
         <fieldset>
           <legend>Esfera</legend>
           <label className="row">Tamaño<Range min={160} max={400} step={10} value={cfg.size} onChange={(n) => set({ size: n })} /><span>{cfg.size} px</span></label>
+          <label className="row">Tinte de pantalla<Range min={0.3} max={1.6} step={0.1} value={cfg.tint ?? 1} onChange={(n) => set({ tint: Math.round(n * 10) / 10 })} /><span>{(cfg.tint ?? 1) < 0.75 ? 'Suave' : (cfg.tint ?? 1) > 1.25 ? 'Fuerte' : 'Normal'}</span></label>
           <label className="row">
             Posición
             <select value={cfg.position} onChange={(e) => set({ position: e.target.value as typeof cfg.position })}>

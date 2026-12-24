@@ -175,6 +175,7 @@ export interface Settings {
     rate: number
     sensitivity: number
     size: number
+    tint: number
     position: 'bc' | 'br' | 'bl' | 'c' | 'tr' | 'free'
     posX: number
     posY: number
