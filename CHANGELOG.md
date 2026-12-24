@@ -4,6 +4,43 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-24 «SION inteligente»
+
+### Añadido
+- **SION con inteligencia (modo avanzado, opcional)**: un cerebro que funciona en este ordenador, sin Internet (se descarga
+  una sola vez). Conversa, entiende órdenes dichas de cualquier forma, lee y **explica versículos** («¿qué dice Juan 3:16?»,
+  «explícamelo»; si el pasaje es largo, lo resume), prepara el servicio pensando («pon primero esta», «déjame pensar»),
+  responde a **«¿cómo se hace…?»** explicando los pasos del programa y a **«¿quién eres?»**. Con humor opcional
+  (sin bromas / sutil / algo más). En ordenadores con tarjeta gráfica potente usa un cerebro más grande en la tarjeta.
+- **Oídos mejorados** (entiende mejor nombres de canciones y citas) y **voz natural**, en los dos modos.
+- SION puede **borrar y vaciar servicios** por voz (pregunta antes), contesta «sí» o «no» al momento y lee las respuestas
+  largas enteras.
+- **External Projection**: la letra de lo que se proyecta para el directo en OBS, vMix, Streamlabs o cualquier programa con
+  fuente «Navegador», con fondo transparente, sin capturadora ni croma. Va sola. Estilos «Franja oscura abajo», «Franja con
+  imagen de marco» e «Igual que la proyección»; fondo transparente, de color o con un archivo, transparencia, alto, posición,
+  marco (borde, color, grosor, esquinas, separación), fuente, tamaño, color, sombra o contorno y la cita. Funciona con el
+  programa de directo en este ordenador o en otro de la red (enlace con clave). Pasos explicados dentro de su ventana.
+- **Guía rápida** de 4 pasos la primera vez que se abre el programa (servicio, Preparado, Enviar a directo, Negro);
+  se repite en Ayuda → Guía rápida para empezar.
+- Opción del asistente **«Mostrar lo que dice junto a la esfera»** (activada): apagada, solo se ve «Escuchando…»,
+  «Pensando…» o «Respondiendo…».
+- **GOD'S FAM CHECK** enseña también lo que está bien del asistente (micrófono, cascos, oídos, voz, cerebro).
+- La esfera del asistente aparece **encima de otros programas** cuando GOD'S FAM está detrás, botón **Silenciar SION**,
+  avisos hablados del directo y recordatorios antes del culto (apagados por defecto).
+
+### Cambiado
+- Un solo diseño del programa: el **estilo Mac** (se quitan Clásico y Moderno).
+- SION siempre trata de usted y no inventa datos en las explicaciones (avisa de que son orientativas).
+
+### Corregido
+- Si la tarjeta gráfica no consigue arrancar el cerebro, pasa solo al procesador y lo recuerda.
+- Las respuestas largas de SION ya no se cortan a mitad.
+
+### Problemas conocidos
+- En ordenadores modestos el modo avanzado tarda en contestar (10–25 s en explicaciones y ayuda); con tarjeta gráfica
+  potente es mucho más rápido. Las órdenes normales siguen siendo inmediatas.
+- External Projection y el cerebro en la tarjeta gráfica aún no se han probado con OBS y la tarjeta reales de la iglesia.
+
 ## [0.5.0] - 2026-12-23
 
 ### Añadido
