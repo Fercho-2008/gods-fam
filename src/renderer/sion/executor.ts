@@ -23,7 +23,7 @@ import { reopenFeeds } from '../state/feeds'
 import { lostFeeds } from '../state/liveWatch'
 import { recordStep, redoLast, snapshot, todayLog, undoLast } from './history'
 import { findFavorite, logSummary } from '@shared/sion/log'
-import { parsePrepAnswer, prepQuestion, type PrepStage } from '@shared/sion/prepare'
+import { fixSteps, moveIndex, parsePrepAnswer, prepQuick, PREP_TOOLS, prepQuestion, prepSystemPrompt, prepUserMessage, stepsFromCalls, type PrepContext, type PrepStage, type PrepStep } from '@shared/sion/prepare'
 import { getObs } from '../state/obs'
 import type { ObsAction, ObsResult } from '@shared/obs'
 import { checkSummary } from '@shared/sion/check'
@@ -34,7 +34,7 @@ export type Pending =
   | { type: 'choose-item'; options: Candidate[]; project: boolean }
   | { type: 'confirm-intent'; intent: Intent }
   /** Preparando el servicio: en qué paso va (canciones, fuentes, medios) y si ya añadió algo en él. */
-  | { type: 'prep'; stage: PrepStage; again: boolean; added: number }
+  | { type: 'prep'; stage: PrepStage; again: boolean; added: number; last?: string; waitUntil?: number }
 
 /** Acciones de la interfaz que el asistente puede pedir (las da la ventana principal). */
 export interface Actions {
@@ -65,6 +65,8 @@ interface Memory {
 const PENDING_MS = 25000
 /** Preparando el servicio se piensa más los títulos: se espera más la respuesta. */
 const PREP_MS = 60000
+/** «Déjame pensar»: espera en silencio hasta 2 minutos. */
+const PREP_WAIT_MS = 120000
 const CONTEXT_MS = 3 * 60000
 const mem: Memory = { bible: null, pending: null, at: 0 }
 
@@ -337,56 +339,151 @@ async function doObs(intent: ObsIntent): Promise<Reply> {
   }
 }
 
-/** Un paso de «prepara el servicio»: añade lo dicho y pregunta lo siguiente. */
+/** Un paso de «prepara el servicio»: entiende la respuesta (con el cerebro en modo avanzado), la hace y pregunta lo siguiente. */
 async function doPrepare(text: string, p: Extract<Pending, { type: 'prep' }>, settings: Settings | null, actions?: Actions): Promise<Reply> {
   const svc = actions?.service?.()
   if (!svc || !actions?.setService) return { say: 'No hay ningún servicio abierto.' }
-  const ans = parsePrepAnswer(text)
   const finish = (added: number): Reply => {
     const n = actions.service?.()?.items.length ?? 0
-    return { say: added ? `Listo. He añadido ${added === 1 ? 'una cosa' : `${added} cosas`}; el servicio tiene ${n === 1 ? 'un elemento' : `${n} elementos`}.` : 'De acuerdo, no añado nada más.' }
+    return { say: added ? `Listo. He añadido ${added === 1 ? 'una cosa' : `${added} cosas`}; el servicio tiene ${n === 1 ? 'un elemento' : `${n} elementos`}.` : 'De acuerdo, lo dejo así.' }
   }
-  if (ans.type === 'stop') return finish(p.added)
-  const nextStage = async (added: number, lead = ''): Promise<Reply> => {
-    if (p.stage === 2) return { say: `${lead}${finish(added).say}`.trim() }
-    const stage = (p.stage + 1) as PrepStage
-    const names = stage === 1 ? (await loadCatalog()).filter((c) => c.kind === 'camera').map((c) => c.title) : []
-    // sin cámaras configuradas no se pregunta por ellas
-    if (stage === 1 && !names.length) return nextStageFrom(2, added, lead)
-    return { say: `${lead}${prepQuestion(stage, false, names)}`, ask: { type: 'prep', stage, again: false, added } }
+  const stageKinds = (stage: PrepStage): NamedHint[] => (stage === 0 ? ['song'] : stage === 1 ? ['camera'] : ['video', 'image'])
+  const catalog = await loadCatalog()
+  const cameras = catalog.filter((c) => c.kind === 'camera').map((c) => c.title)
+  const ask = (stage: PrepStage, again: boolean, added: number, lead = '', extra: Partial<Extract<Pending, { type: 'prep' }>> = {}): Reply => ({
+    say: `${lead} ${prepQuestion(stage, again, stage === 1 ? cameras : [])}`.trim(),
+    ask: { type: 'prep', stage, again, added, ...extra }
+  })
+  const nextStage = (added: number, lead = ''): Reply => {
+    let stage = p.stage
+    do {
+      if (stage === 2) return { say: `${lead} ${finish(added).say}`.trim() }
+      stage = (stage + 1) as PrepStage
+    } while (stage === 1 && !cameras.length) // sin cámaras configuradas no se pregunta por ellas
+    return ask(stage, false, added, lead)
   }
-  const nextStageFrom = (stage: PrepStage, added: number, lead: string): Reply => ({ say: `${lead}${prepQuestion(stage, false)}`, ask: { type: 'prep', stage, again: false, added } })
-  if (ans.type === 'skip') return nextStage(p.added)
-  // títulos: primero todo junto (el título puede llevar «y»), luego por partes
-  const kinds: NamedHint[] = p.stage === 0 ? ['song'] : p.stage === 1 ? ['camera'] : ['video', 'image']
-  const pool = (await loadCatalog()).filter((c) => kinds.includes(c.kind))
-  const best = (q: string): Candidate | null => pool.map((c) => ({ c, s: nameScore(q, c.title) })).filter((x) => x.s >= 0.6).sort((a, b) => b.s - a.s)[0]?.c ?? null
-  const whole = ans.names.length > 1 ? pool.find((c) => Math.min(nameScore(ans.whole, c.title), nameScore(c.title, ans.whole)) >= 0.9) : null
-  const wanted = whole ? [{ q: ans.whole, c: whole }] : ans.names.map((q) => ({ q, c: best(q) }))
+
   let cur = svc
-  const added: string[] = []
+  let addedNow = 0
+  const said: string[] = []
   const missing: string[] = []
-  for (const w of wanted) {
-    if (!w.c) {
-      missing.push(w.q)
-      continue
+  let last = p.last
+  const addTitles = async (names: string[], kinds: NamedHint[], whole?: string): Promise<void> => {
+    const pool = catalog.filter((c) => kinds.includes(c.kind))
+    const best = (q: string): Candidate | null => pool.map((c) => ({ c, s: nameScore(q, c.title) })).filter((x) => x.s >= 0.6).sort((a, b) => b.s - a.s)[0]?.c ?? null
+    // todo junto primero (el título puede llevar «y»), luego por partes
+    const wholeHit = whole && names.length > 1 ? pool.find((c) => Math.min(nameScore(whole, c.title), nameScore(c.title, whole)) >= 0.9) : null
+    const wanted = wholeHit ? [{ q: whole!, c: wholeHit }] : names.map((q) => ({ q, c: best(q) }))
+    const added: string[] = []
+    for (const w of wanted) {
+      const r = w.c ? await serviceInput({ kind: 'named', query: w.c.title, hint: w.c.kind, project: false }, settings) : null
+      if (!w.c || !r || typeof r === 'string') {
+        missing.push(w.q)
+        continue
+      }
+      const before = new Set(cur.items.map((x) => x.id))
+      cur = await api('services:addItem', cur.id, r.input)
+      lastAdded.push(...cur.items.filter((x) => !before.has(x.id)).map((x) => x.id))
+      added.push(w.c.title)
+      last = w.c.title
     }
-    const r = await serviceInput({ kind: 'named', query: w.c.title, hint: w.c.kind, project: false }, settings)
-    if (typeof r === 'string') {
-      missing.push(w.q)
-      continue
-    }
-    const before = new Set(cur.items.map((x) => x.id))
-    cur = await api('services:addItem', cur.id, r.input)
-    lastAdded.push(...cur.items.filter((x) => !before.has(x.id)).map((x) => x.id))
-    added.push(w.c.title)
+    addedNow += added.length
+    if (added.length) said.push(`Añadido: ${listJoin(added)}.`)
   }
-  if (added.length) actions.setService(cur)
-  const total = p.added + added.length
-  const lead = [added.length ? `Añadido: ${listJoin(added)}.` : '', missing.length ? `No encuentro ${listJoin(missing.map((m) => `«${m}»`))}.` : ''].filter(Boolean).join(' ')
-  return { say: `${lead} ${prepQuestion(p.stage, true)}`.trim(), ask: { type: 'prep', stage: p.stage, again: true, added: total } }
+  const findItem = (title: string): number => {
+    const q = /^(esta|esa|este|ese|la ultima|lo ultimo|la que he dicho)$/i.test(norm(title)) && last ? last : title
+    const scored = cur.items.map((it, i) => ({ i, s: Math.max(nameScore(q, it.title), last && norm(q) === norm(last) && it.title === last ? 1 : 0) })).filter((x) => x.s >= 0.5)
+    // del mismo título puede haber varios: el último añadido
+    return scored.sort((a, b) => b.s - a.s || b.i - a.i)[0]?.i ?? -1
+  }
+  const saveOrder = async (items: ServiceItem[]): Promise<void> => {
+    cur = await api('services:setItems', cur.id, items.map((x) => ({ id: x.id, kind: x.kind, refId: x.refId, title: x.title, data: x.data })))
+  }
+
+  // ---- entender la respuesta: en modo avanzado piensa el cerebro; si no está o falla, las reglas de siempre
+  let steps: PrepStep[] | null = prepQuick(text)
+  if (!steps && settings?.sion?.advanced) {
+    const options = catalog.filter((c) => stageKinds(p.stage).includes(c.kind)).map((c) => c.title).slice(0, 40)
+    steps = await prepThink(text, { stage: p.stage, question: prepQuestion(p.stage, p.again, p.stage === 1 ? cameras : []), service: cur.items.map((x) => x.title), options, last }).catch(() => null)
+  }
+  if (!steps?.length) {
+    const ans = parsePrepAnswer(text)
+    steps = ans.type === 'stop' ? [{ type: 'stop' }] : ans.type === 'skip' ? [{ type: 'next' }] : ans.type === 'which' ? [{ type: 'which' }] : [{ type: 'add', titles: ans.names }]
+    if (ans.type === 'items' && steps[0].type === 'add') (steps[0] as { whole?: string }).whole = ans.whole
+  }
+
+  for (const s of steps) {
+    if (s.type === 'add') {
+      const kinds: NamedHint[] = s.kind === 'song' ? ['song'] : s.kind === 'camera' ? ['camera'] : s.kind === 'media' ? ['video', 'image'] : stageKinds(p.stage)
+      await addTitles(s.titles, kinds, (s as { whole?: string }).whole)
+    } else if (s.type === 'move' || s.type === 'remove') {
+      const i = findItem(s.title)
+      if (i < 0) {
+        said.push(`No encuentro «${s.title}» en el servicio.`)
+        continue
+      }
+      const items = [...cur.items]
+      const [it] = items.splice(i, 1)
+      if (s.type === 'move') {
+        items.splice(moveIndex(cur.items.length, i, s.position), 0, it)
+        await saveOrder(items)
+        said.push(`${it.title}, ${s.position === 'first' ? 'la primera' : s.position === 'last' ? 'la última' : `en el puesto ${s.position}`}.`)
+      } else {
+        await saveOrder(items)
+        said.push(`Quitado: ${it.title}.`)
+      }
+    } else if (s.type === 'answer') said.push(s.text)
+    else if (s.type === 'list') {
+      if (s.what === 'service') said.push(cur.items.length ? `El servicio lleva: ${listJoin(cur.items.map((x) => x.title))}.` : 'El servicio está vacío.')
+      else {
+        const opts = catalog.filter((c) => stageKinds(p.stage).includes(c.kind)).map((c) => c.title)
+        const word = ['canciones', 'cámaras o fuentes', 'vídeos o imágenes'][p.stage]
+        said.push(opts.length ? `Tiene ${opts.length} ${word}: ${listJoin(opts.slice(0, 8))}${opts.length > 8 ? `, y ${opts.length - 8} más` : ''}.` : `No tiene ${word}.`)
+      }
+    }
+    else if (s.type === 'which') {
+      const opts = catalog.filter((c) => stageKinds(p.stage).includes(c.kind)).map((c) => c.title)
+      const some = opts.length && opts.length <= 5 ? ` Tiene: ${listJoin(opts)}.` : ''
+      actions.setService(cur)
+      return { say: `${said.join(' ')} ¿Cuál?${some}`.trim(), ask: { type: 'prep', stage: p.stage, again: p.again, added: p.added + addedNow, last } }
+    } else if (s.type === 'wait') {
+      actions.setService(cur)
+      return { say: `${said.join(' ')} Tómese su tiempo, le espero.`.trim(), ask: { type: 'prep', stage: p.stage, again: p.again, added: p.added + addedNow, last, waitUntil: Date.now() + PREP_WAIT_MS } }
+    } else if (s.type === 'stop') {
+      actions.setService(cur)
+      return { say: `${said.join(' ')} ${finish(p.added + addedNow).say}`.trim() }
+    } else if (s.type === 'next') {
+      actions.setService(cur)
+      return nextStage(p.added + addedNow, [...said, missing.length ? `No encuentro ${listJoin(missing.map((m) => `«${m}»`))}.` : ''].filter(Boolean).join(' '))
+    }
+  }
+  actions.setService(cur)
+  if (missing.length) said.push(`No encuentro ${listJoin(missing.map((m) => `«${m}»`))}.`)
+  return ask(p.stage, p.again || addedNow > 0, p.added + addedNow, said.join(' '), { last })
 }
 
+/** Modo avanzado: el cerebro convierte la respuesta en pasos. null = no ha sabido (siguen las reglas de siempre). */
+async function prepThink(text: string, ctx: PrepContext): Promise<PrepStep[] | null> {
+  const r = await api('sion:brainChat', [{ role: 'system', content: prepSystemPrompt() }, { role: 'user', content: prepUserMessage(ctx, text) }], PREP_TOOLS, 240)
+  const m = (r.message ?? {}) as { tool_calls?: { function?: { name?: string; arguments?: unknown } }[] }
+  const calls = (m.tool_calls ?? []).flatMap((c) => {
+    const name = c.function?.name
+    if (!name) return []
+    let args: Record<string, unknown> = {}
+    const a = c.function?.arguments
+    if (typeof a === 'string') {
+      try {
+        args = JSON.parse(a) as Record<string, unknown>
+      } catch {
+        args = {}
+      }
+    } else if (a && typeof a === 'object') args = a as Record<string, unknown>
+    return [{ name, args }]
+  })
+  const steps = fixSteps(text, stepsFromCalls(calls), ctx)
+  console.info('SION prepara (cerebro):', JSON.stringify(steps))
+  return steps.length ? steps : null
+}
 /** Fondo por defecto (como en la pestaña Fondos), por su nombre. */
 async function doBackground(query: string, target: 'both' | 'song' | 'bible', actions?: Actions, favorites: Settings['sion']['favorites'] = []): Promise<Reply> {
   if (!actions) return { say: 'No puedo cambiar el fondo desde aquí.' }
@@ -434,7 +531,12 @@ function doProject(): Reply {
 /** Deja una pregunta pendiente hecha fuera de una orden (p. ej. un aviso que ofrece un arreglo): el «sí» la ejecuta. */
 /** ¿Está preparando el servicio? (la siguiente frase es la respuesta tal cual, no una orden) */
 export function preparing(): boolean {
-  return mem.pending?.type === 'prep' && Date.now() - mem.at < PREP_MS
+  return mem.pending?.type === 'prep' && (Date.now() - mem.at < PREP_MS || prepWaiting())
+}
+
+/** Pidió tiempo para pensar («déjame pensar»): se sigue escuchando en silencio, sin «¿Perdone?». */
+export function prepWaiting(): boolean {
+  return mem.pending?.type === 'prep' && (mem.pending.waitUntil ?? 0) > Date.now()
 }
 
 /** No se oyó la respuesta: sigue esperando (`keep`) o deja de preparar. */
@@ -454,7 +556,7 @@ const UNDOABLE = new Set<Intent['kind']>(['bible', 'named', 'project', 'next', '
 /** Ejecuta una intención. `settings` = ajustes actuales del programa. */
 export async function execute(intent: Intent, settings: Settings | null, actions?: Actions): Promise<Reply> {
   const now = Date.now()
-  const pending = mem.pending && now - mem.at < (mem.pending.type === 'prep' ? PREP_MS : PENDING_MS) ? mem.pending : null
+  const pending = mem.pending && (now - mem.at < (mem.pending.type === 'prep' ? PREP_MS : PENDING_MS) || (mem.pending.type === 'prep' && (mem.pending.waitUntil ?? 0) > now)) ? mem.pending : null
   mem.pending = null
   if (mem.bible && now - mem.at > CONTEXT_MS) mem.bible = null
   mem.at = now
@@ -512,6 +614,8 @@ async function run(intent: Intent, settings: Settings | null, pending: Pending |
       return doObs(intent)
     case 'prepare':
       if (!actions?.service?.()) return { say: 'No hay ningún servicio abierto.' }
+      // decisión del usuario (24-12-2026): preparar el servicio hablando solo en modo avanzado, para que entienda todo lo que dice
+      if (!settings?.sion?.advanced) return { say: 'Para preparar el servicio hablando, active el modo avanzado en el panel de SION.' }
       return { say: `Vamos a preparar el servicio. ${prepQuestion(0, false)}`, ask: { type: 'prep', stage: 0, again: false, added: 0 } }
     case 'prepAnswer':
       return doPrepare(intent.text, pending?.type === 'prep' ? pending : { type: 'prep', stage: 0, again: false, added: 0 }, settings, actions)

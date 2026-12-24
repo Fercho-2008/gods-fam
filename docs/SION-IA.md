@@ -511,3 +511,10 @@ Presupuesto estimado: los pasos 1-4 ≈ una semana del plan Pro del usuario.
 - CHECK: «chequea el ordenador», «haz check del pc», «haz jack el ordenador» (como lo oye Vosk), «revisa el equipo».
 - El cerebro ya no puede afirmar una acción sin hacerla («Señor, proyectando versículos…»): se le avisa y repite; si insiste, dice que no ha sabido hacerlo.
 - En conversación Whisper necesita seguridad ≥ 0,85 (WHISPER_CHAT_CONF). Prueba: tests/unit/sion-frases-usuario.test.ts.
+
+### 24-12-2026 ✅ Preparar el servicio pensando (modo avanzado; puntos 1 y 2 del pedido)
+- «Prepara el servicio» solo en modo avanzado (decisión del usuario); en clásico dice que active el modo avanzado.
+- Cada respuesta: primero prepQuick (reglas inequívocas, al momento: «déjame pensar»/«espera» → espera en silencio hasta 2 min sin «¿Perdone?»; «sí» a secas → «¿Cuál?»; «no»; «déjalo»; «¿qué tengo?» → lista real; «¿qué llevamos?» → servicio real). Si no, piensa el cerebro con herramientas PREP_TOOLS (anadir, mover, quitar, pasar, terminar, esperar, preguntar_cual, listar, responder) y fixSteps revisa con las palabras dichas (quita→quitar aunque diga mover; «al principio» → mover; títulos nombrados que solo listó → añadir). Si el cerebro falla, las reglas de siempre.
+- Instrucciones fijas en el mensaje de sistema y lo variable en el del usuario (prepUserMessage): el cerebro reutiliza lo leído → 3–6 s por frase en vez de ~17 s (medido con Qwen3 1.7B en el PC de la 940M).
+- Arreglo: «sí» ya no se busca como título («no encuentro la fuente sí»).
+- Pruebas: tests/unit/sion-preparar-cerebro.test.ts; con GF_BRAIN_URL (llama-server con el modelo) 16 frases libres con el cerebro real: 16/16.

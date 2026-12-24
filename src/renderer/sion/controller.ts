@@ -8,7 +8,7 @@ import type { Settings } from '@shared/types'
 import { ASSISTANTS } from '@shared/sion/assistants'
 import { interpret } from '@shared/sion/interpret'
 import { RemoteEngine } from './remoteEngine'
-import { execute, prepMissed, preparing, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
+import { execute, prepMissed, preparing, prepWaiting, setPendingQuestion, type Pending, resetMemory, vocabularyNow, type Actions, type Reply } from './executor'
 import { converse, insightAnswer, noteExchange, pickInsight, setHumor, warmBrain } from './converse'
 import type { Intent } from '@shared/sion/interpret'
 import { clearVoiceCache, speak, SpeakerMissing, stopSpeaking, warmUp } from './speaker'
@@ -425,6 +425,14 @@ class Controller {
     this.engine.mute()
     try {
       this.misses++
+      if (preparing() && prepWaiting()) {
+        // pidió tiempo para pensar: se sigue escuchando en silencio, sin contar como fallo
+        this.misses = 0
+        prepMissed(true)
+        this.engine.resume()
+        this.engine.listenCommand()
+        return
+      }
       if (preparing()) {
         // preparando el servicio: se repite qué puede decir; a la segunda, lo deja (no insiste)
         prepMissed(this.misses <= 1)
