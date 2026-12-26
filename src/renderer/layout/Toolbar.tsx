@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Cast, Clapperboard, Search, Theater, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
+import { Cast, Clapperboard, Search, FilePlus2, MonitorOff, MonitorPlay, MonitorX, Music, Play, Save, Settings, ShieldCheck, Square } from 'lucide-react'
 import logoMark from '../assets/logo-mark-64.png'
 import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
@@ -69,14 +69,10 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
         <Cast size={22} />
         External
       </button>
+      <SionToolbarButtons />
       <button className="tb-btn tb-media" onClick={() => void api('shop:open').catch(() => {})} title="GOD'S FAM MEDIA: galería de fondos, temporizadores y vídeos para personalizar (se actualiza por Internet)">
         <Clapperboard {...ic} />
         Media
-      </button>
-      <SionToolbarButtons />
-      <button className={'tb-btn tb-rehearse' + (ps.rehearsal ? ' active' : '')} onClick={() => projection.setRehearsal(!ps.rehearsal)} title={ps.rehearsal ? 'Terminar el ensayo: la pantalla vuelve a responder' : 'Ensayo: recorre el servicio sin que el público lo vea (la pantalla no cambia)'}>
-        <Theater {...ic} />
-        {ps.rehearsal ? 'Terminar' : 'Ensayo'}
       </button>
       </div>
       <button className={'tb-golive' + (pending ? ' pending' : '')} disabled={!canGoLive} onClick={() => projection.goLive()} title="Envía la diapositiva elegida en Preparado a la pantalla (Intro)">

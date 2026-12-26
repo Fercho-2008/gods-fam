@@ -332,7 +332,8 @@ function FeedContent({ src, active, audio }: { src: FeedSource; active: boolean;
 function creditsOf(p: Presentation): string | undefined {
   // las diapositivas de texto, sus vistas previas y el mensaje de emergencia no llevan pie con el título
   if (/^(text:|tp-preview|emergency:)/.test(p.key)) return undefined
-  return [p.title, p.copyright].filter(Boolean).join(' · ') || undefined
+  // el título de la canción ya no se ve (petición del usuario, 26-12-2026); solo el copyright, si lo tiene
+  return p.copyright?.trim() || undefined
 }
 
 function SlideText({ slide, style, credits, look, animate }: { slide: Slide; style: 'song' | 'bible'; credits?: string; look?: TextLook; animate?: MotionConfig | null }): JSX.Element {

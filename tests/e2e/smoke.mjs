@@ -1207,20 +1207,9 @@ try {
     await page.evaluate(async () => window.gf.invoke('settings:update', { external: { enabled: false } }))
   })
 
-  await step('modo ensayo: se recorre el servicio sin que cambie la pantalla del público', async () => {
-    const key = async () => (await page.evaluate(async () => (await window.gf.invoke('output:get')).data)).presentation?.key ?? null
-    const before = await key()
-    await page.click('.toolbar .tb-rehearse')
-    await page.waitForSelector('.rehearsal-band')
-    await page.click('.svc-item:has-text("Bienvenidos")')
-    await page.keyboard.press('Enter')
-    await page.keyboard.press('ArrowRight')
-    await page.waitForSelector('.panel.rehearsing .panel-head.live .sub:has-text("Bienvenidos")')
-    assert.equal(await key(), before)
-    if (shotDir) await page.screenshot({ path: join(shotDir, 'ensayo.png') })
-    await page.click('.rehearsal-band button:has-text("Terminar ensayo")')
-    await page.waitForFunction(() => !document.querySelector('.rehearsal-band'))
-    assert.equal(await key(), before)
+  await step('barra: sin botón de ensayo (quitado a petición del usuario) y con «Media»', async () => {
+    assert.equal(await page.locator('.toolbar .tb-rehearse').count(), 0)
+    assert.equal(await page.locator('.toolbar .tb-media').count(), 1)
   })
 
   await step('buscar en todo (Ctrl+Espacio): canciones y Biblia; Intro lo lleva a Preparado', async () => {
