@@ -9,7 +9,7 @@ vec3 spectrum(float x){ return clamp(abs(fract(x + vec3(0., .667, .333))*6. - 3.
 // un haz: banda diagonal suave; cada color se desplaza un poco (dispersión)
 vec3 beam(vec2 p, float ang, float off, float wid, float seed){
   vec2 dir = vec2(cos(ang), sin(ang));
-  float d = dot(p, vec2(-dir.y, dir.x)) - off - .04*sin(PH + seed);
+  float d = dot(p, vec2(-dir.y, dir.x)) - off - .1*sin(PH + seed);
   float along = dot(p, dir);
   float fadeAlong = smoothstep(-1.4, -.2, along)*smoothstep(1.6, .4, along);
   vec3 col = vec3(0.);

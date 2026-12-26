@@ -20,14 +20,14 @@ float stars(vec2 p){
 vec3 curtain(vec2 p, float y0, float amp, float seed, float strength, float x0, float wid){
   vec2 lo = loopv(1.);
   float x = p.x;
-  float edge = y0 + .12*x + amp*(sin(x*1.5 + seed + PH) + .7*noise(vec3(x*.8 + seed, lo*.2)) + .25*noise(vec3(x*2.6 + seed*2., lo*.35)));
+  float edge = y0 + .12*x + amp*(sin(x*1.5 + seed + PH) + .7*noise(vec3(x*.8 + seed, lo*.35)) + .25*noise(vec3(x*2.6 + seed*2., lo*.35)));
   float above = p.y - edge;
   float body = above > 0. ? exp(-above*2.4) : exp(above*5.5);
   body += exp(-abs(above)*14.)*.45;                        // borde inferior más brillante, como en las auroras reales
-  float rays = noise(vec3(x*24. + seed*5., lo*.45))*.5 + .5;
+  float rays = noise(vec3(x*24. + seed*5., lo*.8))*.5 + .5;
   rays = mix(.35, 1.1, pow(rays, 2.))*mix(.45, 1., smoothstep(-.06, .04, above));
   // pliegues: la cortina se rompe en tramos más y menos brillantes (no una línea continua de lado a lado)
-  float fold = smoothstep(-.25, .4, noise(vec3(x*1.4 + seed*3., lo*.25 + 2.)))*.9 + .1;
+  float fold = smoothstep(-.25, .4, noise(vec3(x*1.4 + seed*3., lo*.4 + 2.)))*.9 + .1;
   float I = body*rays*fold*strength*smoothstep(wid, wid*.15, abs(x - x0 - .08*sin(PH + seed)));  // cada cortina acaba a media pantalla
   vec3 c = mix(C[1], C[2], smoothstep(.02, .4, above));    // verde/turquesa abajo, violeta/rosa arriba
   return c*I;

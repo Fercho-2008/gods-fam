@@ -7,7 +7,7 @@
   const SRC = `
 // un plano de partículas: cada celda puede tener una; flota en un círculo (vueltas enteras) y respira
 vec3 layer(vec2 p, float scale, float seed, float size, float soft, float drift, float bright){
-  vec2 q = p*scale + seed*13.7 + drift*vec2(cos(PH), sin(PH));
+  vec2 q = p*scale + seed*13.7 + drift*2.*vec2(cos(PH), sin(PH));
   vec2 id = floor(q), f = fract(q);
   vec3 acc = vec3(0.);
   for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
@@ -16,7 +16,7 @@ vec3 layer(vec2 p, float scale, float seed, float size, float soft, float drift,
     if(h < .5) continue;
     float ph = h*6.2831;
     float k = floor(1. + hash12(c*2.3 + seed)*2.);
-    vec2 pos = vec2(i,j) + .5 + (vec2(hash12(c+1.3), hash12(c+7.9)) - .5)*.8 + .12*vec2(cos(PH*k+ph), sin(PH*k+ph));
+    vec2 pos = vec2(i,j) + .5 + (vec2(hash12(c+1.3), hash12(c+7.9)) - .5)*.8 + .25*vec2(cos(PH*k+ph), sin(PH*k+ph));
     float d = length(f - pos);
     float r = size*(.6 + .8*hash12(c+4.4));
     // disco de bokeh: borde algo más brillante que el centro, como en una lente real

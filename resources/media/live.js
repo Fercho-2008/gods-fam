@@ -18,6 +18,7 @@
   let online = false
   let raf = 0
   let last = 0
+  let firstRev = null
   const t0 = performance.now()
 
   function size() {
@@ -58,6 +59,16 @@
     }
     online = ok
     document.documentElement.dataset.online = ok ? '1' : '0'
+    // si ha llegado un paquete MEDIA nuevo (diseños mejorados), la página se recarga sola con el dibujo nuevo
+    try {
+      const rev = (await (await fetch('paquete.json', { cache: 'no-store' })).json()).rev
+      if (typeof rev === 'number') {
+        if (firstRev === null) firstRev = rev
+        else if (rev !== firstRev) return location.reload()
+      }
+    } catch {
+      /* sin paquete.json (p. ej. en OBS): se actualiza al volver a abrir */
+    }
     if (ok) start()
     else black()
   }

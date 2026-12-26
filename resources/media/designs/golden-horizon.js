@@ -18,11 +18,11 @@ vec3 image(vec2 uv, vec2 p){
   vec3 sky = mix(C[0], C[1], pow(t, 1.6));
   sky = mix(sky, C[2], pow(t, 6.)*.75);
   float ds = length((p - sun)*vec2(.8, 1.4));
-  sky += C[2]*(exp(-ds*7.)*1.1 + exp(-ds*2.2)*.35);
+  sky += C[2]*(exp(-ds*7.)*1.1 + exp(-ds*2.2)*(.3 + .1*cos(PH)));
   // destello horizontal muy suave (lente anamórfica), sin quemar
   sky += C[2]*.18*exp(-abs(p.y - sun.y)*38.)*exp(-abs(p.x - sun.x)*1.4);
   // velos de nubes finas, muy horizontales, que derivan
-  float cl = fbm(vec3(p.x*1.1 + lo.x*.12, p.y*7.5, lo.y*.12 + 2.), 5)*.5 + .5;
+  float cl = fbm(vec3(p.x*1.1 + lo.x*.3, p.y*7.5, lo.y*.25 + 2.), 5)*.5 + .5;
   float clMask = smoothstep(.55, .85, cl)*smoothstep(-.05, .2, p.y)*smoothstep(.55, .2, p.y);
   vec3 clCol = mix(C[1]*.8, C[2], exp(-ds*2.4));
   sky = mix(sky, clCol, clMask*.55);
@@ -31,7 +31,7 @@ vec3 image(vec2 uv, vec2 p){
   for(int i=0;i<4;i++){
     float fi = float(i);
     float depth = fi/3.;
-    float y = hy - .015 - fi*.05 + ridge(p.x + lo.x*.01*(fi+1.), fi*5.1 + 1., .05 + fi*.035, 1.2 + fi*.6);
+    float y = hy - .015 - fi*.05 + ridge(p.x + lo.x*.035*(fi+1.), fi*5.1 + 1., .05 + fi*.035, 1.2 + fi*.6);
     float m = smoothstep(y + 1.5/R.y, y - 1.5/R.y, p.y);
     vec3 haze = mix(sky, C[1]*.35, .25);
     vec3 hill = mix(haze, C[0]*.7, pow(depth, .8));

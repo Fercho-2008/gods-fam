@@ -26,8 +26,8 @@ vec3 image(vec2 uv, vec2 p){
   float calm = mix(.25, 1., smoothstep(.12, .62, length(p*vec2(.8, 1.2))));
   vec3 col = stone + mix(C[1], C[2], .3)*halo*.07*calm + C[2]*(vein*.8 + fine*.3)*calm;
   // pulido: un reflejo ancho que barre en diagonal muy despacio
-  float sweep = exp(-pow(dot(p, normalize(vec2(1., .55))) - .9*cos(PH), 2.)*3.5);
-  col += C[2]*.05*sweep + vec3(.025)*sweep;
+  float sweep = exp(-pow(dot(p, normalize(vec2(1., .55))) - 1.1*cos(PH), 2.)*3.);
+  col += C[2]*.1*sweep + vec3(.05)*sweep;
   col *= mix(.55, 1., smoothstep(1.3, .3, length(p*vec2(.8,1.))));
   return 1. - exp(-col*1.5);
 }`

@@ -31,7 +31,7 @@ vec3 image(vec2 uv, vec2 p){
   vec2 S = vec2(-.32*ar, .78);
   vec2 d = p - S;
   float dist = length(d);
-  float ang = atan(d.x, -d.y);                 // 0 = hacia abajo
+  float ang = atan(d.x, -d.y) + .07*sin(PH);   // 0 = hacia abajo; los rayos se balancean despacio
   float fan = smoothstep(1.25, .15, abs(ang - .55)); // abanico de rayos hacia abajo a la derecha
   // haces: ruido sobre el ángulo (grueso + fino); cambian despacio
   float a1 = noise(vec3(ang*6.5, lo*.22))*.5+.5;

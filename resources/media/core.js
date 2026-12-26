@@ -77,9 +77,12 @@ float noise(vec3 p){ vec3 i=floor(p), f=fract(p); vec3 u=f*f*f*(f*(f*6.-15.)+10.
   return 1.6*mix(mix(mix(n000,n100,u.x),mix(n010,n110,u.x),u.y),mix(mix(n001,n101,u.x),mix(n011,n111,u.x),u.y),u.z); }
 float fbm(vec3 p, int oct){ float a=.5, s=0.; for(int i=0;i<8;i++){ if(i>=oct) break; s+=a*noise(p); p=p*2.03+vec3(17.1,-9.3,5.7); a*=.5; } return s; }
 vec3 pal(float x){ x=clamp(x,0.,1.)*float(N-1); int i=int(floor(x)); int j=min(i+1,N-1); return mix(C[i],C[j],fract(x)); }
-vec2 loopv(float r){ return r*vec2(cos(PH),sin(PH)); }
+// recorrido de las derivas: x2 desde la rev 6 (en las pantallas de la iglesia el movimiento apenas se notaba)
+vec2 loopv(float r){ return 2.*r*vec2(cos(PH),sin(PH)); }
 vec3 image(vec2 uv, vec2 p);
-void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 c=image(uv,p);
+void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 c=clamp(image(uv,p),0.,1.);
+  // realce para proyector y televisión (se comen los tonos oscuros): sube sombras y medios y algo de saturación
+  c=1.-pow(1.-c,vec3(1.7)); float l=dot(c,vec3(.299,.587,.114)); c=clamp(mix(vec3(l),c,1.18),0.,1.);
   c+= (hash12(gl_FragCoord.xy+fract(T)*61.7)-.5)/255.*1.5; o=vec4(c,1.); }
 `
   const gl = { ctx: null, canvas: null, progs: new Map(), failed: false }

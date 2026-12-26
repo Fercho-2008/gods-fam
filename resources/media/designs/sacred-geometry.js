@@ -12,7 +12,7 @@ float lineAA(float d, float w){ float px = 1./R.y; return smoothstep(w + px*1.2,
 // una estructura contenida dentro de un círculo: anillos (algunos en arcos), dos hexágonos girados,
 // y marcas cada 15° en el anillo exterior. Devuelve (líneas, pulsos de luz).
 vec2 structure(vec2 p, float size, float dir, float w){
-  vec2 q = rot(dir*PH/6.)*p/size;
+  vec2 q = rot(dir*PH/3.)*p/size;
   float r = length(q), a = atan(q.y, q.x);
   float px = w/size;
   float L = 0., P = 0.;
@@ -25,11 +25,11 @@ vec2 structure(vec2 p, float size, float dir, float w){
     if(i == 1 || i == 3) ring *= step(.22, fract(a/6.2831*6. + fi*.25));   // arcos
     L += ring*(1. - fi*.15);
     float pa = mod(a*(i == 2 ? -1. : 1.) - PH*(i == 2 ? 2. : 1.) - fi*1.7, 6.2831);
-    P += ring*exp(-pa*5.);                                                   // luz que recorre el anillo
+    P += ring*(exp(-pa*3.) + .25*exp(-pa*.8));                                                   // luz que recorre el anillo
   }
   // dos hexágonos girados 30° entre sí, uno girando al revés (60° por vuelta: enlaza sin salto)
   L += lineAA(sdHex(q, .62), px)*.8;
-  L += lineAA(sdHex(rot(.5236 - dir*PH/3.)*q, .5), px)*.55;
+  L += lineAA(sdHex(rot(.5236 - dir*PH*2./3.)*q, .5), px)*.55;
   // marcas cada 15° en el anillo exterior
   float tick = abs(fract(a/6.2831*24.) - .5)*6.2831/24.*r;
   L += lineAA(tick, px*.9)*step(.9, r)*step(r, 1.)*.6;
@@ -44,8 +44,8 @@ vec3 image(vec2 uv, vec2 p){
   // planos lejanos: copias grandes muy tenues (profundidad)
   vec2 f1 = structure(p - c1 - vec2(.2, .12), .3, -1., .001);
   vec2 f2 = structure(p - c2 + vec2(.22, .1), .26, 1., .001);
-  col += C[1]*(s1.x + s2.x)*.6 + C[1]*(f1.x + f2.x)*.2;
-  col += C[2]*(s1.y + s2.y)*.9 + C[2]*(f1.y + f2.y)*.15;
+  col += C[1]*(s1.x + s2.x)*.95 + C[1]*(f1.x + f2.x)*.3;
+  col += C[2]*(s1.y + s2.y)*1.6 + C[2]*(f1.y + f2.y)*.3;
   col += C[1]*.07*(exp(-length(p - c1)*2.5) + exp(-length(p - c2)*2.5));
   col *= mix(.6, 1., smoothstep(1.3, .35, length(p*vec2(.8,1.))));
   return 1. - exp(-col*1.5);

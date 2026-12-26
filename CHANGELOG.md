@@ -12,6 +12,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - 12 fondos móviles nuevos en GOD'S FAM MEDIA, calculados en la tarjeta gráfica: Heavenly Light, Silk Flow, Liquid Glass,
   Celestial Dust, Aurora Sky, Ethereal Clouds, Golden Horizon, Sacred Geometry, Ocean Veil, Soft Prism, Luxury Ribbons y
   Living Marble. Bucle perfecto de 15 s, centro tranquilo para la letra, seis colores cada uno y «Personal».
+- Paquete MEDIA rev 6: los 12 fondos móviles más brillantes y con más contraste (en proyector y televisión se veían
+  apagados) y con el doble de movimiento. Los fondos «en línea» que se estén proyectando se recargan solos al llegar
+  un paquete nuevo.
 ### Quitado
 - Los fondos de prueba «Luces de gloria» y «Lluvia de luz». Los fondos «en línea» ya creados con ellos pasan solos a
   Heavenly Light y Celestial Dust.
