@@ -8,6 +8,7 @@
 // altura de un velo en x: ondas largas deformadas por ruido; todo da vueltas enteras con PH
 float wave(float x, float base, float seed, float amp){
   vec2 lo = loopv(1.);
+  amp *= 1.5;
   return base + amp*(sin(x*1.6 + seed + PH)*.5 + sin(x*2.9 - seed*1.3 - PH)*.25 + noise(vec3(x*1.4 + seed, lo*.25))*.6);
 }
 vec3 image(vec2 uv, vec2 p){

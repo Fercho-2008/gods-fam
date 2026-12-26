@@ -7,7 +7,7 @@
   const SRC = `
 // un plano de partículas: cada celda puede tener una; flota en un círculo (vueltas enteras) y respira
 vec3 layer(vec2 p, float scale, float seed, float size, float soft, float drift, float bright){
-  vec2 q = p*scale + seed*13.7 + drift*2.*vec2(cos(PH), sin(PH));
+  vec2 q = p*scale + seed*13.7 + drift*3.*vec2(cos(PH), sin(PH));
   vec2 id = floor(q), f = fract(q);
   vec3 acc = vec3(0.);
   for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
