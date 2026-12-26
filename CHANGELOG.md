@@ -18,6 +18,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **Corrector**: en el cuadro de cita de la Biblia no se deja escribir un libro que no existe («jhuan», «juana») y una cita
   mal escrita se corrige al pulsar Intro («jhuan 3:16» → Juan 3:16). En el editor de canciones salen las posibles faltas
   (tildes y letras cambiadas, con el texto de las Biblias como diccionario) y se corrigen con un clic.
+- **Atajos de teclado desactivables** (Configuración → General): todos, solo los que llevan Ctrl (sin los de una tecla como B,
+  W, flechas, Espacio o F5, que se pulsan sin querer) o ninguno.
 - **Arrastrar imágenes y vídeos desde el explorador de Windows** a la pestaña abierta: en Fondos van a Fondos; en Medios, a
   Vídeos o Imágenes.
 

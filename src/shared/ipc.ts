@@ -163,7 +163,7 @@ export const SettingsSchema = z.object({
    * light = modo ligero para ordenadores lentos: sin efectos en la ventana y sin vídeo repetido en el monitor «En directo».
    */
   motion: z.object({ enabled: z.boolean().default(true), defaultFx: z.enum(MOTION_FX).default('float'), continuous: z.boolean().default(false), maxMs: z.number().int().min(1000).max(10_000).default(4000) }).prefault({}),
-  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('mac'), lookV: z.number().int().default(2), tourDone: z.boolean().default(false), light: z.boolean().default(false), hints: z.boolean().default(true), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
+  ui: z.object({ thumbSize: z.number().int().min(80).max(320).default(140), look: z.enum(['clasico', 'moderno', 'mac']).default('mac'), lookV: z.number().int().default(2), tourDone: z.boolean().default(false), light: z.boolean().default(false), hints: z.boolean().default(true), keys: z.enum(['all', 'ctrl', 'none']).default('all'), mode: z.enum(['produccion', 'sunday']).default('produccion') }).prefault({}),
   /** GOD'S FAM CHECK y vigilancia del equipo. */
   check: z
     .object({

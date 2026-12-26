@@ -42,7 +42,8 @@ const SionDialog = later(() => import('./sion/SionUi'), 'SionDialog')
 function Shell(): JSX.Element {
   const { ready, dialog } = useApp()
   const cmd = useCommands()
-  useShortcuts({
+  const keys = useApp().settings?.ui.keys ?? 'all'
+  useShortcuts(keys, {
     'Ctrl+N': cmd.newService,
     'Ctrl+O': cmd.openServices,
     F2: cmd.renameService,

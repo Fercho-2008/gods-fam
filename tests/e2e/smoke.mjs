@@ -1293,6 +1293,36 @@ try {
     await page.keyboard.press('Escape')
   })
 
+  await step('atajos de teclado: se pueden desactivar (todos o solo los de una tecla)', async () => {
+    const black = async () => ((await page.getAttribute('.toolbar .tb-btn:has-text("Negro")', 'class')) ?? '').includes('active')
+    const setKeys = async (v) => {
+      // por el botón de la barra (con los atajos desactivados, Ctrl+, ya no la abre)
+      await page.click('.toolbar .tb-btn[title^="Configuración"]')
+      await page.waitForSelector('#set-keys')
+      await page.selectOption('#set-keys', v)
+      await page.waitForFunction(async (v) => (await window.gf.invoke('settings:get')).data.ui.keys === v, v)
+      await page.keyboard.press('Escape')
+      await page.waitForSelector('#set-keys', { state: 'detached' })
+    }
+    // «solo los de Ctrl»: la B no pone negro, pero Ctrl+K sí abre Check
+    await setKeys('ctrl')
+    await page.click('.panel-head.live')
+    await page.keyboard.press('b')
+    await new Promise((r) => setTimeout(r, 300))
+    assert.equal(await black(), false)
+    await page.keyboard.press('Control+k')
+    await page.waitForSelector('.ck-hero')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.ck-hero', { state: 'detached' })
+    // desactivados: tampoco Ctrl+K
+    await setKeys('none')
+    await page.click('.panel-head.live')
+    await page.keyboard.press('Control+k')
+    await new Promise((r) => setTimeout(r, 400))
+    assert.equal(await page.locator('.ck-hero').count(), 0)
+    await setKeys('all')
+  })
+
   await step('Check: ocultar un aviso para siempre y volver a mostrarlo', async () => {
     await page.click('.tb-check')
     await page.waitForSelector('.ck-row:has-text("Otra canción")', { timeout: 60000 })

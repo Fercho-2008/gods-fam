@@ -143,6 +143,15 @@ function General(): JSX.Element {
   return (
     <>
       <div className="field">
+        <label htmlFor="set-keys">Atajos de teclado</label>
+        <select id="set-keys" value={s.ui.keys ?? 'all'} onChange={(e) => void updateSettings({ ui: { keys: e.target.value as 'all' | 'ctrl' | 'none' } })}>
+          <option value="all">Todos activados</option>
+          <option value="ctrl">Solo los que llevan Ctrl (sin los de una tecla: B, W, flechas, Espacio, F5…)</option>
+          <option value="none">Desactivados</option>
+        </select>
+        <span className="muted">Para que una tecla pulsada sin querer no cambie lo que se proyecta. Los botones y el ratón funcionan igual. La lista completa está en Ayuda → Atajos de teclado.</span>
+      </div>
+      <div className="field">
         <label className="row chk">
           <input id="set-hints" type="checkbox" checked={s.ui.hints !== false} onChange={(e) => void updateSettings({ ui: { hints: e.target.checked } })} />
           Mostrar textos de ayuda

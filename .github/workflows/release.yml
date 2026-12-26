@@ -52,6 +52,10 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           PRE=""; case "$V" in *-*) PRE="--prerelease";; esac
+          # si se repite la etiqueta, el borrador anterior (nunca una versión ya publicada) se sustituye
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft -q .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "$GITHUB_REF_NAME" --yes
+          fi
           gh release create "$GITHUB_REF_NAME" --draft $PRE --title "GOD'S FAM $V" \
             --notes "Novedades en CHANGELOG.md. Instalador para Windows 10/11 de 64 bits." \
             "release/$V/GodsFam-Setup-$V-x64.exe" "release/$V/gods-fam-update.json" "release/$V/gods-fam-update.json.sig" || { echo "::error title=Release::No se pudo crear el borrador de la Release"; exit 1; }
