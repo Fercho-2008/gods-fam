@@ -61,6 +61,14 @@ Efectos de cine en `GF.fx` (capas fijas en caché, bokeh, resplandor, grano, vi�
 Diseños: Brasas, Ciudad en calma, Estelas (26-12-2026, referencia de estilo del usuario: temporizadores de cine con
 fondo de ambiente y cifras con serifa; originales, sin copiar ninguno).
 
+## Vídeos (bienvenida y avisos)
+
+Diseños con `tab: 'videos'`, `scripts` (guiones con escenas `{ text, layout, icon, bg }`) y `length(opts)`.
+El motor de tipografía en movimiento está en `kinetic.js` (bloques de texto del mismo ancho, iconos planos con
+desgaste, transiciones franja/iris/barras, papel). En la ficha se elige guion y se cambia cada frase («/» parte la línea).
+Sin música (decisión del usuario). Se guardan en Medios sin bucle. Primer diseño: **Papel** (26-12-2026).
+Pendiente: «Retratos» (frases sobre fotos teñidas) con fotos CC0 que el usuario apruebe antes de descargarlas.
+
 ## Añadir un diseño
 
 1. `resources/media/designs/<id>.js` con `GF.design({ id, tab, name, desc, period?, stillAt?, palettes, draw })`.

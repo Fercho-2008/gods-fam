@@ -211,7 +211,7 @@ export class ExternalProjection {
       return void res.end(ok ? 'ok' : 'off')
     }
     // solo la página en vivo, el motor y los diseños (no la galería ni su interfaz)
-    if (!/^(live\.html|live\.js|core\.js|designs\/[a-z0-9-]+\.js)$/.test(name)) return this.send(res, 404, 'No existe')
+    if (!/^(live\.html|live\.js|core\.js|kinetic\.js|designs\/[a-z0-9-]+\.js)$/.test(name)) return this.send(res, 404, 'No existe')
     const f = shop.file(name)
     if (!f) return this.send(res, 404, 'No existe')
     res.setHeader('X-Content-Type-Options', 'nosniff')
