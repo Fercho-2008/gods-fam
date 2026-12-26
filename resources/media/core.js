@@ -57,6 +57,36 @@
       return ((s >>> 0) % 1000000) / 1000000
     }
   }
+  // ───────────── fotos (fotos/<nombre>.js: JPEG en base64 dentro del paquete; solo se cargan cuando un diseño las pide)
+  const photoImg = {}
+  const photoWait = {}
+  GF.photo = function (name, uri) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = uri
+    const done = img.decode().then(() => (photoImg[name] = img))
+    if (photoWait[name]) photoWait[name].resolve(done)
+  }
+  /** Promesa de la foto (carga su archivo la primera vez). */
+  GF.loadPhoto = function (name) {
+    if (!/^[a-z0-9-]+$/.test(name)) return Promise.reject(new Error('foto no válida'))
+    if (!photoWait[name]) {
+      let resolve, reject
+      const p = new Promise((a, b) => ((resolve = a), (reject = b)))
+      photoWait[name] = { p, resolve }
+      const s = document.createElement('script')
+      s.src = `fotos/${name}.js`
+      s.onerror = () => reject(new Error(`falta la foto ${name}`))
+      document.head.appendChild(s)
+    }
+    return photoWait[name].p
+  }
+  /** La foto si ya está lista; si no, empieza a cargarla y devuelve null. */
+  GF.getPhoto = function (name) {
+    if (photoImg[name]) return photoImg[name]
+    GF.loadPhoto(name).catch(() => {})
+    return null
+  }
   /** Vuelta completa en `period` segundos: así el vídeo enlaza el final con el principio sin saltos. */
   GF.phase = (t, period) => ((t % period) / period) * Math.PI * 2
 
@@ -444,6 +474,7 @@
     const w = o.width
     const h = o.height
     const total = Math.round(o.seconds * GF.FPS)
+    if (d.prepare) await d.prepare(o.opts)
     const { cfg, name } = await pickCodec(w, h, o.bitrate || BITRATE[h] || 9_000_000)
     const canvas = new OffscreenCanvas(w, h)
     const ctx = canvas.getContext('2d', { alpha: false })
@@ -485,6 +516,7 @@
 
   /** Imagen fija (PNG: los degradados no hacen escalones). */
   GF.renderImage = async function (d, o) {
+    if (d.prepare) await d.prepare(o.opts)
     const canvas = new OffscreenCanvas(o.width, o.height)
     const ctx = canvas.getContext('2d', { alpha: false })
     GF.drawFrame(d, ctx, o.width, o.height, d.stillAt || 0, o.stops, o.opts)

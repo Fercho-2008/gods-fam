@@ -67,7 +67,19 @@ Diseños con `tab: 'videos'`, `scripts` (guiones con escenas `{ text, layout, ic
 El motor de tipografía en movimiento está en `kinetic.js` (bloques de texto del mismo ancho, iconos planos con
 desgaste, transiciones franja/iris/barras, papel). En la ficha se elige guion y se cambia cada frase («/» parte la línea).
 Sin música (decisión del usuario). Se guardan en Medios sin bucle. Primer diseño: **Papel** (26-12-2026).
-Pendiente: «Retratos» (frases sobre fotos teñidas) con fotos CC0 que el usuario apruebe antes de descargarlas.
+Segundo diseño: **Retratos** (26-12-2026): duotono sobre fotos, palabras una a una (Bahnschrift) y la última en
+Gabriola, morph entre escenas (la foto siguiente dentro de las letras, desenfoque con zoom, destello). Prepara las fotos
+con `prepare(opts)` (`GF.renderVideo`/`renderImage` lo esperan).
+
+### Fotos
+
+Las apps ya instaladas solo aceptan archivos de texto en el paquete, así que cada foto va en `fotos/<nombre>.js` como
+JPEG en base64 (`GF.photo(nombre, dataUri)`) y se carga solo cuando un diseño la pide (`GF.loadPhoto` /
+`GF.getPhoto`). Fotos en gris, 1920×1080, calidad JPEG q5 (16 fotos = 2,7 MB en el paquete; límite 8 MB).
+Origen: StockSnap.io, licencia CC0 (dominio público, sin atribución obligatoria), aprobadas por el usuario antes de
+descargarlas: adoracion-escenario, amigos-caminando, mujer-orando, brazos-abiertos, amigos-puente, multitud-manos,
+escenario-luces, mano-luz, manos-oracion, hombre-orando, manos-alzadas, publico-manos, biblia-abierta, biblia-mesa,
+mujer-orando-pared, silueta-atardecer.
 
 ## Añadir un diseño
 

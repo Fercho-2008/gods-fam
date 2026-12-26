@@ -6,6 +6,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ### Añadido
 - GOD'S FAM MEDIA, vídeos de bienvenida: diseño «Papel» con dos guiones (Bienvenida y Antes de empezar), frases
   editables, iconos animados y seis combinaciones de color. Llega por el paquete de MEDIA, sin instalar nada.
+- Diseño «Retratos»: fotos en blanco y negro teñidas de un color, palabras que entran una a una con la última en letra
+  caligráfica y transiciones que transforman una escena en la siguiente. Tres guiones (Bienvenida, Antes de empezar,
+  La Palabra) y seis colores. Las 16 fotos son de dominio público (CC0) y van dentro del paquete de MEDIA.
 
 ## [0.8.0] - 2026-12-26 «GOD'S FAM MEDIA»
 
