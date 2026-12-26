@@ -15,11 +15,19 @@
     { label: '4K', w: 3840, h: 2160 }
   ]
   const DURATIONS = [15, 30, 60]
+  const MINUTES = [1, 2, 3, 5, 10]
+  // los temporizadores son vídeos largos y casi quietos: con menos tasa de bits se ven igual y ocupan mucho menos
+  const TIMER_BITRATE = { 720: 2_500_000, 1080: 4_500_000, 2160: 14_000_000 }
+  const TIMER_HOLD = 6 // segundos al final (cero o el texto final)
+  const timerMB = (min, h) => Math.round(((min * 60 + TIMER_HOLD) * TIMER_BITRATE[h]) / 8 / 1e6)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const isMotion = (d) => !!d.period
-  const libOf = (d) => (d.tab === 'videos' ? 'media' : 'backgrounds')
+  const isTimer = (d) => d.tab === 'temporizadores'
+  const libOf = (d) => (d.tab === 'videos' || isTimer(d) ? 'media' : 'backgrounds')
   const libName = (d) => (libOf(d) === 'media' ? 'Medios' : 'Fondos')
-  const st = { tab: 'moviles', q: '', sel: null, pal: 0, custom: ['#1a0d40', '#ffcf7a'], dur: 30, q2: 1, lyrics: true, busy: null }
+  const st = { tab: 'moviles', q: '', sel: null, pal: 0, custom: ['#1a0d40', '#ffcf7a'], dur: 30, q2: 1, lyrics: true, busy: null, min: 5 }
+  const timerOpts = () => ({ total: st.min * 60, caption: $('d-cap').value.trim(), end: $('d-end').value.trim() })
+  const CARD_TIMER = { total: 300, caption: 'Empezamos en', end: 'Bienvenidos' }
 
   function h(tag, attrs, ...kids) {
     const e = document.createElement(tag)
@@ -54,14 +62,16 @@
   }
   function paint(entry, t) {
     const c = entry.canvas
-    GF.drawFrame(entry.design, c.getContext('2d', { alpha: false }), c.width, c.height, t, entry.stops())
+    const tt = entry.clock ? entry.clock(t) : t
+    GF.drawFrame(entry.design, c.getContext('2d', { alpha: false }), c.width, c.height, tt, entry.stops(), entry.opts ? entry.opts() : undefined)
   }
   let raf = 0
   const t0 = performance.now()
+  let nowT = 0
   function loop(now) {
     raf = 0
     if (document.hidden || !live.size) return
-    const t = (now - t0) / 1000
+    const t = (nowT = (now - t0) / 1000)
     for (const e of live) if (e.visible !== false) paint(e, t)
     raf = requestAnimationFrame(loop)
   }
@@ -141,7 +151,7 @@
     $('grid').replaceChildren(
       ...list.map((d) => {
         const canvas = h('canvas', { 'aria-hidden': 'true' })
-        const entry = { canvas, design: d, stops: () => d.palettes[0].stops }
+        const entry = { canvas, design: d, stops: () => d.palettes[0].stops, opts: isTimer(d) ? () => CARD_TIMER : null }
         cards.push(entry)
         const btn = h(
           'button',
@@ -160,7 +170,7 @@
               paint(entry, d.stillAt || 0)
             }
           },
-          h('div', { class: 'thumb' }, canvas, h('span', { class: 'badge', text: isMotion(d) ? 'MOVIMIENTO' : 'IMAGEN FIJA' })),
+          h('div', { class: 'thumb' }, canvas, h('span', { class: 'badge', text: isTimer(d) ? 'TEMPORIZADOR' : isMotion(d) ? 'MOVIMIENTO' : 'IMAGEN FIJA' })),
           h('div', { class: 'name', text: d.name }),
           h('div', { class: 'sub' }, ...d.palettes.slice(0, 6).map((p) => h('span', { class: 'dot', title: p.name, style: `background:${GF.swatchCss(p.stops)}` })), h('span', { text: ` ${d.palettes.length} colores` }))
         )
@@ -174,7 +184,12 @@
   }
 
   // ───────────── ficha del diseño
-  const preview = { canvas: $('d-canvas'), design: null, stops: () => currentStops(), visible: true }
+  // vista previa: los temporizadores empiezan su cuenta al abrir la ficha («Ver cómo termina» salta al final)
+  const preview = { canvas: $('d-canvas'), design: null, stops: () => currentStops(), visible: true, opts: null, clock: null, started: 0, jump: 0 }
+  const timerClock = (t) => {
+    const span = st.min * 60 + TIMER_HOLD
+    return (((preview.jump + t - preview.started) % span) + span) % span
+  }
   const currentStops = () => (st.pal < 0 ? st.custom.slice() : st.sel.palettes[st.pal].stops)
   const colorName = () => (st.pal < 0 ? 'tu color' : st.sel.palettes[st.pal].name.toLowerCase())
   function openDetail(d) {
@@ -182,12 +197,19 @@
     st.pal = 0
     st.dur = 30
     preview.design = d
+    preview.opts = isTimer(d) ? timerOpts : null
+    preview.clock = isTimer(d) ? timerClock : null
+    preview.started = nowT
+    preview.jump = 0
+    $('d-timer').hidden = !isTimer(d)
+    document.querySelector('.seg').hidden = isTimer(d)
+    $('d-lyrics').hidden = isTimer(d) || !st.lyrics
     $('detail').hidden = false
     document.body.style.overflow = 'hidden'
     $('d-name').textContent = d.name
     $('d-desc').textContent = d.desc
-    $('d-kind').textContent = isMotion(d) ? 'Fondo móvil · se repite sin cortes' : 'Fondo fijo · imagen'
-    $('d-dur-field').hidden = !isMotion(d)
+    $('d-kind').textContent = isTimer(d) ? 'Temporizador · cuenta atrás en vídeo' : isMotion(d) ? 'Fondo móvil · se repite sin cortes' : 'Fondo fijo · imagen'
+    $('d-dur-field').hidden = !isMotion(d) || isTimer(d)
     renderDetail()
     requestAnimationFrame(() => {
       sizeCanvas(preview.canvas, 1280)
@@ -222,8 +244,14 @@
     $('d-custom').hidden = st.pal >= 0
     pills($('d-dur'), DURATIONS.map((s) => ({ label: `${s} s`, s })), (it) => it.s === st.dur, (it) => ((st.dur = it.s), renderDetail()))
     pills($('d-q'), QUALITY, (_it, i) => i === st.q2, (_it, i) => ((st.q2 = i), renderDetail()))
-    $('d-download').textContent = `Descargar en ${colorName()} · ${QUALITY[st.q2].label}`
-    $('d-online').hidden = !isMotion(d)
+    $('d-download').textContent = isTimer(d) ? `Crear de ${st.min} min en ${colorName()} · ${QUALITY[st.q2].label}` : `Descargar en ${colorName()} · ${QUALITY[st.q2].label}`
+    $('d-online').hidden = !isMotion(d) || isTimer(d)
+    if (isTimer(d)) pills($('d-min'), MINUTES.map((m) => ({ label: `${m} min`, m })), (it) => it.m === st.min, (it) => ((st.min = it.m), (preview.jump = 0), (preview.started = nowT), renderDetail()))
+    if (isTimer(d)) {
+      const mb = timerMB(st.min, QUALITY[st.q2].h)
+      $('d-note').textContent = `Se guarda en Medios como un vídeo de ${st.min} min (unos ${mb} MB). Se proyecta como cualquier vídeo: pausa, volver a empezar… Crearlo tarda unos minutos.` + (mb > 550 ? ' En 4K es demasiado largo: elige 1080p o menos minutos.' : '')
+      return
+    }
     $('d-note').textContent =
       `Se guarda en ${libName(d)} solo en el color elegido. Para tenerlo en otro color, cámbialo y descárgalo otra vez.` +
       (st.q2 === 2 ? ' En 4K tarda más y ocupa bastante más.' : '') +
@@ -246,6 +274,12 @@
     $('d-with').setAttribute('aria-pressed', String(on))
     $('d-without').setAttribute('aria-pressed', String(!on))
   }
+  $('d-ending').addEventListener('click', () => {
+    preview.jump = Math.max(0, st.min * 60 - 8)
+    preview.started = nowT
+    if (reduce.matches) paint(preview, nowT)
+  })
+  for (const id of ['d-cap', 'd-end']) $(id).addEventListener('input', () => reduce.matches && st.sel && paint(preview, nowT))
   $('d-with').addEventListener('click', () => setLyrics(true))
   $('d-without').addEventListener('click', () => setLyrics(false))
   new ResizeObserver(() => {
@@ -260,22 +294,29 @@
     if (!d || st.busy) return
     if (!shop) return toast('Abre la galería desde GOD\'S FAM para descargar', true)
     const q = QUALITY[st.q2]
+    if (isTimer(d) && timerMB(st.min, q.h) > 550) return toast('Demasiado grande en 4K: elige 1080p o menos minutos', true)
     const signal = { cancelled: false }
+    const began = performance.now()
     st.busy = signal
-    const name = `${d.name} · ${st.pal < 0 ? 'Personal' : d.palettes[st.pal].name}`
+    const name = `${d.name} · ${st.pal < 0 ? 'Personal' : d.palettes[st.pal].name}`+ (isTimer(d) ? ` · ${st.min} min` : '')
     $('busy').hidden = false
-    $('busy-t').textContent = isMotion(d) ? 'Creando tu fondo…' : 'Preparando la imagen…'
+    $('busy-t').textContent = isTimer(d) ? 'Creando tu temporizador…' : isMotion(d) ? 'Creando tu fondo…' : 'Preparando la imagen…'
     const prog = (p) => {
       $('busy-bar').style.width = Math.round(p * 100) + '%'
-      $('busy-p').textContent = Math.round(p * 100) + ' %'
+      const left = p > 0.03 ? ((performance.now() - began) / p) * (1 - p) / 1000 : 0
+      $('busy-p').textContent = Math.round(p * 100) + ' %' + (left > 20 ? ` · quedan unos ${left > 90 ? Math.round(left / 60) + ' min' : Math.round(left) + ' s'}` : '')
     }
     prog(0)
     try {
       const opts = { width: q.w, height: q.h, stops: currentStops() }
-      const bytes = isMotion(d) ? await GF.renderVideo(d, { ...opts, seconds: st.dur }, prog, signal) : await GF.renderImage(d, opts)
+      const bytes = isTimer(d)
+        ? await GF.renderVideo(d, { ...opts, seconds: st.min * 60 + TIMER_HOLD, opts: timerOpts(), bitrate: TIMER_BITRATE[q.h] }, prog, signal)
+        : isMotion(d)
+          ? await GF.renderVideo(d, { ...opts, seconds: st.dur }, prog, signal)
+          : await GF.renderImage(d, opts)
       if (signal.cancelled) throw new Error('cancelado')
       $('busy-t').textContent = 'Guardando en tu biblioteca…'
-      await shop.save({ kind: isMotion(d) ? 'video' : 'image', lib: libOf(d), name, ext: isMotion(d) ? 'webm' : 'png', loop: true }, bytes)
+      await shop.save({ kind: isMotion(d) ? 'video' : 'image', lib: libOf(d), name, ext: isMotion(d) ? 'webm' : 'png', loop: !isTimer(d) }, bytes)
       toast(`«${name}» añadido a ${libName(d)}`)
     } catch (e) {
       if (!signal.cancelled) toast('No se pudo crear: ' + (e && e.message ? e.message : e), true)

@@ -51,6 +51,16 @@ Pedido del usuario: «también en línea, pero que si se va el Internet no funci
 - En External (OBS) «Igual que la proyección» también se mueve: el servidor externo sirve `/live/` (solo live.html, live.js,
   core.js y designs/*.js, más `/live/net`) y `setLiveSrc` en external.tsx apunta allí.
 
+## Temporizadores
+
+Cada estilo es un vídeo aparte (decisión del usuario): se elige color, minutos (1/2/3/5/10), texto («Empezamos en»)
+y texto final («Bienvenidos»); se crea un vídeo de la cuenta atrás + 6 s de final y va a **Medios** (sin bucle).
+`GF.countdown` (core.js) dibuja cifras y textos con el estilo de cada diseño (la cifra que cambia se funde).
+Efectos de cine en `GF.fx` (capas fijas en caché, bokeh, resplandor, grano, viñeta). Tasa de bits más baja
+(1080p 4,5 Mbps: 5 min ≈ 170 MB). En el PC de pruebas, 1 min de 1080p tarda ~65 s en crearse. 4K solo si cabe en 550 MB.
+Diseños: Brasas, Ciudad en calma, Estelas (26-12-2026, referencia de estilo del usuario: temporizadores de cine con
+fondo de ambiente y cifras con serifa; originales, sin copiar ninguno).
+
 ## Añadir un diseño
 
 1. `resources/media/designs/<id>.js` con `GF.design({ id, tab, name, desc, period?, stillAt?, palettes, draw })`.

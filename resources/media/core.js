@@ -116,26 +116,28 @@
     SeekID: [0x53, 0xab], SeekPos: [0x53, 0xac], Info: [0x15, 0x49, 0xa9, 0x66], Tracks: [0x16, 0x54, 0xae, 0x6b],
     Cues: [0x1c, 0x53, 0xbb, 0x6b], Cluster: [0x1f, 0x43, 0xb6, 0x75]
   }
+  // escribe todo en un único bloque de memoria (un temporizador de 10 min en 1080p son cientos de MB: sin copias de más)
   GF.muxWebM = function (chunks, o) {
     const head = el(ID.EBML, concat([elU([0x42, 0x86], 1), elU([0x42, 0xf7], 1), elU([0x42, 0xf2], 4), elU([0x42, 0xf3], 8), elS([0x42, 0x82], 'webm'), elU([0x42, 0x87], 4), elU([0x42, 0x85], 2)]))
     const info = el(ID.Info, concat([elU([0x2a, 0xd7, 0xb1], 1000000), elS([0x4d, 0x80], "GOD'S FAM MEDIA"), elS([0x57, 0x41], "GOD'S FAM MEDIA"), elF([0x44, 0x89], o.durationMs)]))
     const video = el([0xe0], concat([elU([0xb0], o.width), elU([0xba], o.height)]))
     const tracks = el(ID.Tracks, el([0xae], concat([elU([0xd7], 1), elU([0x73, 0xc5], 1), elU([0x83], 1), elU([0x9c], 0), elS([0x86], o.codec), elU([0x23, 0xe3, 0x83], Math.round(1e9 / o.fps)), video])))
     // grupos: uno por fotograma clave
-    const clusters = []
+    const groups = []
     let cur = null
     for (const c of chunks) {
       const ms = Math.round(c.timestamp / 1000)
       if (c.key || !cur) {
-        if (cur) clusters.push(cur)
-        cur = { time: ms, blocks: [] }
+        cur = { time: ms, items: [] }
+        groups.push(cur)
       }
-      const rel = ms - cur.time
-      const hdr = new Uint8Array([0x81, (rel >> 8) & 255, rel & 255, c.key ? 0x80 : 0x00])
-      cur.blocks.push(el([0xa3], concat([hdr, c.data])))
+      cur.items.push({ c, rel: ms - cur.time })
     }
-    if (cur) clusters.push(cur)
-    const clusterBytes = clusters.map((c) => el(ID.Cluster, concat([elU([0xe7], c.time), ...c.blocks])))
+    for (const g of groups) {
+      g.tc = elU([0xe7], g.time)
+      g.inner = g.tc.length + g.items.reduce((s, it) => s + 1 + 8 + 4 + it.c.data.length, 0)
+      g.len = 4 + 8 + g.inner
+    }
     // índice de saltos (posiciones fijas de 8 bytes: el tamaño no depende de los valores)
     const seek = (id, pos) => el(ID.Seek, concat([el(ID.SeekID, new Uint8Array(id)), elU(ID.SeekPos, pos, 8)]))
     const seekLen = el(ID.SeekHead, concat([seek(ID.Info, 0), seek(ID.Tracks, 0), seek(ID.Cues, 0)])).length
@@ -143,16 +145,275 @@
     const tracksPos = infoPos + info.length
     let pos = tracksPos + tracks.length
     const cuePoints = []
-    clusters.forEach((c, i) => {
-      cuePoints.push(el([0xbb], concat([elU([0xb3], c.time), el([0xb7], concat([elU([0xf7], 1), elU([0xf1], pos, 8)]))])))
-      pos += clusterBytes[i].length
-    })
+    for (const g of groups) {
+      cuePoints.push(el([0xbb], concat([elU([0xb3], g.time), el([0xb7], concat([elU([0xf7], 1), elU([0xf1], pos, 8)]))])))
+      pos += g.len
+    }
     const cues = el(ID.Cues, concat(cuePoints))
     const seekHead = el(ID.SeekHead, concat([seek(ID.Info, infoPos), seek(ID.Tracks, tracksPos), seek(ID.Cues, pos)]))
-    const body = concat([seekHead, info, tracks, ...clusterBytes, cues])
-    return concat([head, new Uint8Array(ID.Segment), size8(body.length), body])
+    const bodyLen = pos + cues.length
+    const out = new Uint8Array(head.length + 4 + 8 + bodyLen)
+    let w = 0
+    const put = (b) => {
+      out.set(b, w)
+      w += b.length
+    }
+    put(head)
+    put(new Uint8Array(ID.Segment))
+    put(size8(bodyLen))
+    put(seekHead)
+    put(info)
+    put(tracks)
+    for (const g of groups) {
+      put(new Uint8Array(ID.Cluster))
+      put(size8(g.inner))
+      put(g.tc)
+      for (const it of g.items) {
+        put(new Uint8Array([0xa3]))
+        put(size8(4 + it.c.data.length))
+        put(new Uint8Array([0x81, (it.rel >> 8) & 255, it.rel & 255, it.c.key ? 0x80 : 0x00]))
+        put(it.c.data)
+      }
+    }
+    put(cues)
+    return out
   }
 
+  // ───────────── efectos de cine (profundidad, resplandor, grano). Todo con lienzos pequeños: barato aunque sea 1080p
+  const fxCache = new Map()
+  GF.fx = {
+    /** Lienzo de trabajo reutilizable. */
+    buffer(key, w, h) {
+      let b = fxCache.get(key)
+      if (!b || b.width !== w || b.height !== h) {
+        b = new OffscreenCanvas(Math.max(1, w), Math.max(1, h))
+        fxCache.set(key, b)
+      }
+      return b
+    },
+    /** Capa fija dibujada una sola vez por tamaño (cielo, ciudad desenfocada…). */
+    once(key, w, h, draw) {
+      const k = `${key}|${w}x${h}`
+      let b = fxCache.get(k)
+      if (!b) {
+        if (fxCache.size > 60) fxCache.clear()
+        b = new OffscreenCanvas(Math.max(1, w), Math.max(1, h))
+        draw(b.getContext('2d'), w, h)
+        fxCache.set(k, b)
+      }
+      return b
+    },
+    /**
+     * Capa desenfocada: se dibuja en pequeño (1/div) y se amplía, así queda suave como una lente fuera de foco.
+     * draw(g, bw, bh) dibuja en el lienzo pequeño; se suma a la imagen con «lighter».
+     */
+    soft(ctx, w, h, div, draw, alpha = 1, mode = 'lighter') {
+      const bw = Math.max(16, Math.round(w / div))
+      const bh = Math.max(9, Math.round((bw * h) / w))
+      const b = GF.fx.buffer('soft' + div, bw, bh)
+      const g = b.getContext('2d')
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      g.globalCompositeOperation = 'source-over'
+      g.globalAlpha = 1
+      g.clearRect(0, 0, bw, bh)
+      draw(g, bw, bh)
+      ctx.save()
+      ctx.globalCompositeOperation = mode
+      ctx.globalAlpha = alpha
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(b, 0, 0, w, h)
+      ctx.restore()
+    },
+    /** Resplandor: solo lo más brillante se difumina y se suma (como la luz en una cámara). */
+    bloom(ctx, w, h, strength = 0.5, spread = 0.012) {
+      const bw = Math.max(64, Math.round(w / 4))
+      const bh = Math.round((bw * h) / w)
+      const b = GF.fx.buffer('bloom', bw, bh)
+      const g = b.getContext('2d')
+      g.globalCompositeOperation = 'copy'
+      g.filter = `brightness(0.7) contrast(2.6) blur(${Math.max(1, Math.round(bw * spread))}px)`
+      g.drawImage(ctx.canvas, 0, 0, bw, bh)
+      g.filter = 'none'
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = strength
+      ctx.drawImage(b, 0, 0, w, h)
+      ctx.restore()
+    },
+    /** Grano de película que cambia 24 veces por segundo. */
+    grain(ctx, w, h, t, amount = 0.05) {
+      // en las vistas previas pequeñas el grano haría dibujos raros al reducirse: solo en el vídeo (720p o más)
+      if (h < 700) return
+      let tile = fxCache.get('grain')
+      if (!tile) {
+        tile = new OffscreenCanvas(256, 256)
+        const g = tile.getContext('2d')
+        const img = g.createImageData(256, 256)
+        const r = GF.rand(4242)
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = 128 + (r() + r() + r() - 1.5) * 120
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+          img.data[i + 3] = 255
+        }
+        g.putImageData(img, 0, 0)
+        fxCache.set('grain', tile)
+      }
+      const f = Math.floor(t * 24)
+      const s = Math.max(1, Math.round(h / 1080))
+      ctx.save()
+      ctx.globalCompositeOperation = 'overlay'
+      ctx.globalAlpha = amount
+      const pat = ctx.createPattern(tile, 'repeat')
+      ctx.scale(s, s)
+      ctx.translate(-((f * 97) % 256), -((f * 57) % 256))
+      ctx.fillStyle = pat
+      ctx.fillRect(0, 0, w / s + 512, h / s + 512)
+      ctx.restore()
+    },
+    /** Viñeta (bordes más oscuros, como una lente). */
+    vignette(ctx, w, h, a = 0.55, inner = 0.32) {
+      const m = Math.min(w, h)
+      const v = ctx.createRadialGradient(w / 2, h / 2, m * inner, w / 2, h / 2, Math.hypot(w, h) * 0.6)
+      v.addColorStop(0, 'rgba(0,0,0,0)')
+      v.addColorStop(1, `rgba(0,0,0,${a})`)
+      ctx.fillStyle = v
+      ctx.fillRect(0, 0, w, h)
+    },
+    /** Punto de luz: centro casi blanco y halo de color. */
+    glow(color, core = 0.15) {
+      const k = `glow|${color}|${core}`
+      let s = fxCache.get(k)
+      if (!s) {
+        s = new OffscreenCanvas(64, 64)
+        const g = s.getContext('2d')
+        const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+        rg.addColorStop(0, 'rgba(255,255,255,1)')
+        rg.addColorStop(core, color)
+        rg.addColorStop(0.45, color.replace(/rgb\(([^)]+)\)/, 'rgba($1,0.35)'))
+        rg.addColorStop(1, 'rgba(0,0,0,0)')
+        g.fillStyle = rg
+        g.fillRect(0, 0, 64, 64)
+        if (fxCache.size > 120) fxCache.clear()
+        fxCache.set(k, s)
+      }
+      return s
+    },
+    /** Círculo de luz fuera de foco (bokeh): disco casi plano, borde algo más claro y canto suave. */
+    bokeh(color, blur = 3) {
+      const k = `bokeh|${color}|${blur}`
+      let s = fxCache.get(k)
+      if (!s) {
+        s = new OffscreenCanvas(160, 160)
+        const g = s.getContext('2d')
+        g.filter = `blur(${blur}px)`
+        g.translate(16, 16)
+        const rg = g.createRadialGradient(64, 64, 0, 64, 64, 56)
+        rg.addColorStop(0, color.replace(/rgb\(([^)]+)\)/, 'rgba($1,0.55)'))
+        rg.addColorStop(0.8, color.replace(/rgb\(([^)]+)\)/, 'rgba($1,0.7)'))
+        rg.addColorStop(0.94, color.replace(/rgb\(([^)]+)\)/, 'rgba($1,0.95)'))
+        rg.addColorStop(1, color.replace(/rgb\(([^)]+)\)/, 'rgba($1,0)'))
+        g.fillStyle = rg
+        g.beginPath()
+        g.arc(64, 64, 56, 0, Math.PI * 2)
+        g.fill()
+        if (fxCache.size > 120) fxCache.clear()
+        fxCache.set(k, s)
+      }
+      return s
+    }
+  }
+
+  // ───────────── temporizadores: cifras y textos (cada diseño elige su estilo)
+  /** 287 s → «4:47» (los minutos sin cero delante, como un reloj de cuenta atrás). */
+  GF.clock = function (s) {
+    const v = Math.max(0, Math.ceil(s - 1e-6))
+    return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0')
+  }
+  /**
+   * Cuenta atrás de un temporizador. o = { total (s), caption, end } (lo que elige el usuario).
+   * s = estilo del diseño: font, weight, size (parte de la altura), y (centro, 0..1), fill(ctx, x0, y0, x1, y1),
+   * glow, glowBlur, capFont, capSize, capColor, capSpacing, capUpper, capPos ('below' | 'above'), capGap.
+   * La cifra que cambia se funde con la anterior. Al llegar a cero, las cifras se funden con el texto final.
+   */
+  GF.countdown = function (ctx, w, h, t, o, s) {
+    const total = o.total || 300
+    const rem = Math.max(0, total - t)
+    const size = h * (s.size || 0.24)
+    const cx = w / 2
+    const cy = h * (s.y || 0.5)
+    const fam = s.font || 'Georgia, serif'
+    const font = `${s.weight || 400} ${size}px ${fam}`
+    const endA = o.end ? Math.min(1, Math.max(0, (t - total) / 0.9)) : 0
+    ctx.save()
+    ctx.textBaseline = 'alphabetic'
+    ctx.textAlign = 'center'
+    const base = cy + size * 0.35
+    const top = cy - size * 0.42
+    const paintText = (text, x, y, alpha, width) => {
+      if (alpha <= 0.003) return
+      ctx.globalAlpha = alpha
+      if (s.shadow !== false) {
+        // sombra de contacto suave: separa las cifras del fondo
+        ctx.shadowColor = 'rgba(0,0,0,0.55)'
+        ctx.shadowBlur = size * 0.08
+        ctx.shadowOffsetY = size * 0.02
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'
+        ctx.fillText(text, x, y)
+        ctx.shadowOffsetY = 0
+      }
+      ctx.fillStyle = s.fill ? s.fill(ctx, x - width / 2, top, x + width / 2, base) : '#fff'
+      if (s.glow) {
+        ctx.shadowColor = s.glow
+        ctx.shadowBlur = size * (s.glowBlur || 0.12)
+      } else ctx.shadowBlur = 0
+      ctx.fillText(text, x, y)
+      ctx.shadowBlur = 0
+      ctx.shadowColor = 'transparent'
+    }
+    if (endA < 1) {
+      ctx.font = font
+      const str = GF.clock(rem)
+      const prev = GF.clock(rem + 1)
+      const since = rem <= 0 ? 1 : Math.ceil(rem - 1e-6) - rem // 0 = acaba de cambiar
+      const k = Math.min(1, since / 0.4)
+      const ease = 1 - Math.pow(1 - k, 3)
+      const cell = ctx.measureText('0').width * 1.02
+      const colon = ctx.measureText(':').width * 1.35
+      const widths = [...str].map((ch) => (ch === ':' ? colon : cell))
+      const tw = widths.reduce((a, b) => a + b, 0)
+      let x = cx - tw / 2
+      const same = prev.length === str.length
+      ;[...str].forEach((ch, i) => {
+        const wi = widths[i]
+        const xc = x + wi / 2
+        const changed = !same || prev[i] !== ch
+        if (changed && ease < 1) {
+          if (same) paintText(prev[i], xc, base - ease * size * 0.08, (1 - endA) * (1 - ease), tw)
+          paintText(ch, xc, base + (1 - ease) * size * 0.08, (1 - endA) * ease, tw)
+        } else paintText(ch, xc, base, 1 - endA, tw)
+        x += wi
+      })
+    }
+    if (endA > 0) {
+      const es = Math.min(size * 0.62, (w * 0.86) / Math.max(3, o.end.length * 0.52))
+      ctx.font = `${s.weight || 400} ${es}px ${fam}`
+      paintText(o.end, cx, cy + es * 0.33, endA, ctx.measureText(o.end).width)
+    }
+    if (o.caption && endA < 1) {
+      const cs = size * (s.capSize || 0.16)
+      const text = s.capUpper ? o.caption.toUpperCase() : o.caption
+      ctx.font = `${s.capWeight || 400} ${cs}px ${s.capFont || fam}`
+      if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(cs * (s.capSpacing || 0))}px`
+      const gap = size * (s.capGap == null ? 0.14 : s.capGap)
+      const y = s.capPos === 'above' ? top - gap : base + cs * (0.95 + (s.capDrop || 0)) + gap
+      ctx.globalAlpha = 1 - endA
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'
+      ctx.shadowBlur = cs * 0.35
+      ctx.fillStyle = s.capColor || 'rgba(255,255,255,.85)'
+      ctx.fillText(text, cx, y)
+    }
+    ctx.restore()
+  }
   // ───────────── crear el vídeo
   const BITRATE = { 720: 5_000_000, 1080: 9_000_000, 2160: 28_000_000 }
   async function pickCodec(w, h, bitrate) {
@@ -183,7 +444,7 @@
     const w = o.width
     const h = o.height
     const total = Math.round(o.seconds * GF.FPS)
-    const { cfg, name } = await pickCodec(w, h, BITRATE[h] || 9_000_000)
+    const { cfg, name } = await pickCodec(w, h, o.bitrate || BITRATE[h] || 9_000_000)
     const canvas = new OffscreenCanvas(w, h)
     const ctx = canvas.getContext('2d', { alpha: false })
     const chunks = []

@@ -12,6 +12,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   Cielo sereno y Amanecer en la cruz.
 - Fondos «en línea»: se añaden al momento sin descargar (icono de nube en Fondos), se mueven al proyectarlos y
   solo se ven con Internet; si se va la conexión se quedan en negro y vuelven solos.
+- Temporizadores de cine en GOD'S FAM MEDIA: Brasas, Ciudad en calma y Estelas. Se eligen color, minutos, texto y
+  mensaje final, y se crean como vídeo en Medios.
 
 ## [0.7.0] - 2026-12-26 «Más ligero»
 
