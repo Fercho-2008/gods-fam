@@ -57,6 +57,124 @@
       return ((s >>> 0) % 1000000) / 1000000
     }
   }
+  // ───────────── shaders (WebGL2): un único contexto para toda la galería; cada diseño aporta su función `image()`.
+  // Uniformes comunes: R (tamaño en px), T (segundos), PH (vuelta 0..2π en `period`: el bucle enlaza sin saltos),
+  // C[6]/N (colores de la paleta). Ayudas: hash, ruido 3D, fbm, pal(x) (degradado), loopv(r) (vuelta en círculo).
+  const GL_HEAD = `#version 300 es
+precision highp float;
+uniform vec2 R; uniform float T; uniform float PH; uniform vec3 C[6]; uniform int N;
+out vec4 o;
+float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec3 hash33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+float noise(vec3 p){ vec3 i=floor(p), f=fract(p); vec3 u=f*f*f*(f*(f*6.-15.)+10.);
+  float n000=dot(hash33(i)-.5,f), n100=dot(hash33(i+vec3(1,0,0))-.5,f-vec3(1,0,0)),
+  n010=dot(hash33(i+vec3(0,1,0))-.5,f-vec3(0,1,0)), n110=dot(hash33(i+vec3(1,1,0))-.5,f-vec3(1,1,0)),
+  n001=dot(hash33(i+vec3(0,0,1))-.5,f-vec3(0,0,1)), n101=dot(hash33(i+vec3(1,0,1))-.5,f-vec3(1,0,1)),
+  n011=dot(hash33(i+vec3(0,1,1))-.5,f-vec3(0,1,1)), n111=dot(hash33(i+vec3(1,1,1))-.5,f-vec3(1,1,1));
+  return 1.6*mix(mix(mix(n000,n100,u.x),mix(n010,n110,u.x),u.y),mix(mix(n001,n101,u.x),mix(n011,n111,u.x),u.y),u.z); }
+float fbm(vec3 p, int oct){ float a=.5, s=0.; for(int i=0;i<8;i++){ if(i>=oct) break; s+=a*noise(p); p=p*2.03+vec3(17.1,-9.3,5.7); a*=.5; } return s; }
+vec3 pal(float x){ x=clamp(x,0.,1.)*float(N-1); int i=int(floor(x)); int j=min(i+1,N-1); return mix(C[i],C[j],fract(x)); }
+vec2 loopv(float r){ return r*vec2(cos(PH),sin(PH)); }
+vec3 image(vec2 uv, vec2 p);
+void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 c=image(uv,p);
+  c+= (hash12(gl_FragCoord.xy+fract(T)*61.7)-.5)/255.*1.5; o=vec4(c,1.); }
+`
+  const gl = { ctx: null, canvas: null, progs: new Map(), failed: false }
+  function glInit() {
+    if (gl.ctx || gl.failed) return gl.ctx
+    try {
+      gl.canvas = new OffscreenCanvas(16, 16)
+      gl.ctx = gl.canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'default' })
+      if (!gl.ctx) throw new Error('sin WebGL2')
+      const g = gl.ctx
+      const buf = g.createBuffer()
+      g.bindBuffer(g.ARRAY_BUFFER, buf)
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW)
+    } catch (e) {
+      gl.failed = true
+      gl.ctx = null
+      console.warn('GOD\'S FAM MEDIA: WebGL no disponible:', e && e.message)
+    }
+    return gl.ctx
+  }
+  function glProgram(src) {
+    let p = gl.progs.get(src)
+    if (p) return p
+    const g = gl.ctx
+    const sh = (type, code) => {
+      const s = g.createShader(type)
+      g.shaderSource(s, code)
+      g.compileShader(s)
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s))
+      return s
+    }
+    const prog = g.createProgram()
+    g.attachShader(prog, sh(g.VERTEX_SHADER, '#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }'))
+    g.attachShader(prog, sh(g.FRAGMENT_SHADER, GL_HEAD + src))
+    g.bindAttribLocation(prog, 0, 'a')
+    g.linkProgram(prog)
+    if (!g.getProgramParameter(prog, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(prog))
+    p = { prog, u: {} }
+    for (const n of ['R', 'T', 'PH', 'C', 'N']) p.u[n] = g.getUniformLocation(prog, n)
+    gl.progs.set(src, p)
+    return p
+  }
+  /**
+   * Devuelve un draw(ctx, w, h, t, pal) que pinta el shader. `scale` < 1 lo calcula más pequeño y lo amplía (el modo
+   * «en línea» usa GF.liveScale para no cargar la tarjeta gráfica durante el culto; los vídeos, siempre a tamaño real).
+   */
+  GF.shader = function (src, period) {
+    return function (ctx, w, h, t, pal) {
+      const g = glInit()
+      if (!g) {
+        ctx.fillStyle = pal.at(0)
+        ctx.fillRect(0, 0, w, h)
+        return
+      }
+      const k = Math.min(1, GF.liveScale || 1)
+      const rw = Math.max(2, Math.round(w * k))
+      const rh = Math.max(2, Math.round(h * k))
+      if (gl.canvas.width < rw || gl.canvas.height < rh) {
+        gl.canvas.width = Math.max(gl.canvas.width, rw)
+        gl.canvas.height = Math.max(gl.canvas.height, rh)
+      }
+      let p
+      try {
+        p = glProgram(src)
+      } catch (e) {
+        console.error('GOD\'S FAM MEDIA: error en el shader:', e && e.message)
+        gl.progs.set(src, null)
+        ctx.fillStyle = pal.at(0)
+        ctx.fillRect(0, 0, w, h)
+        return
+      }
+      if (!p) return
+      const cols = new Float32Array(18)
+      // los shaders esperan al menos 3 colores (fondo, medio, luz): con «Personal» (1 o 2 colores) se completan
+      let st = pal.stops.slice(0, 6)
+      if (st.length === 1) st = ['#000000', st[0], st[0]]
+      if (st.length === 2) st = [st[0], pal.at(0.5).replace(/^rgb\((\d+),(\d+),(\d+)\)$/, (m, r, g, b) => '#' + [r, g, b].map((x) => (+x).toString(16).padStart(2, '0')).join('')), st[1]]
+      st.forEach((s, i) => {
+        const n = parseInt(String(s).slice(1), 16) || 0
+        cols[i * 3] = ((n >> 16) & 255) / 255
+        cols[i * 3 + 1] = ((n >> 8) & 255) / 255
+        cols[i * 3 + 2] = (n & 255) / 255
+      })
+      g.viewport(0, 0, rw, rh)
+      g.useProgram(p.prog)
+      g.enableVertexAttribArray(0)
+      g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0)
+      g.uniform2f(p.u.R, rw, rh)
+      g.uniform1f(p.u.T, t)
+      g.uniform1f(p.u.PH, GF.phase(t, period))
+      g.uniform3fv(p.u.C, cols)
+      g.uniform1i(p.u.N, Math.max(1, st.length))
+      g.drawArrays(g.TRIANGLES, 0, 3)
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(gl.canvas, 0, gl.canvas.height - rh, rw, rh, 0, 0, w, h)
+    }
+  }
+
   // ───────────── fotos (fotos/<nombre>.js: JPEG en base64 dentro del paquete; solo se cargan cuando un diseño las pide)
   const photoImg = {}
   const photoWait = {}
