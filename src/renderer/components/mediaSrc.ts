@@ -8,6 +8,15 @@ export function mediaSrc(id: string, sub = ''): string {
   return make(id, sub)
 }
 
+let live: (spec: string) => string = (spec) => `gfshop://app/live.html?d=${encodeURIComponent(spec)}`
+/** Dirección de la página que dibuja un fondo en línea (en OBS la sirve la salida externa). */
+export function liveSrc(spec: string): string {
+  return live(spec)
+}
+export function setLiveSrc(fn: (spec: string) => string): void {
+  live = fn
+}
+
 export function setMediaSrc(fn: (id: string, sub: string) => string): void {
   make = fn
 }

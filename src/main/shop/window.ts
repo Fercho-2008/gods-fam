@@ -65,7 +65,7 @@ export class MediaShop {
    * ¿Hay Internet ahora? Solo se comprueba mientras un fondo en línea está a la vista (es él quien pregunta),
    * como mucho una vez cada 10 s: sin fondos en línea no sale ni una petición.
    */
-  private net(): Promise<boolean> {
+  net(): Promise<boolean> {
     if (Date.now() - this.netAt < 10_000) return Promise.resolve(this.netOk)
     if (!this.netCheck)
       this.netCheck = this.d.catalog
@@ -78,6 +78,11 @@ export class MediaShop {
         })
         .finally(() => (this.netCheck = null))
     return this.netCheck
+  }
+
+  /** Un archivo de la galería en uso (para la página en vivo de la salida externa). */
+  file(path: string): { body: string; mime: string } | null {
+    return this.d.catalog.file(path)
   }
 
   private isShop(e: IpcMainInvokeEvent): boolean {

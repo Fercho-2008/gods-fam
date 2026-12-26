@@ -305,7 +305,7 @@ if (!app.requestSingleInstanceLock()) {
     })
 
     // EXTERNAL PROJECTION (apagada por defecto): la letra para OBS, vMix, Streamlabs… Solo para ver.
-    const external = new ExternalProjection({ data, log, rendererDir: join(__dirname, '../renderer') })
+    const external = new ExternalProjection({ data, log, rendererDir: join(__dirname, '../renderer'), shop })
 
     // OBS (apagado por defecto): conexión local para vigilar la emisión y cambiar escenas
     const obs = createObs({ data, log, onStatus: (s) => control?.webContents.send('obs:status', s), onAlert: (a) => control?.webContents.send('obs:alert', a) })

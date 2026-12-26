@@ -29,6 +29,8 @@ export interface ExternalDeps {
   log: { info(m: string): void; warn(m: string): void; error(m: string): void }
   /** carpeta con external.html y assets/ (la interfaz compilada) */
   rendererDir: string
+  /** GOD'S FAM MEDIA: archivos de la galería y «¿hay Internet?» para los fondos en línea en modo «Igual que la proyección». */
+  shop?: { file(path: string): { body: string; mime: string } | null; net(): Promise<boolean> }
 }
 
 const TYPES: Record<string, string> = {
@@ -39,7 +41,9 @@ const MEDIA_TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.bmp': 'image/bmp',
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska', '.ogv': 'video/ogg'
 }
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self' data:; base-uri 'none'; form-action 'none'"
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self' data:; frame-src 'self'; base-uri 'none'; form-action 'none'"
+/** La página en vivo de los fondos en línea: solo su propio código y solo dentro de la página de esta salida. */
+const LIVE_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 
 export function newExternalKey(): string {
   return randomBytes(9).toString('hex').slice(0, 16)
@@ -186,12 +190,35 @@ export class ExternalProjection {
       if (!/^[A-Za-z0-9._-]+$/.test(name) || name.includes('..')) return this.send(res, 404, 'No existe')
       return this.file(res, join(this.deps.rendererDir, 'assets', basename(name)), true)
     }
+    // fondos en línea (GOD'S FAM MEDIA): la página en vivo y sus diseños son públicos (los mismos que se publican en
+    // Internet); «net» solo dice si hay conexión. Nada de la biblioteca ni del disco.
+    if (path.startsWith('/live/')) return this.live(res, path.slice(6))
     // los datos: desde otro ordenador, solo con la clave del enlace
     if (!self && !this.keyOk(url.searchParams.get('k'))) return this.send(res, 403, 'Falta la clave del enlace')
     if (path === '/api/events') return this.events(req, res)
     const m = /^\/api\/media\/([A-Za-z0-9_-]{1,64})$/.exec(path)
     if (m) return this.media(req, res, m[1])
     return this.send(res, 404, 'No existe')
+  }
+
+  private async live(res: ServerResponse, name: string): Promise<void> {
+    const shop = this.deps.shop
+    if (!shop) return this.send(res, 404, 'No existe')
+    if (name === 'net') {
+      const ok = await shop.net()
+      this.headers(res)
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
+      return void res.end(ok ? 'ok' : 'off')
+    }
+    // solo la página en vivo, el motor y los diseños (no la galería ni su interfaz)
+    if (!/^(live\.html|live\.js|core\.js|designs\/[a-z0-9-]+\.js)$/.test(name)) return this.send(res, 404, 'No existe')
+    const f = shop.file(name)
+    if (!f) return this.send(res, 404, 'No existe')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('Content-Security-Policy', LIVE_CSP)
+    res.writeHead(200, { 'Content-Type': f.mime, 'Cache-Control': 'no-store' })
+    res.end(f.body)
   }
 
   private keyOk(k: string | null): boolean {

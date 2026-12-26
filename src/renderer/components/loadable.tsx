@@ -6,6 +6,7 @@
  * (una canción con fondo de vídeo abría uno por diapositiva en Preparado y otro en En directo), el fotograma
  * se saca una sola vez por vídeo, de uno en uno, y se guarda en memoria como una imagen pequeña.
  */
+import { liveSrc } from './mediaSrc'
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type VideoHTMLAttributes } from 'react'
 
 const loading = (on: boolean): { 'data-loading'?: '' } => (on ? { 'data-loading': '' } : {})
@@ -54,7 +55,7 @@ export function LiveFrame({ spec }: { spec: string }): JSX.Element {
     <iframe
       className="sv-bg sv-live"
       title="Fondo en línea"
-      src={`gfshop://app/live.html?d=${encodeURIComponent(spec)}`}
+      src={liveSrc(spec)}
       sandbox="allow-scripts allow-same-origin"
       allow=""
       referrerPolicy="no-referrer"

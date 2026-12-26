@@ -48,7 +48,8 @@ Pedido del usuario: «también en línea, pero que si se va el Internet no funci
   (como mucho cada 10 s y solo mientras haya un fondo en línea a la vista). Sin conexión: negro en ~6–18 s; vuelve solo.
 - Coste medido a 1080p: GPU 13–18 % en vivo frente a ~8 % del mismo fondo descargado; procesador casi nada.
 - `live.html` debe cargar los mismos diseños que `index.html` (lo comprueba una prueba).
-- No llega a External (OBS): allí se ve la imagen de muestra.
+- En External (OBS) «Igual que la proyección» también se mueve: el servidor externo sirve `/live/` (solo live.html, live.js,
+  core.js y designs/*.js, más `/live/net`) y `setLiveSrc` en external.tsx apunta allí.
 
 ## Añadir un diseño
 

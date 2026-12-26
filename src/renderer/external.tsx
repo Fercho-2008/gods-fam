@@ -7,13 +7,14 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { EXTERNAL_DEFAULTS, type ExternalView } from '@shared/external'
 import { ExternalStage, type StageCfg } from './modules/external/ExternalStage'
-import { setMediaSrc } from './components/mediaSrc'
+import { setLiveSrc, setMediaSrc } from './components/mediaSrc'
 
 // la clave del enlace (solo hace falta desde otro ordenador) se pasa a todo lo que se pide
 const key = new URLSearchParams(location.search).get('k') ?? ''
 const q = key ? `?k=${encodeURIComponent(key)}` : ''
 const mediaUrl = (id: string): string => `/api/media/${encodeURIComponent(id)}${q}`
 setMediaSrc((id) => mediaUrl(id))
+setLiveSrc((spec) => `/live/live.html?d=${encodeURIComponent(spec)}`)
 
 const { key: _k, port: _p, network: _n, enabled: _e, ...BASE } = EXTERNAL_DEFAULTS
 void _k, void _p, void _n, void _e
