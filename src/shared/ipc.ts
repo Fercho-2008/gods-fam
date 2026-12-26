@@ -536,6 +536,7 @@ export const ipcSchemas = {
   'sion:memRemove': z.tuple([z.string().min(1).max(64)]),
   'update:status': z.tuple([]),
   'update:check': z.tuple([]),
+  'shop:open': z.tuple([]),
   'update:download': z.tuple([]),
   'update:cancel': z.tuple([]),
   'update:install': z.tuple([]),
@@ -662,6 +663,7 @@ export interface IpcResults {
   'sion:memRemove': { id: string; text: string; at: string }[]
   'update:status': UpdateStatus
   'update:check': UpdateStatus
+  'shop:open': void
   'update:download': UpdateStatus
   'update:cancel': void
   'update:install': void

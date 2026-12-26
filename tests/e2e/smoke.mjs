@@ -126,7 +126,7 @@ async function launch() {
   const app = await electron.launch({
     args: [join(root, 'out/main/index.js'), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--user-data-dir=' + join(dataDir, 'chromium'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     cwd: root,
-    env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '', GF_NO_SPLASH: '1', GODSFAM_UPDATE_FEED: FEED }
+    env: { ...process.env, GODSFAM_DATA_DIR: dataDir, ELECTRON_RENDERER_URL: '', GF_NO_SPLASH: '1', GODSFAM_UPDATE_FEED: FEED, GODSFAM_MEDIA_FEED: FEED.replace(/releases$/, 'media') }
   })
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1600, height: 900 }).catch(() => {})
@@ -1334,6 +1334,29 @@ try {
     await page.click('.ck-hrow:has-text("Otra canción") button')
     await page.waitForSelector('.ck-row:has-text("Otra canción")')
     await page.click('.dialog button:has-text("Cerrar")')
+  })
+
+  await step('GOD\'S FAM MEDIA: la galería se abre aislada, crea un fondo fijo en el color elegido y llega a Fondos', async () => {
+    const winP = app.waitForEvent('window')
+    await page.click('.tb-media')
+    const shop = await winP
+    const shopErrors = []
+    shop.on('pageerror', (e) => shopErrors.push(e.message))
+    await shop.waitForSelector('.card', { timeout: 20000 })
+    // sin acceso a GOD'S FAM ni a Internet: solo su API cerrada
+    const iso = await shop.evaluate(async () => ({ gf: typeof window.gf, shop: Object.keys(window.gfShop).join(','), net: await fetch('https://example.com').then(() => 'salió', () => 'bloqueado') }))
+    assert.deepEqual(iso, { gf: 'undefined', shop: 'info,check,save,onUpdated', net: 'bloqueado' })
+    await shop.click('.tabs button:has-text("Fondos fijos")')
+    await shop.click('.card:has-text("Cielo sereno")')
+    await shop.click('.sw:has-text("Atardecer")')
+    await shop.click('#d-q button:has-text("720p")')
+    assert.match(await shop.textContent('#d-download'), /Descargar en atardecer · 720p/)
+    await shop.click('#d-download')
+    await page.waitForSelector('.toast:has-text("Cielo sereno · Atardecer")', { timeout: 30000 })
+    const bg = await page.evaluate(async () => (await window.gf.invoke('media:list', 'image', 'backgrounds')).data.map((m) => m.name))
+    assert.ok(bg.includes('Cielo sereno · Atardecer'), JSON.stringify(bg))
+    assert.deepEqual(shopErrors, [])
+    await shop.close()
   })
 
   await step('sin errores de JavaScript en la interfaz', async () => assert.deepEqual(errors, []))

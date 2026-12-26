@@ -67,6 +67,9 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- 🟡 **GOD'S FAM MEDIA** (26-12-2026, rama jarvis): galería en ventana propia que se actualiza por Internet sin publicar
+  el programa (paquete firmado, Release fija `media`). Base hecha y probada; faltan temporizadores, vídeos y más diseños.
+  Todo en **`docs/MEDIA.md`** (leerlo antes de seguir). Decisiones del usuario en la memoria «gods-fam-media».
 - ✅ **0.7.0 «Más ligero» (26-12-2026, unida a `main`, etiqueta v0.7.0; borrador lo publica el usuario)**: copias pequeñas de imágenes (gfmedia://<id>/t y /p/<n>/t, `imageThumb` en mediaProtocol.ts, carpeta thumbs) + lista del usuario tras probar 0.6.0: línea de tiempo en vídeos (Preparado y
   En directo, `videoSeek`/`VideoControl.at`) y barra en temporizadores (`timerSet`); fundido que espera a que el fondo nuevo
   tenga imagen (`Fade` + `data-loading` en `components/loadable.tsx`); miniaturas de vídeo = fotograma fijo (`videoStill`,

@@ -23,6 +23,7 @@ import type { Monitor } from '../monitor'
 import type { RemoteControl } from '../remote/control'
 import type { ExternalProjection } from '../external/server'
 import type { Updater } from '../update/updater'
+import type { MediaShop } from '../shop/window'
 import { statSync, writeFileSync } from 'node:fs'
 import type { SundayState } from '@shared/sunday'
 import { runMainChecks } from '../check/runCheck'
@@ -51,6 +52,7 @@ export interface IpcContext {
   external: ExternalProjection
   obs: ReturnType<typeof createObs>
   updater: Updater
+  shop: MediaShop
   sionVoice: SionVoice
   sionEngine: SionEngineHost
   sionBrain: SionBrain
@@ -310,6 +312,7 @@ export function registerIpc(ctx: IpcContext): void {
     log.info(`Medios añadidos: ${added.length}`)
     return added
   })
+  handle('shop:open', () => ctx.shop.open())
   handle('media:setLoop', (_e, id, loop) => data.media.setLoop(id, loop))
   handle('feeds:list', () => data.feeds.list())
   handle('feeds:save', (_e, input, id) => data.feeds.save(input, id))

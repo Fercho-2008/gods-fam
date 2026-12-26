@@ -19,7 +19,9 @@ const TYPES: Record<string, string> = {
 /** Debe llamarse antes de que la aplicación esté lista. */
 export function registerMediaScheme(): void {
   protocol.registerSchemesAsPrivileged([
-    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }
+    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+    // GOD'S FAM MEDIA: la página de la galería (paquete firmado), ver shop/window.ts
+    { scheme: 'gfshop', privileges: { standard: true, secure: true, supportFetchAPI: true } }
   ])
 }
 

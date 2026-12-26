@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### Añadido
+- **GOD'S FAM MEDIA** (botón «Media» de la barra): galería en su propia ventana con Temporizadores, Fondos fijos,
+  Fondos móviles y Vídeos. Cada diseño se elige, se le cambia el color (también degradados) y se descarga en ese color
+  y en la calidad elegida (720p, 1080p o 4K); queda en Fondos y funciona sin Internet. La galería entera se actualiza
+  por Internet sin instalar una versión nueva (paquete firmado). Primeros diseños: Luces de gloria, Lluvia de luz,
+  Cielo sereno y Amanecer en la cruz.
+
 ## [0.7.0] - 2026-12-26 «Más ligero»
 
 ### Añadido

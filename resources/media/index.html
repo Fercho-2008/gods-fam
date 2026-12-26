@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>GOD'S FAM MEDIA</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span>GOD'S FAM <b>MEDIA</b></span></div>
+  <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+  <div class="status" id="status" aria-live="polite"></div>
+</header>
+
+<section class="hero" id="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-shade"></div>
+  <div class="hero-in">
+    <p class="kicker" id="hero-kicker">Diseños hechos para GOD'S FAM</p>
+    <h1>Fondos que acompañan la adoración</h1>
+    <p class="lead">Elige un diseño, cámbiale el color y descárgalo. Queda en tu biblioteca y funciona sin Internet.</p>
+    <div class="hero-row">
+      <label class="sr" for="q">Buscar en la galería</label>
+      <input id="q" type="search" placeholder="Buscar: luz, cruz, cielo, Navidad…" autocomplete="off">
+      <button class="btn primary" id="hero-go">Ver fondos móviles</button>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="sec-head">
+    <h2 id="sec-title">Fondos móviles</h2>
+    <span class="count" id="sec-count"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>
+    <h3>Pronto habrá diseños aquí</h3>
+    <p>Se irán añadiendo solos: la galería se actualiza por Internet sin tener que instalar nada.</p>
+  </div>
+</main>
+
+<section class="detail" id="detail" hidden aria-modal="true" role="dialog" aria-labelledby="d-name">
+  <div class="detail-in">
+    <button class="back" id="d-back">‹ Volver a la galería</button>
+    <div class="detail-grid">
+      <div class="d-left">
+        <div class="stage" id="d-stage">
+          <canvas id="d-canvas" aria-label="Vista previa del diseño"></canvas>
+          <div class="lyrics" id="d-lyrics">Santo, santo, santo<br>es el Señor</div>
+        </div>
+        <div class="seg" role="group" aria-label="Vista previa">
+          <button id="d-with" aria-pressed="true">Con letra</button>
+          <button id="d-without" aria-pressed="false">Sin letra</button>
+        </div>
+      </div>
+      <div class="d-right">
+        <p class="kicker" id="d-kind"></p>
+        <h2 id="d-name"></h2>
+        <p class="desc" id="d-desc"></p>
+        <div class="field">
+          <div class="label">Color</div>
+          <div class="swatches" id="d-swatches"></div>
+          <div class="custom" id="d-custom" hidden>
+            <label>Fondo <input type="color" id="d-c1" value="#1a0d40"></label>
+            <label>Luz <input type="color" id="d-c2" value="#ffcf7a"></label>
+          </div>
+        </div>
+        <div class="field" id="d-dur-field">
+          <div class="label">Duración del vídeo (se repite sin cortes)</div>
+          <div class="pills" id="d-dur"></div>
+        </div>
+        <div class="field">
+          <div class="label">Calidad</div>
+          <div class="pills" id="d-q"></div>
+        </div>
+        <button class="btn primary big" id="d-download"></button>
+        <p class="note" id="d-note"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="busy" id="busy" hidden>
+  <div class="busy-card" role="alertdialog" aria-labelledby="busy-t">
+    <h3 id="busy-t">Creando tu fondo…</h3>
+    <div class="bar"><i id="busy-bar"></i></div>
+    <p id="busy-p">0 %</p>
+    <button class="btn" id="busy-cancel">Cancelar</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="core.js"></script>
+<script src="designs/luces-de-gloria.js"></script>
+<script src="designs/lluvia-de-luz.js"></script>
+<script src="designs/cielo-sereno.js"></script>
+<script src="designs/amanecer-cruz.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

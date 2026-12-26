@@ -1,0 +1,54 @@
+# GOD'S FAM MEDIA — galería de fondos, temporizadores y vídeos
+
+Pedido del usuario el 26-12-2026. Decisiones suyas: ventana propia tipo web (referencia: tiendas de fondos para
+iglesias), pestañas **Temporizadores · Fondos fijos · Fondos móviles · Vídeos**, cada diseño lo hace Claude con código,
+colores y ajustes propios de cada diseño (también **degradados**, que se ven en los círculos), vista previa con letra y
+sin letra, calidad a elegir (720p / 1080p / 4K), **se descarga solo en el color elegido**, y **cualquier cambio de la
+galería (diseños nuevos, aspecto, interfaz) llega por Internet sin publicar una versión del programa**.
+
+## Cómo funciona
+
+| Pieza | Dónde |
+|---|---|
+| Página de la galería, diseños, codificador de vídeo | `resources/media/` (index.html, app.css, app.js, core.js, designs/*.js) |
+| Revisión del paquete | `resources/media/paquete.json` → `rev` (subirla en cada cambio) y `minApp` |
+| Reglas puras (formato, rutas, elección) | `src/shared/shop.ts` |
+| Paquete en uso, descarga y firma | `src/main/shop/catalog.ts` (`ShopCatalog`) |
+| Ventana aislada, protocolo `gfshop://app/`, guardar | `src/main/shop/window.ts` (`MediaShop`) |
+| API de la página (`window.gfShop`: info, check, save, onUpdated) | `src/preload/shop.ts` |
+| Botón «Media» de la barra, aviso al guardar | `src/renderer/layout/Toolbar.tsx` (canal `shop:open`, evento `media:saved`) |
+| Publicar por Internet | `scripts/media-paquete.mjs` + `.github/workflows/media.yml` |
+
+- **Paquete MEDIA**: un JSON con todos los archivos de texto de la galería, firmado (Ed25519) con la misma clave que
+  GOD'S FAM UPDATE. Se publica en la Release fija `media` (prerelease) de GitHub. El programa lo busca **solo al abrir
+  la galería** (como mucho cada 10 min); lo guarda en `%APPDATA%\GodsFam\media-shop\` y lo usa si la firma es buena,
+  `rev` es mayor que la que tiene y `minApp` ≤ versión del programa. Si la galería está abierta, se recarga sola.
+- **Sin Internet**: se usa la última descargada o, si no hay, la que viene con el programa (`resources/media`).
+- **Aislamiento**: la ventana no tiene Node ni `window.gf`; su CSP solo deja cargar su propio paquete; Internet
+  bloqueado; sin cámara ni micrófono. Solo puede pedir lo de `window.gfShop`; `shop:save` valida tipo, tamaño
+  (≤ 600 MB) y los primeros bytes del archivo (webm/png/jpg) antes de escribir en `media-shop\creaciones\` y añadirlo a
+  la biblioteca.
+- **Crear**: los diseños se dibujan en un canvas; «Descargar» crea el archivo con WebCodecs (VP9, o VP8 si no hay) y un
+  empaquetador WebM propio con índice (se puede saltar dentro). Más rápido que en tiempo real y sin fotogramas
+  perdidos aunque la gráfica sea modesta: 15 s a 720p en ~8 s en el PC de pruebas. Los fondos fijos se guardan en PNG.
+  En el culto el resultado cuesta lo mismo que cualquier fondo de vídeo o imagen.
+- **Cerrada = 0 consumo**: no hay nada en marcha hasta que se pulsa «Media»; la vista previa se para si la ventana
+  no se ve.
+
+## Añadir un diseño
+
+1. `resources/media/designs/<id>.js` con `GF.design({ id, tab, name, desc, period?, stillAt?, palettes, draw })`.
+   `tab`: `temporizadores` | `fijos` | `moviles` | `videos`. Con `period` (segundos) es un fondo móvil que enlaza el final
+   con el principio (usar `GF.phase(t, period)` y movimientos que den vueltas completas). `palettes`: `{ name, stops }`
+   (un color = liso; varios = degradado). `draw(ctx, w, h, t, pal)`: `pal.at(x, alpha?)` da el color del degradado.
+2. Añadir su `<script>` en `index.html`, subir `rev` en `paquete.json`, probar y hacer push a `main`.
+
+## Estado (26-12-2026)
+
+- ✅ Base: ventana, protocolo, paquete firmado, actualización en vivo y sin Internet, guardar en la biblioteca,
+  botón «Media», 4 diseños de prueba (Luces de gloria, Lluvia de luz, Cielo sereno, Amanecer en la cruz).
+- ✅ Pruebas: 8 unitarias (`tests/unit/shop.test.ts`), paso e2e, prueba manual con la clave real (rev 2 recibida en
+  vivo, sigue sin Internet, galería aislada).
+- ⏳ La Release `media` se crea la primera vez que se sube a `main` un cambio en `resources/media` (o a mano desde
+  Actions → «Publicar galería MEDIA»). Hasta entonces se usa la galería del programa.
+- ⏳ Temporizadores con diseño propio, vídeos de bienvenida/anuncios (textos, logo, fecha, música), más diseños.

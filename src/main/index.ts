@@ -29,6 +29,8 @@ import { createObs } from './obs/control'
 import { Updater } from './update/updater'
 import { UPDATE_PUBLIC_KEYS } from './update/keys'
 import { changedSince, installKind, launchInstaller, restoreDatabase } from './update/system'
+import { ShopCatalog } from './shop/catalog'
+import { MediaShop } from './shop/window'
 import { DatabaseSync } from 'node:sqlite'
 
 // Sin tráfico de red en segundo plano de Chromium (actualizaciones de componentes, diccionarios…).
@@ -203,6 +205,25 @@ if (!app.requestSingleInstanceLock()) {
     const sionModel = app.isPackaged ? join(process.resourcesPath, 'resources', 'sion', 'modelo-es.tar.gz') : join(__dirname, '../../resources/sion/modelo-es.tar.gz')
     handleMediaProtocol(() => data, log, paths.presentations, sionModel, join(paths.root, 'thumbs'))
     const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
+    // GOD'S FAM MEDIA: la galería se abre en su propia ventana; solo busca novedades por Internet cuando se abre
+    const shop = new MediaShop({
+      catalog: new ShopCatalog({
+        dir: join(paths.root, 'media-shop'),
+        builtInDir: app.isPackaged ? join(process.resourcesPath, 'resources', 'media') : join(__dirname, '../../resources/media'),
+        version: APP_VERSION,
+        publicKeys: UPDATE_PUBLIC_KEYS,
+        log,
+        ...(process.env.GODSFAM_MEDIA_FEED && /^http:\/\/127\.0\.0\.1:\d+\/[a-z]+$/.test(process.env.GODSFAM_MEDIA_FEED)
+          ? { base: process.env.GODSFAM_MEDIA_FEED, hosts: [new URL(process.env.GODSFAM_MEDIA_FEED).host] }
+          : {})
+      }),
+      data: () => data,
+      log,
+      iconPath: icon,
+      outDir: join(paths.root, 'media-shop', 'creaciones'),
+      onSaved: (info) => control?.webContents.send('media:saved', info)
+    })
+    shop.handleProtocol()
     // pantalla de inicio (las pruebas automáticas la desactivan con GF_NO_SPLASH)
     let splash: BrowserWindow | null = null
     try {
@@ -299,6 +320,7 @@ if (!app.requestSingleInstanceLock()) {
       external,
       obs,
       updater,
+      shop,
       sionVoice,
       sionEngine,
       sionBrain,
@@ -359,6 +381,7 @@ if (!app.requestSingleInstanceLock()) {
       monitor.stop()
       void remote.stop()
       void external.stop()
+      shop.close()
       control = null
       sionEngine.close() // la ventana oculta del motor no debe mantener vivo el programa
       sionBrain.stop()

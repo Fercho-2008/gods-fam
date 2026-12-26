@@ -1,5 +1,7 @@
 import { app, session, shell, type WebContents } from 'electron'
 import type { Logger } from './logger'
+import { SHOP_CSP } from './shop/window'
+import { SHOP_ORIGIN } from '@shared/shop'
 
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
 
@@ -19,7 +21,7 @@ export function applySecurity(log: Logger): void {
   ses.webRequest.onBeforeRequest((details, cb) => {
     const u = details.url
     const local =
-      u.startsWith('file:') || u.startsWith('gfmedia:') || u.startsWith('devtools:') || u.startsWith('data:') || u.startsWith('blob:') ||
+      u.startsWith('file:') || u.startsWith('gfmedia:') || u.startsWith('gfshop:') || u.startsWith('devtools:') || u.startsWith('data:') || u.startsWith('blob:') ||
       u.startsWith('chrome-extension:') || (DEV_URL && (u.startsWith(DEV_URL) || u.startsWith(DEV_URL.replace('http', 'ws'))))
     if (local) return cb({})
     log.warn(`Petición externa bloqueada (modo offline): ${u}`)
@@ -29,6 +31,8 @@ export function applySecurity(log: Logger): void {
   ses.webRequest.onHeadersReceived((details, cb) => {
     // Ventana oculta del motor de voz: la librería de reconocimiento genera código al vuelo (WebAssembly + Function).
     // Solo ESA ventana lo permite; no tiene acceso a datos ni canales de GOD'S FAM y no carga nada de fuera.
+    // Galería GOD'S FAM MEDIA: siempre su propia política (solo su paquete), también en desarrollo.
+    if (details.url.startsWith('gfshop:')) return cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [SHOP_CSP] } })
     const engine = details.url.includes('sion-engine.html')
     const csp = DEV_URL
       ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file: gfmedia:"
@@ -39,8 +43,10 @@ export function applySecurity(log: Logger): void {
   })
 
   const allowed = new Set(['media', 'display-capture', 'fullscreen', 'clipboard-sanitized-write'])
-  ses.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.has(permission)))
-  ses.setPermissionCheckHandler((_wc, permission) => allowed.has(permission))
+  // la galería GOD'S FAM MEDIA no necesita cámara, micrófono ni nada parecido
+  const shop = (url: string | undefined): boolean => !!url && url.startsWith('gfshop:')
+  ses.setPermissionRequestHandler((wc, permission, cb) => cb(allowed.has(permission) && !shop(wc?.getURL())))
+  ses.setPermissionCheckHandler((_wc, permission, origin) => allowed.has(permission) && !shop(origin))
 
   app.on('web-contents-created', (_e, wc) => hardenWebContents(wc, log))
 }
@@ -48,6 +54,8 @@ export function applySecurity(log: Logger): void {
 function hardenWebContents(wc: WebContents, log: Logger): void {
   wc.on('will-navigate', (e, url) => {
     if (DEV_URL && url.startsWith(DEV_URL)) return
+    // la galería GOD'S FAM MEDIA se recarga a sí misma cuando llega un paquete nuevo (solo su propia página)
+    if (url === SHOP_ORIGIN + '/index.html' && wc.getURL().startsWith(SHOP_ORIGIN + '/')) return
     e.preventDefault()
     log.warn(`Navegación bloqueada: ${url}`)
   })

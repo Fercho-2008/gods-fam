@@ -1,0 +1,145 @@
+/**
+ * GOD'S FAM MEDIA — ventana de la galería.
+ *
+ * La página viene del paquete MEDIA (firmado), servida por gfshop://app/. Va aislada: sin Node, con sandbox, sin acceso
+ * a los canales de GOD'S FAM (solo a los cuatro de abajo, que comprueban quién llama) y sin poder pedir nada a Internet
+ * (la búsqueda de paquetes nuevos la hace el proceso principal). Cerrada no consume nada.
+ */
+import { join } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { BrowserWindow, ipcMain, nativeImage, protocol, type IpcMainInvokeEvent } from 'electron'
+import type { Database } from '@database/index'
+import { SHOP_ORIGIN, SHOP_SAVE_MAX, SHOP_SCHEME, ShopSaveSchema, shopFileName } from '@shared/shop'
+import type { ShopCatalog } from './catalog'
+import type { Logger } from '../logger'
+
+/** Política de la página de la galería: solo su propio paquete; imágenes y vídeos generados en memoria. */
+export const SHOP_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+/** Primeros bytes de cada tipo de archivo que puede guardar la galería. */
+const MAGIC: Record<string, number[]> = { webm: [0x1a, 0x45, 0xdf, 0xa3], png: [0x89, 0x50, 0x4e, 0x47], jpg: [0xff, 0xd8, 0xff] }
+export const magicOk = (ext: string, b: Uint8Array): boolean => (MAGIC[ext] ?? [0]).every((v, i) => b[i] === v)
+
+export interface MediaShopDeps {
+  catalog: ShopCatalog
+  data: () => Database | null
+  log: Logger
+  iconPath: string
+  /** Carpeta donde se guardan los fondos y vídeos creados (%APPDATA%\GodsFam\media-shop\creaciones). */
+  outDir: string
+  /** Avisa a la ventana principal de que hay algo nuevo en la biblioteca. */
+  onSaved: (info: { id: string; name: string; lib: 'backgrounds' | 'media' }) => void
+}
+
+const CHECK_EVERY = 10 * 60 * 1000
+
+export class MediaShop {
+  private win: BrowserWindow | null = null
+  private lastCheck = 0
+
+  constructor(private d: MediaShopDeps) {}
+
+  /** gfshop://app/<archivo> → archivo del paquete en uso. */
+  handleProtocol(): void {
+    protocol.handle(SHOP_SCHEME, (req) => {
+      const u = new URL(req.url)
+      const path = decodeURIComponent(u.pathname.replace(/^\/+/, '')) || 'index.html'
+      const f = u.host === 'app' ? this.d.catalog.file(path) : null
+      if (!f) return new Response('No encontrado', { status: 404 })
+      return new Response(f.body, { headers: { 'Content-Type': f.mime, 'Content-Security-Policy': SHOP_CSP, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
+    })
+    this.registerIpc()
+  }
+
+  private isShop(e: IpcMainInvokeEvent): boolean {
+    return !!this.win && e.sender === this.win.webContents && (e.senderFrame?.url ?? '').startsWith(SHOP_ORIGIN + '/')
+  }
+
+  private registerIpc(): void {
+    const guard =
+      <A extends unknown[], R>(fn: (...a: A) => R | Promise<R>) =>
+      async (e: IpcMainInvokeEvent, ...a: A): Promise<R> => {
+        if (!this.isShop(e)) throw new Error('No permitido')
+        return fn(...a)
+      }
+    ipcMain.handle('shop:info', guard(() => this.d.catalog.info()))
+    ipcMain.handle('shop:check', guard(() => this.check(true).then(() => this.d.catalog.info())))
+    ipcMain.handle('shop:save', guard((meta: unknown, bytes: unknown) => this.save(meta, bytes)))
+  }
+
+  /** Busca un paquete nuevo (como mucho cada 10 minutos salvo que lo pida el usuario) y avisa a la galería. */
+  private async check(force = false): Promise<void> {
+    if (!force && Date.now() - this.lastCheck < CHECK_EVERY) return
+    this.lastCheck = Date.now()
+    if ((await this.d.catalog.check()) && this.win && !this.win.isDestroyed()) this.win.webContents.send('shop:updated', this.d.catalog.info())
+  }
+
+  private save(meta: unknown, bytes: unknown): { id: string; name: string } {
+    const m = ShopSaveSchema.parse(meta)
+    if (!(bytes instanceof Uint8Array) || bytes.length < 16 || bytes.length > SHOP_SAVE_MAX) throw new Error('El archivo creado no es válido')
+    if (!magicOk(m.ext, bytes)) throw new Error('El archivo creado no es del tipo anunciado')
+    if ((m.kind === 'video') !== (m.ext === 'webm')) throw new Error('Tipo de archivo incorrecto')
+    const data = this.d.data()
+    if (!data) throw new Error('La biblioteca no está disponible')
+    mkdirSync(this.d.outDir, { recursive: true })
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')
+    const file = join(this.d.outDir, shopFileName(m.name, m.ext, stamp))
+    writeFileSync(file, bytes)
+    const [item] = data.media.add([file], m.lib)
+    if (!item) throw new Error('No se pudo añadir a la biblioteca')
+    data.media.update(item.id, { name: m.name })
+    if (m.kind === 'video') data.media.setLoop(item.id, m.loop)
+    this.d.log.info(`MEDIA: «${m.name}» guardado en ${m.lib === 'backgrounds' ? 'Fondos' : 'Medios'} (${Math.round(bytes.length / 1024)} KB)`)
+    this.d.onSaved({ id: item.id, name: m.name, lib: m.lib })
+    return { id: item.id, name: m.name }
+  }
+
+  open(): void {
+    if (this.win && !this.win.isDestroyed()) {
+      if (this.win.isMinimized()) this.win.restore()
+      this.win.focus()
+      void this.check()
+      return
+    }
+    const win = new BrowserWindow({
+      width: 1360,
+      height: 860,
+      minWidth: 900,
+      minHeight: 560,
+      show: false,
+      title: "GOD'S FAM MEDIA",
+      backgroundColor: '#16181C',
+      icon: nativeImage.createFromPath(this.d.iconPath),
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: join(__dirname, '../preload/shop.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        spellcheck: false,
+        // al crear un vídeo la página sigue trabajando aunque la ventana quede detrás
+        backgroundThrottling: false
+      }
+    })
+    win.setMenu(null)
+    win.once('ready-to-show', () => win.show())
+    win.on('closed', () => {
+      this.win = null
+    })
+    win.webContents.on('render-process-gone', (_e, det) => this.d.log.warn(`MEDIA: la galería se cerró (${det.reason})`))
+    void win.loadURL(`${SHOP_ORIGIN}/index.html`)
+    this.win = win
+    void this.check()
+  }
+
+  close(): void {
+    if (this.win && !this.win.isDestroyed()) this.win.close()
+    this.win = null
+  }
+
+  window(): BrowserWindow | null {
+    return this.win
+  }
+}

@@ -20,7 +20,7 @@ export default defineConfig({
   },
   preload: {
     resolve: { alias },
-    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts'), sion: resolve(__dirname, 'src/preload/sion.ts') } } }
+    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts'), sion: resolve(__dirname, 'src/preload/sion.ts'), shop: resolve(__dirname, 'src/preload/shop.ts') } } }
   },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),

@@ -20,3 +20,4 @@ _biblias-*/
 
 # Modelo de voz de SION (se descarga al compilar con scripts/sion-modelo.mjs)
 resources/sion/modelo-es.tar.gz
+release-media/

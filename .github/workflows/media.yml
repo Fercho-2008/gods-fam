@@ -1,0 +1,42 @@
+# GOD'S FAM MEDIA — publica la galería (resources/media) por Internet, sin publicar una versión del programa.
+# Se lanza al subir a main cambios en resources/media (o a mano desde Actions). Firma el paquete con GF_UPDATE_KEY y lo
+# deja en la Release fija «media» (marcada como prerelease: nunca pasa por «la última versión» del programa).
+# Los programas instalados lo descargan al abrir la galería y solo lo usan si la firma es buena y «rev» es mayor.
+name: Publicar galería MEDIA
+
+on:
+  push:
+    branches: [main]
+    paths: ['resources/media/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: media
+  cancel-in-progress: false
+
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Firmar el paquete de la galería
+        env:
+          GF_UPDATE_KEY: ${{ secrets.GF_UPDATE_KEY }}
+        run: node scripts/media-paquete.mjs || { echo "::error title=Galería MEDIA::No se pudo preparar o firmar el paquete"; exit 1; }
+      - name: Subir a la Release «media»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view media >/dev/null 2>&1; then
+            gh release create media --prerelease --title "GOD'S FAM MEDIA (galería)" \
+              --notes "Paquete de la galería GOD'S FAM MEDIA. Lo descarga el propio programa; no hay que instalar nada." --target main
+          fi
+          gh release upload media release-media/gods-fam-media.json release-media/gods-fam-media.json.sig --clobber
+          echo "::notice title=Galería MEDIA::Publicada la rev $(node -p "require('./resources/media/paquete.json').rev")"
