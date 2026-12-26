@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-26 «GOD'S FAM MEDIA»
+
 ### Añadido
 - **GOD'S FAM MEDIA** (botón «Media» de la barra): galería en su propia ventana con Temporizadores, Fondos fijos,
   Fondos móviles y Vídeos. Cada diseño se elige, se le cambia el color (también degradados) y se descarga en ese color
