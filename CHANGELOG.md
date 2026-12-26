@@ -23,6 +23,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **Cambio entre fondos distintos sin pasar por negro ni trabarse**: el fundido espera a que el fondo nuevo tenga imagen.
 - **Mucho menos consumo con fondos de vídeo**: las miniaturas de las diapositivas son un fotograma fijo (antes cada una
   abría el vídeo) y, con la proyección abierta, el monitor En directo no vuelve a reproducir el vídeo de fondo.
+  Medido en el PC de pruebas (GeForce 940M / Intel HD 530), canción con fondo de vídeo 1080p en directo, otra en Preparado
+  y la proyección abierta: procesador 2,4 % → 1,2 %, tarjeta gráfica 32 % → 23 %, RAM 780 MB → 700 MB, reproductores de
+  vídeo en la ventana principal 18 → 0. Lo que queda es el vídeo de la proyección (sin vídeo: 0,2 % y 0,1 %).
+- La vigilancia del equipo lanza menos programas (uso de la gráfica cada 20 s, temperatura cada 60 s).
 
 ## [0.6.0] - 2026-12-24 «SION inteligente»
 

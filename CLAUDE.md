@@ -67,6 +67,15 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- ✅ **26-12-2026 (rama `jarvis`, sin publicar)**: lista del usuario tras probar 0.6.0: línea de tiempo en vídeos (Preparado y
+  En directo, `videoSeek`/`VideoControl.at`) y barra en temporizadores (`timerSet`); fundido que espera a que el fondo nuevo
+  tenga imagen (`Fade` + `data-loading` en `components/loadable.tsx`); miniaturas de vídeo = fotograma fijo (`videoStill`,
+  gfmedia con CORS); doble clic proyecta al momento (`utils/prepareThenProject.ts`); External «igual» sin fondo
+  (`external.mirrorBg`); ocultar avisos de Check (`check.hidden`, claves `checkItemKey`/`alertHideKey`); corrector
+  (`refInputOk`/`fixBook` en bibleRef.ts, `songs:spelling` + SpellBar en SongEditor); arrastrar archivos del explorador
+  (`media:addPaths`, `window.gf.pathFor`). Medidas antes/después en CHANGELOG [Sin publicar] (banco en el scratchpad:
+  abre la app con datos temporales, fondo de vídeo 1080p, `app.getAppMetrics` + contadores GPU Engine por pid).
+  Falta: que el usuario lo pruebe y dé el OK para unir a `main` y publicar.
 - ✅ **0.6.0 «SION inteligente»** (24-12-2026, unida a `main`; borrador en Releases, lo publica el usuario). External Projection (docs/SION-IA.md, src/shared/external.ts, src/main/external/server.ts), guía rápida (modules/tour), solo estilo Mac, respaldo CPU del cerebro. Antes (rama `jarvis`): SION con IA local (cerebro llama.cpp + Qwen3, oídos Whisper, voz natural), explicar versículos, ayuda «¿cómo se hace…?» (src/shared/sion/help.ts), humor, preparar/borrar servicios por voz, cerebro en la tarjeta gráfica (Vulkan) con tarjeta potente. Estado y pendientes en `docs/SION-IA.md`. Falta: pruebas del usuario con hardware real y su OK para unir a `main` y publicar.
 - ✅ **0.5.0** (23-12-2026): GOD'S FAM MOTION (docs/MOTION.md, migración v14 `songs.motion`), modo ligero (`ui.light`), menos RAM
   al arrancar (devicechange solo con SION, diálogos con React.lazy), fuentes por voz y pulsar-y-hablar en directo del móvil
