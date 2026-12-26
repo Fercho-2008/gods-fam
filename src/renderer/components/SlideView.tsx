@@ -128,13 +128,13 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
     transparent && mode === 'show' ? null
     : bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
     : solid ? <div className="sv-fill" style={{ background: solid }} />
-    : background ? <BackgroundLayer bg={background} motion={!!bgMotion} />
+    : background ? <BackgroundLayer bg={background} motion={!!bgMotion} small={!fill} />
     : <div className={`sv-fill grad-${style}`} />
   const contentKey = mode === 'logo' ? `logo:${backgrounds?.logo?.mediaId ?? ''}` : mode === 'show' && slide ? `${presentation!.key}#${index}#${slide.text.length}` : 'none'
   const contentNode =
     mode === 'logo' ? (
       backgrounds?.logo ? (
-        <img className="sv-logo-img" style={{ objectFit: backgrounds.logo.fit ?? 'contain' }} src={mediaSrc(backgrounds.logo.mediaId)} alt="" draggable={false} />
+        <img className="sv-logo-img" style={{ objectFit: backgrounds.logo.fit ?? 'contain' }} src={mediaSrc(backgrounds.logo.mediaId, fill ? '' : 't')} alt="" draggable={false} />
       ) : (
         <img className="sv-logo" src={logo} alt="" draggable={false} />
       )
@@ -142,11 +142,11 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
     : mode === 'show' && tcfg ? (
       <TimerView cfg={tcfg} run={thumb ? null : timer ?? null} still={thumb} />
     ) : mode === 'show' && pres ? (
-      <img className="sv-pres" src={mediaSrc(pres.id, `p/${pres.n}`)} alt="" draggable={false} />
+      <img className="sv-pres" src={mediaSrc(pres.id, `p/${pres.n}${fill ? '' : '/t'}`)} alt="" draggable={false} />
     ) : mode === 'show' && feed ? (
       <FeedContent src={feed} active={!thumb && (!!motion || !!live)} audio={!!audio} />
     ) : mode === 'show' && media ? (
-      <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} preview={!!live} />
+      <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} preview={!!live} small={!fill} />
     ) : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
         <SlideText slide={slide} style={style} animate={thumb ? null : animate} look={thumb ? { ...(presentation?.look ?? { variant: 'sombra', refScale: 0.82 }), max: 300 } : presentation?.look} credits={!thumb && index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
@@ -244,14 +244,18 @@ function Fade({ k, ms = 0, children }: { k: string; ms?: number; children: React
   )
 }
 
-function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): JSX.Element {
+/**
+ * En la ventana principal (vistas previas y miniaturas) las imágenes se piden en copia pequeña (gfmedia://<id>/t, 960 px):
+ * una foto 4K entera ocupa ~33 MB descomprimida; la copia, ~2 MB. La pantalla de la iglesia usa siempre el original.
+ */
+function BackgroundLayer({ bg, motion, small }: { bg: Background; motion: boolean; small?: boolean }): JSX.Element {
   const src = mediaSrc(bg.mediaId)
   // ajuste elegido en el clic derecho de Fondos (por defecto, ampliar para llenar la pantalla)
   const fit = { objectFit: bg.fit ?? 'cover' } as const
   return (
     <>
       {bg.kind === 'image' ? (
-        <LoadImg className="sv-bg" style={fit} src={src} />
+        <LoadImg className="sv-bg" style={fit} src={small ? mediaSrc(bg.mediaId, 't') : src} />
       ) : motion ? (
         <LoadVideo className="sv-bg" style={fit} src={src} autoPlay loop muted playsInline disablePictureInPicture />
       ) : (
@@ -264,7 +268,7 @@ function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): J
 }
 
 /** Imagen o vídeo a pantalla completa (sin recortar). El vídeo sigue los controles de En directo. */
-function MediaContent({ m, motion, audio, video, preview }: { m: Background; motion: boolean; audio: boolean; video?: VideoControl; preview?: boolean }): JSX.Element {
+function MediaContent({ m, motion, audio, video, preview, small }: { m: Background; motion: boolean; audio: boolean; video?: VideoControl; preview?: boolean; small?: boolean }): JSX.Element {
   const ref = useRef<HTMLVideoElement>(null)
   const src = mediaSrc(m.mediaId)
   const paused = video?.paused ?? false
@@ -296,7 +300,7 @@ function MediaContent({ m, motion, audio, video, preview }: { m: Background; mot
   }, [restart])
   // ajuste elegido en el clic derecho de Medios (por defecto, mantener: entera con franjas)
   const fit = { objectFit: m.fit ?? 'cover' } as const
-  if (m.kind === 'image') return <LoadImg className="sv-media" style={fit} src={src} />
+  if (m.kind === 'image') return <LoadImg className="sv-media" style={fit} src={small ? mediaSrc(m.mediaId, 't') : src} />
   if (!motion) return <VideoStill className="sv-media" style={fit} src={src} at={m.thumbAt ?? 0.5} />
   return <LoadVideo ref={ref} className="sv-media" style={fit} data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
 }

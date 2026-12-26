@@ -1,7 +1,7 @@
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { Readable } from 'node:stream'
-import { protocol } from 'electron'
+import { nativeImage, protocol } from 'electron'
 import type { Database } from '@database/index'
 import type { Logger } from './logger'
 
@@ -43,7 +43,33 @@ export function parseRange(header: string | null, size: number): { start: number
 /** Archivo de la diapositiva n (1, 2…) de una presentación importada. */
 export const presentationSlideFile = (dir: string, id: string, n: number): string => join(dir, id, String(n).padStart(3, '0') + '.png')
 
-export function handleMediaProtocol(getData: () => Database | null, log: Logger, presDir: string, sionModel?: string): void {
+/** Ancho de la copia pequeña de una imagen (vistas previas y miniaturas de la ventana principal). */
+export const THUMB_WIDTH = 960
+
+/**
+ * Copia pequeña (JPEG de 960 px de ancho) de una imagen, guardada en thumbs/ para no rehacerla. El nombre lleva el tamaño
+ * y la fecha del archivo: si la imagen cambia, se hace otra. null si no se puede (formato que Windows no lee aquí: se usa el original).
+ */
+export function imageThumb(file: string, thumbDir: string, key: string): Buffer | null {
+  try {
+    const st = statSync(file)
+    const out = join(thumbDir, `${key.replace(/[^\w.-]/g, '_')}-${st.size}-${Math.round(st.mtimeMs)}.jpg`)
+    if (existsSync(out)) return readFileSync(out)
+    const img = nativeImage.createFromPath(file)
+    if (img.isEmpty()) return null
+    const { width } = img.getSize()
+    const buf = (width > THUMB_WIDTH ? img.resize({ width: THUMB_WIDTH, quality: 'good' }) : img).toJPEG(85)
+    mkdirSync(thumbDir, { recursive: true })
+    writeFileSync(out, buf)
+    return buf
+  } catch {
+    return null
+  }
+}
+
+export function handleMediaProtocol(getData: () => Database | null, log: Logger, presDir: string, sionModel?: string, thumbDir?: string): void {
+  const thumbResponse = (buf: Buffer): Response =>
+    new Response(new Uint8Array(buf), { status: 200, headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(buf.length), 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' } })
   protocol.handle(MEDIA_SCHEME, (req) => {
     const url = new URL(req.url)
     const id = url.hostname
@@ -54,7 +80,7 @@ export function handleMediaProtocol(getData: () => Database | null, log: Logger,
       return new Response(Readable.toWeb(createReadStream(sionModel)) as ReadableStream, { headers: { 'content-type': 'application/gzip', 'content-length': String(size), 'access-control-allow-origin': '*' } })
     }
     // Diapositiva de una presentación: gfmedia://<id>/p/<n>. Solo de presentaciones registradas y con número válido.
-    const pm = /^\/p\/(\d{1,4})$/.exec(url.pathname)
+    const pm = /^\/p\/(\d{1,4})(\/t)?$/.exec(url.pathname)
     if (pm) {
       const pres = (() => {
         try {
@@ -67,6 +93,10 @@ export function handleMediaProtocol(getData: () => Database | null, log: Logger,
       if (!pres || n < 1 || n > pres.slides) return new Response('No encontrado', { status: 404 })
       const file = presentationSlideFile(presDir, pres.id, n)
       if (!existsSync(file)) return new Response('Archivo no encontrado', { status: 404 })
+      if (pm[2] && thumbDir) {
+        const t = imageThumb(file, thumbDir, `p-${pres.id}-${n}`)
+        if (t) return thumbResponse(t)
+      }
       const body = Readable.toWeb(createReadStream(file)) as ReadableStream
       return new Response(body, { status: 200, headers: { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=31536000, immutable' } })
     }
@@ -75,6 +105,11 @@ export function handleMediaProtocol(getData: () => Database | null, log: Logger,
     if (!existsSync(m.path)) {
       log.warn(`Archivo de medios no encontrado: ${m.path}`)
       return new Response('Archivo no encontrado', { status: 404 })
+    }
+    // Copia pequeña de una imagen: gfmedia://<id>/t (si no se puede, el original)
+    if (url.pathname === '/t' && m.kind === 'image' && thumbDir) {
+      const t = imageThumb(m.path, thumbDir, m.id)
+      if (t) return thumbResponse(t)
     }
     // Se sirven trozos del archivo (cabecera Range): así el vídeo puede saltar a cualquier momento
     // (miniatura elegida, «volver a empezar», vídeos grandes con el índice al final) sin leerlo entero.

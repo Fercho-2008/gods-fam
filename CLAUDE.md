@@ -67,7 +67,7 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
-- ✅ **26-12-2026 (rama `jarvis`, sin publicar)**: lista del usuario tras probar 0.6.0: línea de tiempo en vídeos (Preparado y
+- ✅ **0.7.0 «Más ligero» (26-12-2026, unida a `main`, etiqueta v0.7.0; borrador lo publica el usuario)**: copias pequeñas de imágenes (gfmedia://<id>/t y /p/<n>/t, `imageThumb` en mediaProtocol.ts, carpeta thumbs) + lista del usuario tras probar 0.6.0: línea de tiempo en vídeos (Preparado y
   En directo, `videoSeek`/`VideoControl.at`) y barra en temporizadores (`timerSet`); fundido que espera a que el fondo nuevo
   tenga imagen (`Fade` + `data-loading` en `components/loadable.tsx`); miniaturas de vídeo = fotograma fijo (`videoStill`,
   gfmedia con CORS); doble clic proyecta al momento (`utils/prepareThenProject.ts`); External «igual» sin fondo

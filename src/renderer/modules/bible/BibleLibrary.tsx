@@ -357,7 +357,8 @@ export function BibleLibrary(): JSX.Element {
               // Corrector: en el nombre del libro no se deja escribir una letra que no lleve a ningún libro («jhuan», «juana»)
               // (solo al teclear letra a letra: lo pegado se corrige o se rechaza al pulsar Intro)
               const typed = (e.nativeEvent as InputEvent).inputType === 'insertText' && ((e.nativeEvent as InputEvent).data?.length ?? 0) === 1
-              if (!words && typed && !refInputOk(v, books)) {
+              // se mira lo escrito hasta el cursor: si se escribe encima del libro de «Génesis 1:1», el «1:1» de detrás no cuenta
+              if (!words && typed && !refInputOk(v.slice(0, el.selectionStart ?? v.length), books)) {
                 el.classList.remove('nope')
                 void el.offsetWidth
                 el.classList.add('nope')

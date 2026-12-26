@@ -201,7 +201,7 @@ if (!app.requestSingleInstanceLock()) {
     // así que se vacía al abrir, antes de que arranque el motor (como mucho queda la copia de la sesión actual).
     await session.defaultSession.clearStorageData({ storages: ['indexdb'] }).catch((e) => log.warn(`No se pudo vaciar la caché del motor de voz: ${String(e)}`))
     const sionModel = app.isPackaged ? join(process.resourcesPath, 'resources', 'sion', 'modelo-es.tar.gz') : join(__dirname, '../../resources/sion/modelo-es.tar.gz')
-    handleMediaProtocol(() => data, log, paths.presentations, sionModel)
+    handleMediaProtocol(() => data, log, paths.presentations, sionModel, join(paths.root, 'thumbs'))
     const icon = app.isPackaged ? join(process.resourcesPath, 'resources', 'icon.png') : join(__dirname, '../../resources/icon.png')
     // pantalla de inicio (las pruebas automáticas la desactivan con GF_NO_SPLASH)
     let splash: BrowserWindow | null = null

@@ -13,7 +13,7 @@ export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
   return (
     <span className="mthumb">
       {m.kind === 'image' ? (
-        <img src={mediaUrl(m)} alt="" draggable={false} loading="lazy" />
+        <img src={`gfmedia://${m.id}/t`} alt="" draggable={false} loading="lazy" decoding="async" />
       ) : light ? (
         <span className="mthumb-light" aria-hidden><Film size={28} /></span>
       ) : (

@@ -4,6 +4,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-26 «Más ligero»
+
 ### Añadido
 - **Línea de tiempo en los vídeos**, en Preparado y en En directo: se ve por dónde va y se arrastra para saltar a otro momento.
   En Preparado el vídeo se puede reproducir y pausar sin que salga en pantalla.
@@ -26,6 +28,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   Medido en el PC de pruebas (GeForce 940M / Intel HD 530), canción con fondo de vídeo 1080p en directo, otra en Preparado
   y la proyección abierta: procesador 2,4 % → 1,2 %, tarjeta gráfica 32 % → 23 %, RAM 780 MB → 700 MB, reproductores de
   vídeo en la ventana principal 18 → 0. Lo que queda es el vídeo de la proyección (sin vídeo: 0,2 % y 0,1 %).
+- **Mucha menos RAM con imágenes grandes**: la ventana principal (vistas previas, miniaturas, Fondos y Medios, diapositivas de
+  presentaciones) usa una copia pequeña de cada imagen, guardada en `thumbs`; la pantalla de la iglesia usa el original.
+  Con 16 fondos 4K: 660 MB → 311 MB de memoria real.
 - La vigilancia del equipo lanza menos programas (uso de la gráfica cada 20 s, temperatura cada 60 s).
 
 ## [0.6.0] - 2026-12-24 «SION inteligente»
