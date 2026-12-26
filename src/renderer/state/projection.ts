@@ -192,7 +192,11 @@ export const projection = {
     set({ video: { ...state.video, paused: !state.video.paused } }, true)
   },
   videoRestart(): void {
-    set({ video: { ...state.video, paused: false, restart: state.video.restart + 1 } }, true)
+    set({ video: { ...state.video, paused: false, restart: state.video.restart + 1, at: 0 } }, true)
+  },
+  /** Línea de tiempo: salta a ese segundo (en la pantalla y en el monitor a la vez), sin cambiar la pausa. */
+  videoSeek(seconds: number): void {
+    set({ video: { ...state.video, restart: state.video.restart + 1, at: Math.max(0, seconds) } }, true)
   },
   videoLoop(): void {
     set({ video: { ...state.video, loop: !state.video.loop } }, true)
@@ -213,6 +217,11 @@ export const projection = {
     set({ timer: { startedAt: Date.now(), pausedAt: state.timer.pausedAt ? Date.now() : null } }, true)
   },
   /** Suma (o resta) segundos a lo que queda de una cuenta atrás. */
+  /** Barra del temporizador: lo deja como si llevara ese tiempo en marcha (sin cambiar la pausa). */
+  timerSet(elapsedSeconds: number): void {
+    const now = state.timer.pausedAt ?? Date.now()
+    set({ timer: { ...state.timer, startedAt: now - Math.max(0, elapsedSeconds) * 1000 } }, true)
+  },
   timerAdd(seconds: number): void {
     set({ timer: { ...state.timer, startedAt: state.timer.startedAt + seconds * 1000 } }, true)
   },
@@ -299,5 +308,5 @@ function freshTimer(): TimerRun {
 }
 /** Un vídeo nuevo en directo empieza a reproducirse, en bucle o una sola vez según lo elegido en ese vídeo (se conserva el volumen). */
 function freshVideo(slide?: Slide): VideoControl {
-  return { ...state.video, paused: false, loop: !!slide?.media?.loop, restart: state.video.restart + 1 }
+  return { ...state.video, paused: false, loop: !!slide?.media?.loop, restart: state.video.restart + 1, at: 0 }
 }

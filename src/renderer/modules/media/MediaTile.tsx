@@ -4,6 +4,7 @@ import type { MediaItem } from '@shared/types'
 import { api } from '../../api'
 import { mediaChanged, mediaUrl } from '../../state/media'
 import { useApp } from '../../state/AppState'
+import { VideoStill } from '../../components/loadable'
 
 /** Miniatura de una imagen o un vídeo (los vídeos muestran un fotograma fijo y una marca de película). */
 export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
@@ -17,7 +18,7 @@ export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
         <span className="mthumb-light" aria-hidden><Film size={28} /></span>
       ) : (
         // el fotograma elegido por el usuario (clic derecho → Elegir miniatura) o, si no, el del medio segundo
-        <video key={m.thumbAt ?? 'auto'} src={mediaUrl(m) + '#t=' + (m.thumbAt ?? 0.5)} muted preload="metadata" />
+        <VideoStill src={mediaUrl(m)} at={m.thumbAt ?? 0.5} />
       )}
       {m.kind === 'video' && <span className="film" title="Vídeo"><Film size={12} /></span>}
     </span>

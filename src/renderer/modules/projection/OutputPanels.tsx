@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, TriangleAlert, ChevronLeft, ChevronRight, Pause, Play, Repeat, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
-import type { Presentation } from '@shared/types'
+import type { Presentation, TimerConfig, VideoControl } from '@shared/types'
+import { untilTarget } from '@shared/timer'
 import { sectionKind } from '@shared/slides'
 import logo from '../../assets/logo-256.png'
 import { SlideView } from '../../components/SlideView'
@@ -50,6 +51,10 @@ export function PreviewPanel(): JSX.Element {
   const empty = !preview && !pending
   const noSlides = preview && preview.slides.length === 0
   const total = preview?.slides.length ?? 0
+  // vídeo en Preparado: en pausa hasta que se pulsa ▶; se vuelve a poner en pausa al cambiar de elemento
+  const prepVideo = preview?.style === 'media' && preview.slides[previewIndex]?.media?.kind === 'video' ? preview.slides[previewIndex].media!.mediaId : null
+  const [pv, setPv] = useState<VideoControl>({ paused: true, volume: 0, loop: false, restart: 0, at: 0 })
+  useEffect(() => setPv((v) => ({ ...v, paused: true })), [prepVideo])
   return (
     <section className="panel">
       <div className="panel-head prep">
@@ -74,13 +79,17 @@ export function PreviewPanel(): JSX.Element {
         <Panel id="output" defaultSize="36" minSize="18" className="out-area">
           <div className="monitor-wrap">
             <div className={`monitor prep${(preview && !noSlides) || (!preview && pending) ? ' has-slide' : ''}`}>
-              {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} live />}
+              {preview && !noSlides && <SlideView presentation={preview} index={previewIndex} backgrounds={backgrounds} live motion={!!prepVideo} bgMotion={false} video={prepVideo ? pv : undefined} />}
               {!preview && pending && <SlideView presentation={null} index={0} mode="clear" backgrounds={backgrounds} />}
             </div>
           </div>
           <div className="out-info">
             <b className="out-title">{preview?.title ?? ''}</b>
-            {preview && !noSlides && <span>Diapositiva {previewIndex + 1} de {total}</span>}
+            {prepVideo ? (
+              <PrepVideoControls paused={pv.paused} onPlayPause={() => setPv((v) => ({ ...v, paused: !v.paused }))} onSeek={(t) => setPv((v) => ({ ...v, restart: v.restart + 1, at: t }))} />
+            ) : (
+              preview && !noSlides && <span>Diapositiva {previewIndex + 1} de {total}</span>
+            )}
             {pending ? (
               <span className="pending-bg">Fondo nuevo: pulsa «Enviar a directo» (o Intro) para ponerlo en la pantalla</span>
             ) : (
@@ -135,7 +144,7 @@ export function LivePanel(): JSX.Element {
           <div className="monitor-wrap">
             <div className={`monitor live${on ? ' on' : ''} has-slide`}>
               {live || mode !== 'show' || backgrounds.song || ps.alert || ps.clock ? (
-                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : backgrounds.song ? 'clear' : 'black'} backgrounds={backgrounds} motion={!(light && on)} transition={transitionMs} video={video} audio={!on} timer={timer} alert={ps.alert} clock={ps.clock} />
+                <SlideView presentation={live} index={liveIndex} mode={live || mode !== 'show' ? mode : backgrounds.song ? 'clear' : 'black'} backgrounds={backgrounds} motion={!(light && on)} bgMotion={!on} transition={transitionMs} video={video} audio={!on} timer={timer} alert={ps.alert} clock={ps.clock} />
               ) : (
                 <div className="monitor-idle">
                   <img src={logo} alt="" draggable={false} />
@@ -147,7 +156,7 @@ export function LivePanel(): JSX.Element {
           <div className="out-info" aria-label="Controles de directo">
             {live && !liveVideo && !liveTimer && <span>Diapositiva {liveIndex + 1} de {live.slides.length}</span>}
             {liveVideo && mode === 'show' && <VideoControls />}
-            {liveTimer && <TimerControls countdown={liveTimer.kind === 'countdown'} clock={liveTimer.kind === 'clock'} />}
+            {liveTimer && <TimerControls cfg={liveTimer} />}
             <span className="spacer" />
             <EmergencyButton />
             <div className="out-nav">
@@ -205,10 +214,30 @@ function SlideList({ p, current, kind, onPick, onActivate }: {
   )
 }
 
-/** Controles del temporizador en directo: pausa, volver a empezar y ±1 minuto (cuentas atrás). */
-function TimerControls({ countdown, clock: isClock }: { countdown: boolean; clock: boolean }): JSX.Element | null {
+/** Barra del temporizador: cuánto lleva y cuánto falta; en las cuentas atrás se arrastra para cambiarlo. */
+function TimerBar({ cfg }: { cfg: TimerConfig }): JSX.Element | null {
   const { timer } = useProjection()
-  if (isClock) return null
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(id)
+  }, [])
+  const at = timer.pausedAt ?? now
+  const elapsed = Math.max(0, (at - timer.startedAt) / 1000)
+  if (cfg.kind === 'countdown') return <Timeline cur={Math.min(elapsed, cfg.seconds)} dur={cfg.seconds} onSeek={projection.timerSet} label="Tiempo del temporizador (arrastre para cambiarlo)" />
+  if (cfg.kind === 'until') {
+    const target = untilTarget(cfg.until, timer.startedAt)
+    const total = Math.max(1, (target - timer.startedAt) / 1000)
+    return <Timeline cur={Math.min(elapsed, total)} dur={total} onSeek={() => {}} disabled label="Tiempo hasta la hora elegida" />
+  }
+  return <span className="vctl-time">{clock(elapsed)}</span>
+}
+
+/** Controles del temporizador en directo: pausa, volver a empezar, barra de tiempo y ±1 minuto (cuentas atrás). */
+function TimerControls({ cfg }: { cfg: TimerConfig }): JSX.Element | null {
+  const { timer } = useProjection()
+  const countdown = cfg.kind === 'countdown'
+  if (cfg.kind === 'clock') return null
   return (
     <div className="vctl tctl" aria-label="Controles del temporizador">
       <div className="vctl-row">
@@ -222,27 +251,79 @@ function TimerControls({ countdown, clock: isClock }: { countdown: boolean; cloc
             <button onClick={() => projection.timerAdd(60)} title="Añadir un minuto">+1′</button>
           </>
         )}
+        <TimerBar cfg={cfg} />
       </div>
     </div>
   )
 }
 
-const clock = (t: number): string => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00')
+const clock = (t: number): string => (Number.isFinite(t) && t > 0 ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00')
 
 /**
- * Controles del vídeo en directo: reproducir/pausa, volver a empezar, repetir y volumen.
+ * Línea de tiempo: barra que avanza sola y se arrastra para saltar. Mientras se arrastra no la mueve el vídeo,
+ * y el salto se hace al soltar (también con las flechas del teclado).
+ */
+function Timeline({ cur, dur, onSeek, label, disabled }: { cur: number; dur: number; onSeek(t: number): void; label: string; disabled?: boolean }): JSX.Element {
+  const [drag, setDrag] = useState<number | null>(null)
+  const max = Number.isFinite(dur) && dur > 0 ? dur : 0
+  const value = Math.min(max, Math.max(0, drag ?? cur))
+  const commit = (): void => {
+    if (drag !== null) onSeek(drag)
+    setDrag(null)
+  }
+  return (
+    <div className="tline">
+      <input
+        type="range" min={0} max={max || 1} step={0.1} value={value} disabled={disabled || !max}
+        aria-label={label} title={label}
+        style={{ ['--p' as string]: `${max ? (value / max) * 100 : 0}%` }}
+        onChange={(e) => setDrag(Number(e.target.value))}
+        onPointerUp={commit} onKeyUp={commit} onBlur={commit}
+      />
+      <span className="vctl-time">{clock(value)} / {clock(max)}</span>
+    </div>
+  )
+}
+
+/** Lee el tiempo del vídeo que hay dentro de un monitor (se actualiza 4 veces por segundo, sin redibujar más). */
+function useVideoTime(selector: string): { cur: number; dur: number } {
+  const [t, setT] = useState({ cur: 0, dur: 0 })
+  useEffect(() => {
+    const id = setInterval(() => {
+      const v = document.querySelector<HTMLVideoElement>(selector)
+      const next = v ? { cur: v.currentTime, dur: v.duration } : { cur: 0, dur: 0 }
+      setT((p) => (Math.abs(p.cur - next.cur) < 0.05 && p.dur === next.dur ? p : next))
+    }, 250)
+    return () => clearInterval(id)
+  }, [selector])
+  return t
+}
+
+/**
+ * Vídeo en Preparado: se puede ver y recorrer antes de proyectarlo (sin sonido y solo en este monitor).
+ * Al enviarlo a directo empieza desde el principio.
+ */
+function PrepVideoControls({ paused, onPlayPause, onSeek }: { paused: boolean; onPlayPause(): void; onSeek(t: number): void }): JSX.Element {
+  const t = useVideoTime('.monitor.prep video.sv-media')
+  return (
+    <div className="vctl" aria-label="Vídeo en Preparado">
+      <div className="vctl-row">
+        <button className="icon" onClick={onPlayPause} title={paused ? 'Ver el vídeo aquí (sin sonido)' : 'Pausa'}>
+          {paused ? <Play size={15} /> : <Pause size={15} />}
+        </button>
+        <Timeline cur={t.cur} dur={t.dur} onSeek={onSeek} label="Recorrer el vídeo en Preparado" />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Controles del vídeo en directo: reproducir/pausa, volver a empezar, repetir, línea de tiempo y volumen.
  * El tiempo se lee del vídeo del monitor En directo, que va a la par que la proyección.
  */
 function VideoControls(): JSX.Element {
   const { video } = useProjection()
-  const [t, setT] = useState({ cur: 0, dur: 0 })
-  useEffect(() => {
-    const id = setInterval(() => {
-      const v = document.querySelector<HTMLVideoElement>('.monitor.live video.sv-media')
-      if (v) setT({ cur: v.currentTime, dur: v.duration })
-    }, 400)
-    return () => clearInterval(id)
-  }, [])
+  const t = useVideoTime('.monitor.live video.sv-media')
   return (
     <div className="vctl" aria-label="Controles del vídeo">
       <div className="vctl-row">
@@ -251,7 +332,7 @@ function VideoControls(): JSX.Element {
         </button>
         <button className="icon" onClick={projection.videoRestart} title="Volver al principio"><RotateCcw size={15} /></button>
         <button className={'icon' + (video.loop ? ' active' : '')} onClick={projection.videoLoop} title="Repetir al terminar"><Repeat size={15} /></button>
-        <span className="vctl-time">{clock(t.cur)} / {clock(t.dur)}</span>
+        <Timeline cur={t.cur} dur={t.dur} onSeek={projection.videoSeek} label="Línea de tiempo del vídeo en directo" />
       </div>
       <div className="vctl-row">
         <button className="icon" onClick={() => projection.videoVolume(video.volume > 0 ? 0 : 1)} title={video.volume > 0 ? 'Silenciar' : 'Con sonido'}>

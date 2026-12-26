@@ -92,6 +92,9 @@ export function handleMediaProtocol(getData: () => Database | null, log: Logger,
         'Content-Type': type,
         'Content-Length': String(end - start + 1),
         'Accept-Ranges': 'bytes',
+        // la interfaz saca un fotograma fijo de los vídeos en un lienzo (miniaturas ligeras); solo las ventanas
+        // del programa pueden pedir gfmedia://
+        'Access-Control-Allow-Origin': '*',
         ...(r ? { 'Content-Range': `bytes ${start}-${end}/${size}` } : {})
       }
     })

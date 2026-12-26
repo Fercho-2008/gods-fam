@@ -375,7 +375,7 @@ export const OutputStateSchema = z.object({
   backgrounds: z.object({ song: BgSchema.nullable(), bible: BgSchema.nullable(), timer: BgSchema.nullable().optional(), logo: BgSchema.nullable().optional() }).optional(),
   transitionMs: z.number().int().min(0).max(3000).optional(),
   motion: MotionConfigSchema.optional(),
-  video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0) }).optional(),
+  video: z.object({ paused: z.boolean(), volume: z.number().min(0).max(1), loop: z.boolean(), restart: z.number().int().min(0), at: z.number().min(0).optional() }).optional(),
   timer: z.object({ startedAt: z.number(), pausedAt: z.number().nullable() }).optional(),
   alert: AlertRunSchema.nullable().optional(),
   clock: ClockConfigSchema.nullable().optional()

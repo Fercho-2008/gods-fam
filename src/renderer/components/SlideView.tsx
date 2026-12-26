@@ -6,7 +6,8 @@
  * y el tamaño de letra se ajusta solo (búsqueda binaria) hasta que el texto cabe.
  * Dos estilos fijos: canción (centrado, Tahoma) y Biblia (números de versículo y referencia abajo).
  */
-import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { LoadImg, LoadVideo, VideoStill } from './loadable'
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
 import type { Background, DefaultBackgrounds, FeedSource, OutputMode, Presentation, Slide, TextLook, TimerRun, VideoControl } from '@shared/types'
 import logo from '../assets/logo-256.png'
@@ -34,6 +35,11 @@ interface Props {
   backgrounds?: DefaultBackgrounds
   /** Reproduce el vídeo de fondo (solo en la proyección y en los monitores grandes; las miniaturas muestran un fotograma). */
   motion?: boolean
+  /**
+   * Reproduce el vídeo de FONDO (por defecto, igual que motion). El monitor En directo lo apaga con la proyección
+   * abierta: el vídeo ya se ve en la pantalla y así no se decodifica dos veces.
+   */
+  bgMotion?: boolean
   /** Duración del fundido entre lo que se proyecta (ms). 0 = cambio instantáneo (miniaturas). */
   transition?: number
   /** Con sonido (solo una ventana: la proyección, o En directo si la proyección está apagada). Los fondos nunca suenan. */
@@ -55,7 +61,7 @@ interface Props {
   animate?: MotionConfig | null
 }
 
-export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, transition = 0, thumb, audio, video, live, timer, alert, clock, animate }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, bgMotion = motion, transition = 0, thumb, audio, video, live, timer, alert, clock, animate }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -119,7 +125,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
   const bgNode =
     bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
     : solid ? <div className="sv-fill" style={{ background: solid }} />
-    : background ? <BackgroundLayer bg={background} motion={!!motion} />
+    : background ? <BackgroundLayer bg={background} motion={!!bgMotion} />
     : <div className={`sv-fill grad-${style}`} />
   const contentKey = mode === 'logo' ? `logo:${backgrounds?.logo?.mediaId ?? ''}` : mode === 'show' && slide ? `${presentation!.key}#${index}#${slide.text.length}` : 'none'
   const contentNode =
@@ -137,7 +143,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
     ) : mode === 'show' && feed ? (
       <FeedContent src={feed} active={!thumb && (!!motion || !!live)} audio={!!audio} />
     ) : mode === 'show' && media ? (
-      <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} />
+      <MediaContent m={media} motion={!!motion} audio={!!audio} video={video} preview={!!live} />
     ) : mode === 'show' && slide ? (
       <div className={`sv-layer ${style}`}>
         <SlideText slide={slide} style={style} animate={thumb ? null : animate} look={thumb ? { ...(presentation?.look ?? { variant: 'sombra', refScale: 0.82 }), max: 300 } : presentation?.look} credits={!thumb && index === 0 && style === 'song' ? creditsOf(presentation!) : undefined} />
@@ -164,31 +170,69 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
  * Fundido cruzado: cuando cambia `k`, lo nuevo aparece suavemente mientras lo anterior se desvanece.
  * Solo anima la opacidad (lo hace la tarjeta gráfica, ligero incluso en equipos modestos).
  */
+/** Lo más que se espera a que un fondo o medio nuevo tenga imagen antes de hacer el fundido igualmente. */
+const READY_MAX_MS = 1500
+
 function Fade({ k, ms = 0, children }: { k: string; ms?: number; children: ReactNode }): JSX.Element {
-  const [layers, setLayers] = useState<{ k: string; node: ReactNode; id: number }[]>(() => [{ k, node: children, id: 0 }])
+  const [layers, setLayers] = useState<{ k: string; node: ReactNode; id: number; ready: boolean }[]>(() => [{ k, node: children, id: 0, ready: true }])
   const seq = useRef(0)
   const top = layers[layers.length - 1]
   if (top.k !== k) {
-    // Cambio de contenido: nueva capa encima (se conserva como mucho la anterior).
-    setLayers((l) => [...(ms > 0 ? l.slice(-1) : []), { k, node: children, id: ++seq.current }])
+    // Cambio de contenido: la capa nueva se monta invisible encima de lo último que se veía y espera a tener imagen
+    // (imagen o vídeo cargado); mientras, lo anterior sigue entero. Los cambios rápidos no se acumulan.
+    setLayers((l) => {
+      const base = l.filter((x) => x.ready).slice(-1)
+      return [...base, { k, node: children, id: ++seq.current, ready: base.length === 0 }]
+    })
   } else if (top.node !== children) {
     setLayers((l) => [...l.slice(0, -1), { ...l[l.length - 1], node: children }])
   }
-  const done = (id: number): void => setLayers((l) => (l[l.length - 1].id === id ? l.slice(-1) : l))
-  // Seguridad: si el navegador no avisa del final del fundido, se limpia igualmente.
+  const done = (id: number): void => setLayers((l) => (l[l.length - 1].id === id && l[l.length - 1].ready ? l.slice(-1) : l))
+  const topRef = useRef<HTMLDivElement>(null)
   const topId = top.id
+  const topReady = top.ready
+  // espera a que la capa nueva no tenga nada cargando (data-loading, ver loadable.tsx)
   useEffect(() => {
-    if (layers.length < 2) return
+    if (topReady) return
+    let fired = false
+    const go = (): void => {
+      if (fired) return
+      fired = true
+      setLayers((l) => {
+        const next = l.map((x) => (x.id === topId ? { ...x, ready: true } : x))
+        return ms > 0 ? next : next.slice(-1)
+      })
+    }
+    const check = (): void => {
+      const el = topRef.current
+      if (!el || !el.querySelector('[data-loading]')) go()
+    }
+    const mo = new MutationObserver(check)
+    if (topRef.current) mo.observe(topRef.current, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-loading'] })
+    const raf = requestAnimationFrame(check)
+    const t = setTimeout(go, READY_MAX_MS)
+    return () => {
+      mo.disconnect()
+      cancelAnimationFrame(raf)
+      clearTimeout(t)
+    }
+  }, [topId, topReady, ms])
+  // Seguridad: si el navegador no avisa del final del fundido, se limpia igualmente.
+  useEffect(() => {
+    if (layers.length < 2 || !topReady) return
     const t = setTimeout(() => done(topId), ms + 150)
     return () => clearTimeout(t)
-  }, [layers.length, topId, ms])
+  }, [layers.length, topId, topReady, ms])
   return (
     <>
       {layers.map((l, i) => {
         const last = i === layers.length - 1
-        const anim = ms > 0 && layers.length > 1 ? `${last ? 'sv-in' : 'sv-out'} ${ms}ms ease-in-out both` : undefined
+        const style: CSSProperties | undefined =
+          last && !l.ready ? { opacity: 0 }
+          : ms > 0 && layers.length > 1 && topReady ? { animation: `${last ? 'sv-in' : 'sv-out'} ${ms}ms ease-in-out both` }
+          : undefined
         return (
-          <div key={l.id} className="sv-fade" style={{ animation: anim }} onAnimationEnd={last ? () => done(l.id) : undefined}>
+          <div key={l.id} ref={last ? topRef : undefined} className="sv-fade" style={style} onAnimationEnd={last && topReady ? () => done(l.id) : undefined}>
             {l.node}
           </div>
         )
@@ -204,11 +248,12 @@ function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): J
   return (
     <>
       {bg.kind === 'image' ? (
-        <img className="sv-bg" style={fit} src={src} alt="" draggable={false} />
+        <LoadImg className="sv-bg" style={fit} src={src} />
       ) : motion ? (
-        <video className="sv-bg" style={fit} src={src} autoPlay loop muted playsInline />
+        <LoadVideo className="sv-bg" style={fit} src={src} autoPlay loop muted playsInline disablePictureInPicture />
       ) : (
-        <video className="sv-bg" style={fit} src={src + '#t=0.5'} muted preload="metadata" />
+        // vistas previas y miniaturas: un fotograma fijo (una imagen pequeña), no un reproductor por diapositiva
+        <VideoStill className="sv-bg" style={fit} src={src} />
       )}
       <div className="sv-dim" />
     </>
@@ -216,7 +261,7 @@ function BackgroundLayer({ bg, motion }: { bg: Background; motion: boolean }): J
 }
 
 /** Imagen o vídeo a pantalla completa (sin recortar). El vídeo sigue los controles de En directo. */
-function MediaContent({ m, motion, audio, video }: { m: Background; motion: boolean; audio: boolean; video?: VideoControl }): JSX.Element {
+function MediaContent({ m, motion, audio, video, preview }: { m: Background; motion: boolean; audio: boolean; video?: VideoControl; preview?: boolean }): JSX.Element {
   const ref = useRef<HTMLVideoElement>(null)
   const src = mediaSrc(m.mediaId)
   const paused = video?.paused ?? false
@@ -232,24 +277,25 @@ function MediaContent({ m, motion, audio, video }: { m: Background; motion: bool
   // el vídeo en marcha se apunta para los avisos de SION («el vídeo termina en diez segundos»)
   useEffect(() => {
     const v = ref.current
-    if (!v || !motion) return
+    // (el vídeo que se mira en Preparado no está en directo)
+    if (!v || !motion || preview) return
     noteLiveVideo(v, true)
     return () => noteLiveVideo(v, false)
-  }, [motion, m.mediaId])
+  }, [motion, m.mediaId, preview])
   const restart = video?.restart ?? 0
   const first = useRef(restart)
   useEffect(() => {
     const v = ref.current
     if (!v || restart === first.current) return
-    v.currentTime = 0
+    v.currentTime = video?.at ?? 0
     if (!paused) void v.play().catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restart])
   // ajuste elegido en el clic derecho de Medios (por defecto, mantener: entera con franjas)
   const fit = { objectFit: m.fit ?? 'cover' } as const
-  if (m.kind === 'image') return <img className="sv-media" style={fit} src={src} alt="" draggable={false} />
-  if (!motion) return <video className="sv-media" style={fit} src={src + '#t=' + (m.thumbAt ?? 0.5)} muted preload="metadata" />
-  return <video ref={ref} className="sv-media" style={fit} data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
+  if (m.kind === 'image') return <LoadImg className="sv-media" style={fit} src={src} />
+  if (!motion) return <VideoStill className="sv-media" style={fit} src={src} at={m.thumbAt ?? 0.5} />
+  return <LoadVideo ref={ref} className="sv-media" style={fit} data-audio={audio ? '1' : '0'} src={src} autoPlay={!paused} muted={!audio} loop={video?.loop ?? false} playsInline />
 }
 
 /**

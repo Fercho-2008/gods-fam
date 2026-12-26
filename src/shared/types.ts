@@ -531,8 +531,10 @@ export interface VideoControl {
   volume: number
   /** Repetir al terminar. */
   loop: boolean
-  /** Cada vez que aumenta, el vídeo vuelve al principio. */
+  /** Cada vez que aumenta, el vídeo salta al segundo «at» (0 = al principio). */
   restart: number
+  /** Segundo al que salta con el último «restart» (línea de tiempo). */
+  at?: number
 }
 
 export interface OutputStatus {
