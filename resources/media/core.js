@@ -64,8 +64,11 @@
 precision highp float;
 uniform vec2 R; uniform float T; uniform float PH; uniform vec3 C[6]; uniform int N;
 out vec4 o;
-float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-vec3 hash33(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+// hash con enteros (PCG): exacto en cualquier tarjeta (los hash con fract() daban cortes rectos en el ruido por redondeo)
+uvec3 pcg3(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return v; }
+float hash12(vec2 p){ return float(pcg3(uvec3(floatBitsToUint(p+0.), 7u)).x)*(1./4294967296.); }
+float perm(float x){ return mod((x*34. + 1.)*x, 289.); }
+vec3 hash33(vec3 p){ p = mod(floor(p), 289.); float n = perm(perm(perm(p.x) + p.y) + p.z); return vec3(n, perm(n + 1.), perm(n + 2.))*(1./289.); }
 float noise(vec3 p){ vec3 i=floor(p), f=fract(p); vec3 u=f*f*f*(f*(f*6.-15.)+10.);
   float n000=dot(hash33(i)-.5,f), n100=dot(hash33(i+vec3(1,0,0))-.5,f-vec3(1,0,0)),
   n010=dot(hash33(i+vec3(0,1,0))-.5,f-vec3(0,1,0)), n110=dot(hash33(i+vec3(1,1,0))-.5,f-vec3(1,1,0)),

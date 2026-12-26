@@ -89,10 +89,27 @@ mujer-orando-pared, silueta-atardecer.
    (un color = liso; varios = degradado). `draw(ctx, w, h, t, pal)`: `pal.at(x, alpha?)` da el color del degradado.
 2. Añadir su `<script>` en `index.html` y en `live.html`, subir `rev` en `paquete.json`, probar y hacer push a `main`.
 
+## Fondos móviles con shaders (rev 5)
+
+- `GF.shader(src, period)` en `core.js` (no en un archivo aparte: el servidor de OBS solo sirve `core.js`, `live.*`,
+  `kinetic.js` y `designs/*`). Un único contexto WebGL2 compartido; el diseño escribe `vec3 image(vec2 uv, vec2 p)`.
+  Uniformes: `R` (tamaño), `T`, `PH` (fase 0..2π de la vuelta), `C[6]`/`N` (colores de la paleta; con «Personal»
+  de 1-2 colores se completan hasta 3). Ayudas: `hash12`, `hash33`, `noise` (gradiente 3D), `fbm`, `pal`, `loopv`.
+- Hash del ruido con permutación exacta (`mod 289`): los hash con `fract()` daban cortes rectos por redondeo en la GPU.
+- Bucle de 15 s exacto (todo gira con `PH`): enlaza en vídeos de 15, 30 y 60 s. En línea se calcula a 2/3 (`GF.liveScale`).
+- 12 diseños: Heavenly Light, Silk Flow, Liquid Glass, Celestial Dust, Aurora Sky, Ethereal Clouds, Golden Horizon,
+  Sacred Geometry, Ocean Veil, Soft Prism, Luxury Ribbons, Living Marble. Cada uno 6 paletas + «Personal».
+- Retirados Luces de gloria y Lluvia de luz (de prueba); `live.js` los redirige a Heavenly Light / Celestial Dust
+  para que los fondos «en línea» ya creados sigan funcionando.
+- Límite honesto: seda, cristal, cintas y mármol imitan materiales 3D; un render 3D real (p. ej. Blender, en un solo
+  ordenador) daría más acabado, pero serían vídeos de 15-30 MB que no caben en el paquete (máx. 8 MB): irían como
+  descargas aparte.
+- Banco: `scratchpad/lab/fondos-bench.mjs` (ms por fotograma ya compilado, a tamaño real y a 2/3; diferencia t=0 / t=15).
+
 ## Estado (26-12-2026)
 
 - ✅ Base: ventana, protocolo, paquete firmado, actualización en vivo y sin Internet, guardar en la biblioteca,
-  botón «Media», 4 diseños de prueba (Luces de gloria, Lluvia de luz, Cielo sereno, Amanecer en la cruz).
+  botón «Media». Fondos móviles: 12 con shaders (rev 5) además de los de la galería.
 - ✅ Pruebas: 8 unitarias (`tests/unit/shop.test.ts`), paso e2e, prueba manual con la clave real (rev 2 recibida en
   vivo, sigue sin Internet, galería aislada).
 - ⏳ La Release `media` se crea la primera vez que se sube a `main` un cambio en `resources/media` (o a mano desde

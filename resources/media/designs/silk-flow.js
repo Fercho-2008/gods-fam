@@ -14,18 +14,18 @@ float H(vec2 p){
   float w2 = noise(vec3(p*1.9 - lo*.14, 4.1));
   float x = dot(p, vec2(.88, .47));
   float y = dot(p, vec2(-.47, .88));
-  float f = x*8.5 + w*4.2 + sin(y*1.7 + PH)*.6 + w2*.7;
+  float f = x*11. + w*5.2 + sin(y*1.7 + PH)*.7 + w2*.9;
   float s = clamp(sin(f)*.5 + .5, 0., 1.);
   float fold = s*s*(3. - 2.*s);                             // pliegue redondeado
   float big = sin(x*2.3 - y*1.2 + w*2.4 + cos(PH)*.5)*.5 + .5;
-  return (fold*.05 + big*.1) * amp(p);
+  return (fold*.032 + big*.1) * amp(p);
 }
 vec3 image(vec2 uv, vec2 p){
   float e = 1.5/R.y;
   float h = H(p);
   float gx = (H(p+vec2(e,0.)) - h)/e;
   float gy = (H(p+vec2(0.,e)) - h)/e;
-  vec3 n = normalize(vec3(-gx*2.6, -gy*2.6, 1.));
+  vec3 n = normalize(vec3(-gx*3., -gy*3., 1.));
   h = h/.15*2. - 1.;
   vec3 L = normalize(vec3(-.85, .45, .55));   // luz lateral desde la izquierda
   vec3 V = vec3(0.,0.,1.);
@@ -39,7 +39,9 @@ vec3 image(vec2 uv, vec2 p){
   vec3 base = N > 3 ? mix(mix(C[0], C[1], smoothstep(0., .55, t)), C[2], smoothstep(.55, 1., t))
                     : mix(C[0], C[1], t);
   vec3 hi = C[N-1];
-  vec3 col = base + hi*sheen*(.55 + .45*ao) + C[1]*rim*.25;
+  // segunda luz, de contra, desde la derecha: perfila las crestas
+  float back = pow(max(dot(n, normalize(vec3(.9, -.2, .4))), 0.), 6.);
+  vec3 col = base + hi*sheen*(.55 + .45*ao) + C[1]*rim*.25 + C[N > 3 ? 2 : 1]*back*.35;
   // luz que cae de izquierda a derecha y centro algo más calmado para el texto
   col *= mix(.72, 1.08, smoothstep(.9, -.9, p.x + p.y*.3));
   col *= 1. - .18*exp(-dot(p*vec2(.9,1.5), p*vec2(.9,1.5))*4.);

@@ -6,7 +6,10 @@
   const q = new URLSearchParams(location.search)
   const spec = q.get('d') || ''
   const m = /^([a-z0-9][a-z0-9-]{0,59})~(#[0-9a-f]{6}(?:,#[0-9a-f]{6}){0,5})$/.exec(spec)
-  const design = m && GF.designs.find((d) => d.id === m[1] && d.period)
+  // diseños de prueba retirados en la rev 5: los fondos «en línea» ya creados con ellos siguen funcionando con su sustituto
+  const ALIAS = { 'luces-de-gloria': 'heavenly-light', 'lluvia-de-luz': 'celestial-dust' }
+  const id = m ? ALIAS[m[1]] || m[1] : ''
+  const design = m && GF.designs.find((d) => d.id === id && d.period)
   const stops = m ? m[2].split(',') : []
   // los fondos con shader se calculan a 2/3 y se amplían: son suaves y así la tarjeta gráfica va desahogada en el culto
   GF.liveScale = 0.67

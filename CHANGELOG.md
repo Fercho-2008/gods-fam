@@ -9,6 +9,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Diseño «Retratos»: fotos en blanco y negro teñidas de un color, palabras que entran una a una con la última en letra
   caligráfica y transiciones que transforman una escena en la siguiente. Tres guiones (Bienvenida, Antes de empezar,
   La Palabra) y seis colores. Las 16 fotos son de dominio público (CC0) y van dentro del paquete de MEDIA.
+- 12 fondos móviles nuevos en GOD'S FAM MEDIA, calculados en la tarjeta gráfica: Heavenly Light, Silk Flow, Liquid Glass,
+  Celestial Dust, Aurora Sky, Ethereal Clouds, Golden Horizon, Sacred Geometry, Ocean Veil, Soft Prism, Luxury Ribbons y
+  Living Marble. Bucle perfecto de 15 s, centro tranquilo para la letra, seis colores cada uno y «Personal».
+### Quitado
+- Los fondos de prueba «Luces de gloria» y «Lluvia de luz». Los fondos «en línea» ya creados con ellos pasan solos a
+  Heavenly Light y Celestial Dust.
 
 ## [0.8.0] - 2026-12-26 «GOD'S FAM MEDIA»
 
@@ -16,7 +22,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - **GOD'S FAM MEDIA** (botón «Media» de la barra): galería en su propia ventana con Temporizadores, Fondos fijos,
   Fondos móviles y Vídeos. Cada diseño se elige, se le cambia el color (también degradados) y se descarga en ese color
   y en la calidad elegida (720p, 1080p o 4K); queda en Fondos y funciona sin Internet. La galería entera se actualiza
-  por Internet sin instalar una versión nueva (paquete firmado). Primeros diseños: Luces de gloria, Lluvia de luz,
+  por Internet sin instalar una versión nueva (paquete firmado). Primeros diseños: Luces de gloria, Lluvia de luz (sustituidos en la rev 5 por 12 fondos móviles con shaders),
   Cielo sereno y Amanecer en la cruz.
 - Fondos «en línea»: se añaden al momento sin descargar (icono de nube en Fondos), se mueven al proyectarlos y
   solo se ven con Internet; si se va la conexión se quedan en negro y vuelven solos.
