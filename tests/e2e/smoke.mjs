@@ -167,7 +167,7 @@ try {
   await step('base de datos, carpeta de datos y copia de inicio creadas', async () => {
     assert.ok(existsSync(join(dataDir, 'data', 'godsfam.db')))
     assert.ok(readdirSync(join(dataDir, 'backups')).some((f) => f.includes('inicio')))
-    assert.match(await page.getAttribute('.statusbar .st >> nth=0', 'aria-label'), /correcta · esquema v15/)
+    assert.match(await page.getAttribute('.statusbar .st >> nth=0', 'aria-label'), /correcta · esquema v16/)
   })
 
   await step('el renderer no tiene acceso a Node y solo ve window.gf', async () => {
@@ -1346,6 +1346,35 @@ try {
     assert.ok(bg.includes('Cielo sereno · Atardecer'), JSON.stringify(bg))
     assert.deepEqual(shopErrors, [])
     await shop.close()
+  })
+
+  await step('carpetas en Fondos: crear, arrastrar dentro, abrir, sacar y borrar sin perder el archivo', async () => {
+    await page.click('.lib-tab:has-text("Fondos")')
+    const tile = '.mgrid .bgtile[data-media-tile]:has-text("Cielo sereno")'
+    await page.waitForSelector(tile)
+    await page.click('.mf-new')
+    await page.fill('.mf-tile .nm-edit', 'Navidad')
+    await page.press('.mf-tile .nm-edit', 'Enter')
+    await page.waitForSelector('.mf-tile .nm:has-text("Navidad")')
+    await page.dragAndDrop(tile, '.mf-tile')
+    await page.waitForFunction(() => document.querySelector('.mf-tile .mf-n')?.textContent === '1')
+    assert.equal(await page.locator(tile).count(), 0)
+    await page.click('.mf-tile')
+    await page.waitForSelector('.mf-bar:has-text("Navidad")')
+    await page.waitForSelector(tile)
+    if (shotDir) await page.screenshot({ path: join(shotDir, 'carpetas.png') })
+    // arrastrar a la barra de arriba lo saca de la carpeta
+    await page.dragAndDrop(tile, '.mf-bar')
+    await page.waitForSelector('.empty:has-text("Carpeta vacía")')
+    await page.click('.mf-bar button')
+    await page.waitForSelector(tile)
+    page.once('dialog', (d) => d.accept())
+    await page.click('.mf-tile', { button: 'right' })
+    await page.click('.ctxmenu button:has-text("Borrar carpeta")')
+    await page.waitForFunction(() => !document.querySelector('.mf-tile'))
+    const left = await page.evaluate(async () => (await window.gf.invoke('media:folders', 'backgrounds')).data.length)
+    assert.equal(left, 0)
+    await page.waitForSelector(tile)
   })
 
   await step('sin errores de JavaScript en la interfaz', async () => assert.deepEqual(errors, []))

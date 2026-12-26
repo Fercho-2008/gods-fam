@@ -305,6 +305,13 @@ export interface Presentation {
 export type MediaKind = 'image' | 'video'
 /** Biblioteca: Medios (elementos que se proyectan) o Fondos. Son independientes. */
 export type MediaLib = 'media' | 'backgrounds'
+/** Dónde vive una carpeta: en Fondos, o en Medios → Imágenes / Vídeos. */
+export type FolderPlace = 'backgrounds' | 'image' | 'video'
+export interface MediaFolder {
+  id: string
+  place: FolderPlace
+  name: string
+}
 /** Mantener (entera, con franjas), Estirar (deforma para llenar) o Ampliar (llena recortando bordes). */
 export type MediaFit = 'contain' | 'fill' | 'cover'
 
@@ -322,6 +329,10 @@ export interface MediaItem {
   inMedia: boolean
   /** Está en la pestaña Fondos (se puede usar de fondo). */
   inBackgrounds: boolean
+  /** Carpeta dentro de Medios (null = fuera de carpetas). */
+  folderMedia: string | null
+  /** Carpeta dentro de Fondos (null = fuera de carpetas). */
+  folderBg: string | null
   /** Vídeo: segundo del fotograma que se usa de miniatura (null = el automático). */
   thumbAt: number | null
   /** Cómo llena la pantalla; null = el normal (Medios: mantener; Fondos: ampliar). */

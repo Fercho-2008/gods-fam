@@ -445,8 +445,12 @@ export const ipcSchemas = {
   'output:update': z.tuple([OutputStateSchema]),
   'output:get': z.tuple([]),
   'media:list': z.tuple([z.enum(['image', 'video']).optional(), z.enum(['media', 'backgrounds']).optional()]),
-  'media:add': z.tuple([z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']).optional()]),
-  'media:addPaths': z.tuple([z.array(z.string().min(1).max(1000)).max(200), z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds'])]),
+  'media:add': z.tuple([z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']).optional(), id.nullable().optional()]),
+  'media:addPaths': z.tuple([z.array(z.string().min(1).max(1000)).max(200), z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']), id.nullable().optional()]),
+  'media:folders': z.tuple([z.enum(['backgrounds', 'image', 'video'])]),
+  'media:folderSave': z.tuple([z.enum(['backgrounds', 'image', 'video']), z.string().trim().min(1).max(100), id.optional()]),
+  'media:folderRemove': z.tuple([id]),
+  'media:move': z.tuple([z.array(id).min(1).max(500), z.enum(['media', 'backgrounds']), id.nullable()]),
   'media:remove': z.tuple([id, z.enum(['media', 'backgrounds']).optional()]),
   'media:setLibrary': z.tuple([id, z.enum(['media', 'backgrounds']), z.boolean()]),
   'feeds:list': z.tuple([]),
@@ -612,6 +616,10 @@ export interface IpcResults {
   'media:list': MediaItem[]
   'media:add': MediaItem[]
   'media:addPaths': MediaItem[]
+  'media:folders': import('./types').MediaFolder[]
+  'media:folderSave': import('./types').MediaFolder
+  'media:folderRemove': void
+  'media:move': number
   'media:remove': void
   'media:setLibrary': MediaItem | null
   'media:update': MediaItem

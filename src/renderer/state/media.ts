@@ -1,6 +1,6 @@
 /** Biblioteca de medios en el renderer: lista compartida, fondos por defecto y acciones. */
 import { useEffect, useState } from 'react'
-import type { Background, DefaultBackgrounds, MediaItem, MediaKind, MediaLib, Settings } from '@shared/types'
+import type { Background, DefaultBackgrounds, FolderPlace, MediaFolder, MediaItem, MediaKind, MediaLib, Settings } from '@shared/types'
 import { api } from '../api'
 import { emit, listen } from '../utils/events'
 import { projection } from './projection'
@@ -31,6 +31,18 @@ export function useMedia(kind?: MediaKind, lib?: MediaLib): { items: MediaItem[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, lib])
   return { items, reload }
+}
+
+/** Carpetas de Fondos o de Medios → Imágenes / Vídeos. */
+export function useFolders(place: FolderPlace): { folders: MediaFolder[]; reload(): void } {
+  const [folders, setFolders] = useState<MediaFolder[]>([])
+  const reload = (): void => void api('media:folders', place).then(setFolders).catch(() => setFolders([]))
+  useEffect(() => {
+    reload()
+    return listen('media-changed', reload)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place])
+  return { folders, reload }
 }
 
 export const mediaChanged = (): void => {

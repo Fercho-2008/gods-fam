@@ -15,6 +15,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 - Paquete MEDIA rev 6: los 12 fondos móviles más brillantes y con más contraste (en proyector y televisión se veían
   apagados) y con más movimiento (rev 7: el triple de recorrido, sin coste extra para el ordenador). Los fondos «en línea» que se estén proyectando se recargan solos al llegar
   un paquete nuevo.
+- Carpetas en Fondos y en Medios (Imágenes y Vídeos): botón «Nueva carpeta», arrastrar archivos encima para guardarlos,
+  «Mover a carpeta…» en el clic derecho, y lo añadido estando dentro de una carpeta se queda en ella. Borrar una carpeta
+  no quita sus archivos: vuelven fuera. Migración v16 (`media_folders`, `media.folder_media`/`folder_bg`).
 ### Quitado
 - Los fondos de prueba «Luces de gloria» y «Lluvia de luz». Los fondos «en línea» ya creados con ellos pasan solos a
   Heavenly Light y Celestial Dust.

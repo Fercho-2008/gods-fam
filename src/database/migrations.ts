@@ -291,6 +291,21 @@ export const migrations: Migration[] = [
     version: 15,
     name: "GOD'S FAM MEDIA: fondos en línea (se dibujan en vivo desde la galería y solo con Internet)",
     up: (db) => db.exec(`ALTER TABLE media ADD COLUMN online TEXT;`)
+  },
+  {
+    version: 16,
+    name: 'Carpetas en Fondos, Imágenes y Vídeos',
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE media_folders (
+          id TEXT PRIMARY KEY,
+          place TEXT NOT NULL CHECK (place IN ('backgrounds', 'image', 'video')),
+          name TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+        ALTER TABLE media ADD COLUMN folder_media TEXT;
+        ALTER TABLE media ADD COLUMN folder_bg TEXT;
+      `)
   }
 ]
 

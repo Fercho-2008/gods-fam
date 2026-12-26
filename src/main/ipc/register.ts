@@ -289,15 +289,15 @@ export function registerIpc(ctx: IpcContext): void {
     }
   }
   // archivos arrastrados desde el explorador: solo imágenes o vídeos que existen (lo mismo que deja elegir «Añadir»)
-  handle('media:addPaths', (_e, paths, kind, lib) => {
+  handle('media:addPaths', (_e, paths, kind, lib, folderId) => {
     const exts = new Set(kind === 'image' ? IMAGE_EXT : kind === 'video' ? VIDEO_EXT : [...IMAGE_EXT, ...VIDEO_EXT])
     const ok = paths.filter((p) => isAbsolute(p) && exts.has(extname(p).slice(1).toLowerCase()) && isRegularFile(p))
     if (!ok.length) return []
-    const added = data.media.add(ok, lib)
+    const added = data.media.add(ok, lib, folderId ?? null)
     log.info(`Medios añadidos al arrastrar: ${added.length}`)
     return added
   })
-  handle('media:add', async (e, kind, lib) => {
+  handle('media:add', async (e, kind, lib, folderId) => {
     const w = win(e)
     const exts = kind === 'image' ? IMAGE_EXT : kind === 'video' ? VIDEO_EXT : [...IMAGE_EXT, ...VIDEO_EXT]
     const opts: Electron.OpenDialogOptions = {
@@ -308,10 +308,14 @@ export function registerIpc(ctx: IpcContext): void {
     }
     const r = w ? await dialog.showOpenDialog(w, opts) : await dialog.showOpenDialog(opts)
     if (r.canceled) return []
-    const added = data.media.add(r.filePaths, lib ?? 'backgrounds')
+    const added = data.media.add(r.filePaths, lib ?? 'backgrounds', folderId ?? null)
     log.info(`Medios añadidos: ${added.length}`)
     return added
   })
+  handle('media:folders', (_e, place) => data.media.folders(place))
+  handle('media:folderSave', (_e, place, name, id) => data.media.saveFolder(place, name, id))
+  handle('media:folderRemove', (_e, id) => data.media.removeFolder(id))
+  handle('media:move', (_e, ids, lib, folderId) => data.media.move(ids, lib, folderId))
   handle('shop:open', () => ctx.shop.open())
   handle('media:setLoop', (_e, id, loop) => data.media.setLoop(id, loop))
   handle('feeds:list', () => data.feeds.list())
