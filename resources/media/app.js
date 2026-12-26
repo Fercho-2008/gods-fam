@@ -223,9 +223,11 @@
     pills($('d-dur'), DURATIONS.map((s) => ({ label: `${s} s`, s })), (it) => it.s === st.dur, (it) => ((st.dur = it.s), renderDetail()))
     pills($('d-q'), QUALITY, (_it, i) => i === st.q2, (_it, i) => ((st.q2 = i), renderDetail()))
     $('d-download').textContent = `Descargar en ${colorName()} · ${QUALITY[st.q2].label}`
+    $('d-online').hidden = !isMotion(d)
     $('d-note').textContent =
       `Se guarda en ${libName(d)} solo en el color elegido. Para tenerlo en otro color, cámbialo y descárgalo otra vez.` +
-      (st.q2 === 2 ? ' En 4K tarda más y ocupa bastante más.' : '')
+      (st.q2 === 2 ? ' En 4K tarda más y ocupa bastante más.' : '') +
+      (isMotion(d) ? ' «Usar en línea» lo añade al momento sin crear el vídeo, pero solo se ve con Internet.' : '')
   }
   function setPal(i) {
     st.pal = i
@@ -282,6 +284,26 @@
       $('busy').hidden = true
     }
   })
+  // ───────────── usar en línea: solo se guarda una imagen de muestra; el diseño se dibuja en vivo al proyectarlo
+  // y deja de verse si no hay Internet (decisión del usuario)
+  $('d-online').addEventListener('click', async () => {
+    const d = st.sel
+    if (!d || st.busy || !isMotion(d)) return
+    if (!shop) return toast('Abre la galería desde GOD\'S FAM para usarlo', true)
+    st.busy = { cancelled: false }
+    try {
+      const stops = currentStops().map((c) => c.toLowerCase())
+      const name = `${d.name} · ${st.pal < 0 ? 'Personal' : d.palettes[st.pal].name}`
+      const bytes = await GF.renderImage(d, { width: 960, height: 540, stops })
+      await shop.save({ kind: 'image', lib: 'backgrounds', name, ext: 'png', loop: true, online: d.id + '~' + stops.join(',') }, bytes)
+      toast(`«${name}» añadido a Fondos (en línea)`)
+    } catch (e) {
+      toast('No se pudo añadir: ' + (e && e.message ? e.message : e), true)
+    } finally {
+      st.busy = null
+    }
+  })
+
   $('busy-cancel').addEventListener('click', () => {
     if (st.busy) st.busy.cancelled = true
   })

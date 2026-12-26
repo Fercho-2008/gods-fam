@@ -312,6 +312,8 @@ export interface MediaItem {
   id: string
   kind: MediaKind
   name: string
+  /** GOD'S FAM MEDIA en línea: «diseño~#color,#color» (el archivo es solo su miniatura); null = archivo normal. */
+  online: string | null
   /** Ruta del archivo en el ordenador (los archivos no se copian). */
   path: string
   /** Vídeo: repetir al terminar (por defecto, una sola vez y se queda en el último fotograma). */
@@ -386,6 +388,8 @@ export type TextPos = 'top' | 'center' | 'bottom'
 export interface Background {
   mediaId: string
   kind: MediaKind
+  /** Fondo en línea de GOD'S FAM MEDIA (se dibuja en vivo; sin Internet no se ve). */
+  live?: string
   /** Solo en vídeos del servicio: en bucle. */
   loop?: boolean
   /** Fotograma de la miniatura (segundos). */

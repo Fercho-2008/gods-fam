@@ -16,6 +16,9 @@ import type { Logger } from '../logger'
 /** Política de la página de la galería: solo su propio paquete; imágenes y vídeos generados en memoria. */
 export const SHOP_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+/** La página de los fondos en línea (live.html) sí puede ir dentro de las ventanas de GOD'S FAM (y de nada más). */
+export const shopCsp = (url: string): string =>
+  /^gfshop:\/\/app\/live\.html(?:[?#]|$)/.test(url) ? SHOP_CSP.replace("frame-ancestors 'none'", "frame-ancestors file: http://localhost:* http://127.0.0.1:*") : SHOP_CSP
 
 /** Primeros bytes de cada tipo de archivo que puede guardar la galería. */
 const MAGIC: Record<string, number[]> = { webm: [0x1a, 0x45, 0xdf, 0xa3], png: [0x89, 0x50, 0x4e, 0x47], jpg: [0xff, 0xd8, 0xff] }
@@ -45,11 +48,36 @@ export class MediaShop {
     protocol.handle(SHOP_SCHEME, (req) => {
       const u = new URL(req.url)
       const path = decodeURIComponent(u.pathname.replace(/^\/+/, '')) || 'index.html'
+      // fondos en línea: la página en vivo pregunta cada poco si hay Internet (sin Internet deja de dibujar)
+      if (u.host === 'app' && path === 'net') return this.net().then((ok) => new Response(ok ? 'ok' : 'off', { headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } }))
       const f = u.host === 'app' ? this.d.catalog.file(path) : null
       if (!f) return new Response('No encontrado', { status: 404 })
-      return new Response(f.body, { headers: { 'Content-Type': f.mime, 'Content-Security-Policy': SHOP_CSP, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
+      return new Response(f.body, { headers: { 'Content-Type': f.mime, 'Content-Security-Policy': shopCsp(req.url), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
     })
     this.registerIpc()
+  }
+
+  private netAt = 0
+  private netOk = false
+  private netCheck: Promise<boolean> | null = null
+
+  /**
+   * ¿Hay Internet ahora? Solo se comprueba mientras un fondo en línea está a la vista (es él quien pregunta),
+   * como mucho una vez cada 10 s: sin fondos en línea no sale ni una petición.
+   */
+  private net(): Promise<boolean> {
+    if (Date.now() - this.netAt < 10_000) return Promise.resolve(this.netOk)
+    if (!this.netCheck)
+      this.netCheck = this.d.catalog
+        .ping()
+        .then((ok) => {
+          if (ok !== this.netOk) this.d.log.info(`MEDIA: fondos en línea ${ok ? 'con Internet' : 'SIN Internet (no se ven)'}`)
+          this.netOk = ok
+          this.netAt = Date.now()
+          return ok
+        })
+        .finally(() => (this.netCheck = null))
+    return this.netCheck
   }
 
   private isShop(e: IpcMainInvokeEvent): boolean {
@@ -80,6 +108,7 @@ export class MediaShop {
     if (!(bytes instanceof Uint8Array) || bytes.length < 16 || bytes.length > SHOP_SAVE_MAX) throw new Error('El archivo creado no es válido')
     if (!magicOk(m.ext, bytes)) throw new Error('El archivo creado no es del tipo anunciado')
     if ((m.kind === 'video') !== (m.ext === 'webm')) throw new Error('Tipo de archivo incorrecto')
+    if (m.online && (m.kind !== 'image' || m.lib !== 'backgrounds')) throw new Error('Los fondos en línea van en Fondos')
     const data = this.d.data()
     if (!data) throw new Error('La biblioteca no está disponible')
     mkdirSync(this.d.outDir, { recursive: true })
@@ -90,6 +119,7 @@ export class MediaShop {
     if (!item) throw new Error('No se pudo añadir a la biblioteca')
     data.media.update(item.id, { name: m.name })
     if (m.kind === 'video') data.media.setLoop(item.id, m.loop)
+    if (m.online) data.media.setOnline(item.id, m.online)
     this.d.log.info(`MEDIA: «${m.name}» guardado en ${m.lib === 'backgrounds' ? 'Fondos' : 'Medios'} (${Math.round(bytes.length / 1024)} KB)`)
     this.d.onSaved({ id: item.id, name: m.name, lib: m.lib })
     return { id: item.id, name: m.name }

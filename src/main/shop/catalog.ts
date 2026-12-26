@@ -142,6 +142,23 @@ export class ShopCatalog {
     return { status: res.status, body }
   }
 
+  /**
+   * ¿Hay Internet? (para los fondos en línea). Pide solo la firma del paquete (unos bytes). Cualquier respuesta del
+   * servidor vale; sin respuesta en 8 s = sin conexión.
+   */
+  async ping(): Promise<boolean> {
+    try {
+      const url = `${this.base}/${SHOP_SIG}`
+      if (!hostAllowed(url, this.hosts)) return false
+      const res = await this.fetch(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'GodsFam-Media' } })
+      await res.arrayBuffer().catch(() => null)
+      this.online = res.status < 500
+    } catch {
+      this.online = false
+    }
+    return this.online
+  }
+
   /** Busca un paquete nuevo. Devuelve true si ha llegado uno (y ya está en uso). Nunca lanza. */
   check(): Promise<boolean> {
     if (!this.checking) this.checking = this.doCheck().finally(() => (this.checking = null))

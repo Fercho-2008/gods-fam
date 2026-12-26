@@ -95,3 +95,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 .toast.bad { background: #ffd9d6; color: #6a0b08; }
 @media (max-width: 760px) { .hero h1 { font-size: 40px; } .top, .wrap, .hero-in, .detail-in { padding-left: 18px; padding-right: 18px; } }
 @media (prefers-reduced-motion: reduce) { .card .thumb, .toast, .sw i { transition: none; } }
+
+.btn.online { margin-top: 10px; width: 100%; background: transparent; border: 1px solid rgba(255,255,255,.22); color: #e9e6f2; }
+.btn.online:hover { border-color: rgba(255,255,255,.5); }

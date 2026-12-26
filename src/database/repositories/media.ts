@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { basename, extname } from 'node:path'
 import type { MediaFit, MediaItem, MediaKind, MediaLib } from '@shared/types'
 import { type Db, nowIso } from '../db'
+import { LIVE_SPEC } from '@shared/shop'
 
 export const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
 export const VIDEO_EXT = ['mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogv']
@@ -11,9 +12,9 @@ export function mediaKind(path: string): MediaKind | null {
   return IMAGE_EXT.includes(e) ? 'image' : VIDEO_EXT.includes(e) ? 'video' : null
 }
 
-interface Row { id: string; kind: MediaKind; name: string; path: string; loop: number; in_media: number; in_backgrounds: number; thumb_at: number | null; fit: string | null; created_at: string }
+interface Row { online?: string | null; id: string; kind: MediaKind; name: string; path: string; loop: number; in_media: number; in_backgrounds: number; thumb_at: number | null; fit: string | null; created_at: string }
 const toItem = (r: Row): MediaItem => ({
-  id: r.id, kind: r.kind, name: r.name, path: r.path, loop: !!r.loop, inMedia: !!r.in_media, inBackgrounds: !!r.in_backgrounds, thumbAt: r.thumb_at ?? null,
+  id: r.id, kind: r.kind, online: r.online && LIVE_SPEC.test(r.online) ? r.online : null, name: r.name, path: r.path, loop: !!r.loop, inMedia: !!r.in_media, inBackgrounds: !!r.in_backgrounds, thumbAt: r.thumb_at ?? null,
   fit: r.fit === 'contain' || r.fit === 'fill' || r.fit === 'cover' ? r.fit : null, createdAt: r.created_at
 })
 const COL: Record<MediaLib, string> = { media: 'in_media', backgrounds: 'in_backgrounds' }
@@ -62,6 +63,12 @@ export class MediaRepo {
       }
     })
     return out
+  }
+
+  /** Marca un elemento como fondo en línea de GOD'S FAM MEDIA (o lo desmarca con null). */
+  setOnline(id: string, spec: string | null): void {
+    if (spec !== null && !LIVE_SPEC.test(spec)) throw new Error('Fondo en línea no válido')
+    this.db.run('UPDATE media SET online = ? WHERE id = ?', [spec, id])
   }
 
   /** Cambia el nombre que se ve (el archivo del ordenador no se renombra) o el fotograma de la miniatura. */

@@ -1,6 +1,6 @@
 import { app, session, shell, type WebContents } from 'electron'
 import type { Logger } from './logger'
-import { SHOP_CSP } from './shop/window'
+import { shopCsp } from './shop/window'
 import { SHOP_ORIGIN } from '@shared/shop'
 
 const DEV_URL = process.env.ELECTRON_RENDERER_URL
@@ -32,13 +32,13 @@ export function applySecurity(log: Logger): void {
     // Ventana oculta del motor de voz: la librería de reconocimiento genera código al vuelo (WebAssembly + Function).
     // Solo ESA ventana lo permite; no tiene acceso a datos ni canales de GOD'S FAM y no carga nada de fuera.
     // Galería GOD'S FAM MEDIA: siempre su propia política (solo su paquete), también en desarrollo.
-    if (details.url.startsWith('gfshop:')) return cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [SHOP_CSP] } })
+    if (details.url.startsWith('gfshop:')) return cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [shopCsp(details.url)] } })
     const engine = details.url.includes('sion-engine.html')
     const csp = DEV_URL
-      ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file: gfmedia:"
+      ? "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: http://localhost:* blob: data: file: gfmedia: gfshop:"
       : engine
         ? "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src gfmedia: blob:; media-src mediastream: blob:; base-uri 'none'; form-action 'none'"
-        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file: gfmedia:; media-src 'self' blob: file: gfmedia: mediastream:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+        : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: file: gfmedia:; media-src 'self' blob: file: gfmedia: mediastream:; font-src 'self' data:; connect-src 'self'; frame-src gfshop:; object-src 'none'; base-uri 'none'; form-action 'none'"
     cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } })
   })
 

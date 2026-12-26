@@ -35,13 +35,28 @@ galería (diseños nuevos, aspecto, interfaz) llega por Internet sin publicar un
 - **Cerrada = 0 consumo**: no hay nada en marcha hasta que se pulsa «Media»; la vista previa se para si la ventana
   no se ve.
 
+## Fondos en línea (sin descargar)
+
+Pedido del usuario: «también en línea, pero que si se va el Internet no funcionen».
+
+- «Usar en línea» (solo fondos móviles) guarda en Fondos una imagen de muestra (960×540) con la marca
+  `media.online = «diseño~#color,…»` (migración v15). La miniatura lleva un icono de nube (`.mthumb .film.cloud`).
+- Al proyectarlo, `SlideView` → `LiveFrame` (`components/loadable.tsx`) mete `gfshop://app/live.html?d=…` en un marco
+  aislado (otro origen, `sandbox`; la CSP solo deja meter `live.html` en ventanas de GOD'S FAM). En Preparado,
+  miniaturas y el monitor En directo se ve la imagen de muestra (no gasta).
+- `live.js` pregunta `gfshop://app/net` cada 10 s; el proceso principal comprueba Internet pidiendo la firma del paquete
+  (como mucho cada 10 s y solo mientras haya un fondo en línea a la vista). Sin conexión: negro en ~6–18 s; vuelve solo.
+- Coste medido a 1080p: GPU 13–18 % en vivo frente a ~8 % del mismo fondo descargado; procesador casi nada.
+- `live.html` debe cargar los mismos diseños que `index.html` (lo comprueba una prueba).
+- No llega a External (OBS): allí se ve la imagen de muestra.
+
 ## Añadir un diseño
 
 1. `resources/media/designs/<id>.js` con `GF.design({ id, tab, name, desc, period?, stillAt?, palettes, draw })`.
    `tab`: `temporizadores` | `fijos` | `moviles` | `videos`. Con `period` (segundos) es un fondo móvil que enlaza el final
    con el principio (usar `GF.phase(t, period)` y movimientos que den vueltas completas). `palettes`: `{ name, stops }`
    (un color = liso; varios = degradado). `draw(ctx, w, h, t, pal)`: `pal.at(x, alpha?)` da el color del degradado.
-2. Añadir su `<script>` en `index.html`, subir `rev` en `paquete.json`, probar y hacer push a `main`.
+2. Añadir su `<script>` en `index.html` y en `live.html`, subir `rev` en `paquete.json`, probar y hacer push a `main`.
 
 ## Estado (26-12-2026)
 

@@ -5,6 +5,7 @@ import { MOTION_FX, MotionConfigSchema, MotionMarkSchema, SongMotionSchema } fro
  * y tipos de resultado (los usa el renderer).
  */
 import { z } from 'zod'
+import { LIVE_SPEC } from './shop'
 import type { InvokeChannel } from './channels'
 import type { CheckReport, MonitorSnapshot } from './check'
 import type { RemoteStatus } from './remote'
@@ -345,7 +346,7 @@ const TemplateConfigSchema = z.object({
   color: hex,
   upper: z.boolean()
 })
-const BgSchema = z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() })
+const BgSchema = z.object({ mediaId: id, kind: z.enum(['image', 'video']), live: z.string().regex(LIVE_SPEC).optional(), fit: FitSchema.optional() })
 const SlideSchema = z.object({
   id: text(80),
   label: text(80).optional(),
@@ -353,8 +354,8 @@ const SlideSchema = z.object({
   parts: z.array(z.object({ number: text(20), text: text(5000) })).max(20).optional(),
   footer: text(400).optional(),
   abbrev: text(40).optional(),
-  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
-  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional(),
+  background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), live: z.string().regex(LIVE_SPEC).optional(), fit: FitSchema.optional() }).nullable().optional(),
+  media: z.object({ mediaId: id, kind: z.enum(['image', 'video']), live: z.string().regex(LIVE_SPEC).optional(), loop: z.boolean().optional(), thumbAt: z.number().min(0).optional(), fit: FitSchema.optional() }).optional(),
   feed: FeedConfigSchema.extend({ feedId: id }).optional(),
   timer: TimerConfigSchema.optional(),
   pres: z.object({ id, n: z.number().int().min(1).max(9999) }).optional(),
@@ -370,7 +371,7 @@ export const OutputStateSchema = z.object({
       font: text(80),
       copyright: text(1000).optional(),
       slides: z.array(SlideSchema).max(2000),
-      background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), fit: FitSchema.optional() }).nullable().optional(),
+      background: z.object({ mediaId: id, kind: z.enum(['image', 'video']), live: z.string().regex(LIVE_SPEC).optional(), fit: FitSchema.optional() }).nullable().optional(),
       look: z.object({ variant: z.enum(['sombra', 'contorno', 'limpio', 'franja']), max: z.number().min(40).max(240), refScale: z.number().min(0.4).max(1), pos: z.enum(['top', 'center', 'bottom']).optional(), color: hex.optional(), upper: z.boolean().optional() }).optional()
     })
     .nullable(),

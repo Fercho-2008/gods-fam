@@ -7,7 +7,7 @@
  * Dos estilos fijos: canción (centrado, Tahoma) y Biblia (números de versículo y referencia abajo).
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { LoadImg, LoadVideo, VideoStill } from './loadable'
+import { LiveFrame, LoadImg, LoadVideo, VideoStill } from './loadable'
 import { FONT_LIMITS, STAGE, fitFontSize } from '@shared/autofit'
 import type { Background, DefaultBackgrounds, FeedSource, OutputMode, Presentation, Slide, TextLook, TimerRun, VideoControl } from '@shared/types'
 import logo from '../assets/logo-256.png'
@@ -254,7 +254,11 @@ function BackgroundLayer({ bg, motion, small }: { bg: Background; motion: boolea
   const fit = { objectFit: bg.fit ?? 'cover' } as const
   return (
     <>
-      {bg.kind === 'image' ? (
+      {bg.live && motion ? (
+        // GOD'S FAM MEDIA en línea: se dibuja en vivo en un marco aislado (otro origen, sin acceso a esta ventana);
+        // sin Internet se queda en negro. En vistas previas y miniaturas se usa su imagen de muestra.
+        <LiveFrame spec={bg.live} />
+      ) : bg.kind === 'image' ? (
         <LoadImg className="sv-bg" style={fit} src={small ? mediaSrc(bg.mediaId, 't') : src} />
       ) : motion ? (
         <LoadVideo className="sv-bg" style={fit} src={src} autoPlay loop muted playsInline disablePictureInPicture />

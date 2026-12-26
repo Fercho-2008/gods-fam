@@ -46,6 +46,25 @@ export const LoadVideo = forwardRef<HTMLVideoElement, VideoHTMLAttributes<HTMLVi
   )
 })
 
+/** Fondo en línea de GOD'S FAM MEDIA (gfshop://app/live.html). Marca data-loading hasta que la página ha cargado. */
+export function LiveFrame({ spec }: { spec: string }): JSX.Element {
+  const [ok, setOk] = useState(false)
+  useLayoutEffect(() => setOk(false), [spec])
+  return (
+    <iframe
+      className="sv-bg sv-live"
+      title="Fondo en línea"
+      src={`gfshop://app/live.html?d=${encodeURIComponent(spec)}`}
+      sandbox="allow-scripts allow-same-origin"
+      allow=""
+      referrerPolicy="no-referrer"
+      tabIndex={-1}
+      onLoad={() => setOk(true)}
+      {...loading(!ok)}
+    />
+  )
+}
+
 // ---------------- Fotogramas fijos ----------------
 const stills = new Map<string, Promise<string>>()
 let line: Promise<unknown> = Promise.resolve()

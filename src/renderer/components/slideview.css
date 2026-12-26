@@ -91,6 +91,7 @@
 
 /* fondo de imagen o vídeo + oscurecido para que la letra se lea */
 .sv-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sv-live { border: 0; pointer-events: none; background: #000; }
 .sv-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.35); }
 .sv-area, .sv-footer, .sv-credits { z-index: 1; }
 

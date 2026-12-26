@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Film, Music, Plus, Timer } from 'lucide-react'
+import { BookOpen, Cloud, Film, Music, Plus, Timer } from 'lucide-react'
 import type { MediaItem } from '@shared/types'
 import { api } from '../../api'
 import { mediaChanged, mediaUrl } from '../../state/media'
@@ -21,6 +21,7 @@ export function MediaThumb({ m }: { m: MediaItem }): JSX.Element {
         <VideoStill src={mediaUrl(m)} at={m.thumbAt ?? 0.5} />
       )}
       {m.kind === 'video' && <span className="film" title="Vídeo"><Film size={12} /></span>}
+      {m.online && <span className="film cloud" title="En línea: se mueve al proyectarlo y solo se ve con Internet"><Cloud size={13} /></span>}
     </span>
   )
 }

@@ -4,7 +4,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ShopCatalog, readPackageDir, verifySigned } from '../../src/main/shop/catalog'
-import { choosePackage, safeShopPath, shopFileName, ShopPackageSchema } from '../../src/shared/shop'
+import { choosePackage, liveSpec, parseLiveSpec, safeShopPath, shopFileName, ShopPackageSchema } from '../../src/shared/shop'
+import { openDatabase } from '../../src/database'
+import { shopCsp } from '../../src/main/shop/window'
 
 const keys = generateKeyPairSync('ed25519')
 const pub = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString()
@@ -100,5 +102,39 @@ describe('GOD\'S FAM MEDIA — paquete de la galería', () => {
     const c = catalog(off)
     expect(await c.check()).toBe(false)
     expect(c.info().online).toBe(false)
+  })
+})
+
+describe('GOD\'S FAM MEDIA — fondos en línea', () => {
+  it('la descripción del fondo en línea solo admite un diseño y colores', () => {
+    expect(liveSpec('luces-de-gloria', ['#AABBCC', '#112233'])).toBe('luces-de-gloria~#aabbcc,#112233')
+    expect(parseLiveSpec('luces-de-gloria~#aabbcc,#112233')).toEqual({ design: 'luces-de-gloria', stops: ['#aabbcc', '#112233'] })
+    for (const bad of ['', 'x', '../a~#aabbcc', 'a~aabbcc', 'a~#aabbcc;alert(1)', 'A~#aabbcc', 'a~#aabbcc,#a,#b']) expect(parseLiveSpec(bad)).toBeNull()
+  })
+
+  it('la base guarda la marca «en línea» y rechaza una no válida', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gf-live-'))
+    const png = join(dir, 'muestra.png')
+    writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+    const d = openDatabase(':memory:', '')
+    const [m] = d.media.add([png], 'backgrounds')
+    expect(m.online).toBeNull()
+    d.media.setOnline(m.id, 'lluvia-de-luz~#123456')
+    expect(d.media.get(m.id)?.online).toBe('lluvia-de-luz~#123456')
+    expect(() => d.media.setOnline(m.id, 'nada')).toThrow()
+    d.media.setOnline(m.id, null)
+    expect(d.media.get(m.id)?.online).toBeNull()
+  })
+
+  it('live.html trae los mismos diseños que la galería', () => {
+    const scripts = (f: string): string[] => [...readFileSync(join(builtIn, f), 'utf8').matchAll(/src="(designs\/[^"]+)"/g)].map((x) => x[1]).sort()
+    expect(scripts('live.html').length).toBeGreaterThan(0)
+    expect(scripts('live.html')).toEqual(scripts('index.html'))
+  })
+
+  it('solo la página en vivo se puede meter en las ventanas de GOD\'S FAM', () => {
+    expect(shopCsp('gfshop://app/index.html')).toContain("frame-ancestors 'none'")
+    expect(shopCsp('gfshop://app/live.html?d=a~%23aabbcc')).toContain('frame-ancestors file:')
+    expect(shopCsp('gfshop://app/live.html.evil')).toContain("frame-ancestors 'none'")
   })
 })

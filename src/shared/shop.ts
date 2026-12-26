@@ -63,13 +63,18 @@ export function choosePackage<T extends Pick<ShopPackage, 'rev' | 'minApp'>>(can
   return best
 }
 
+/** Fondo en línea: «diseño~#color,#color…» (hasta 6 colores). */
+export const LIVE_SPEC = /^[a-z0-9][a-z0-9-]{0,59}~#[0-9a-f]{6}(?:,#[0-9a-f]{6}){0,5}$/
+
 /** Lo que la galería pide guardar en la biblioteca. */
 export const ShopSaveSchema = z.object({
   kind: z.enum(['video', 'image']),
   lib: z.enum(['backgrounds', 'media']),
   name: z.string().trim().min(1).max(120),
   ext: z.enum(['webm', 'png', 'jpg']),
-  loop: z.boolean().default(true)
+  loop: z.boolean().default(true),
+  /** «Usar en línea»: el archivo es solo la miniatura; se dibuja en vivo y solo con Internet. */
+  online: z.string().regex(LIVE_SPEC).optional()
 })
 export type ShopSave = z.infer<typeof ShopSaveSchema>
 
@@ -83,6 +88,13 @@ export function shopFileName(name: string, ext: string, stamp: string): string {
     .replace(/[. ]+$/, '')
     .slice(0, 80) || 'GOD\'S FAM MEDIA'
   return `${base} ${stamp}.${ext}`
+}
+
+export const liveSpec = (design: string, stops: string[]): string => design + '~' + stops.map((s) => s.toLowerCase()).join(',')
+export function parseLiveSpec(spec: string): { design: string; stops: string[] } | null {
+  if (!LIVE_SPEC.test(spec)) return null
+  const [design, s] = spec.split('~')
+  return { design, stops: s.split(',') }
 }
 
 export interface ShopInfo {

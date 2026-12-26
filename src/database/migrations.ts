@@ -286,6 +286,11 @@ export const migrations: Migration[] = [
     version: 14,
     name: "GOD'S FAM MOTION: animaciones de fragmentos de las canciones",
     up: (db) => db.exec(`ALTER TABLE songs ADD COLUMN motion TEXT NOT NULL DEFAULT '{}';`)
+  },
+  {
+    version: 15,
+    name: "GOD'S FAM MEDIA: fondos en línea (se dibujan en vivo desde la galería y solo con Internet)",
+    up: (db) => db.exec(`ALTER TABLE media ADD COLUMN online TEXT;`)
   }
 ]
 
