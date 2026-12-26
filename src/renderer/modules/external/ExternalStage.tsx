@@ -21,7 +21,7 @@ export function ExternalStage({ cfg, view, mediaUrl, mediaKind }: { cfg: StageCf
       {cfg.style === 'mirror' ? (
         view.mirror ? (
           <div className="ex-mirror">
-            <SlideView presentation={view.mirror.presentation} index={view.mirror.index} mode="show" backgrounds={view.mirror.backgrounds} motion alert={view.mirror.alert} transition={view.mirror.transitionMs ?? 500} fill />
+            <SlideView presentation={view.mirror.presentation} index={view.mirror.index} mode="show" backgrounds={view.mirror.backgrounds} motion alert={view.mirror.alert} transition={view.mirror.transitionMs ?? 500} fill transparent={cfg.mirrorBg === false} />
           </div>
         ) : (
           view.alert && <AlertBar a={view.alert} />

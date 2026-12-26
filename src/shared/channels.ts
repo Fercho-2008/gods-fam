@@ -80,6 +80,8 @@ export const INVOKE_CHANNELS = [
   'presentations:rename',
   'presentations:remove',
   'check:run',
+  'songs:spelling',
+  'media:addPaths',
   'monitor:get',
   'perf:report',
   'remote:status',

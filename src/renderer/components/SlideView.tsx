@@ -40,6 +40,8 @@ interface Props {
    * abierta: el vídeo ya se ve en la pantalla y así no se decodifica dos veces.
    */
   bgMotion?: boolean
+  /** Sin ningún fondo: la letra sobre transparente (External Projection «Igual que la proyección» sin fondo). */
+  transparent?: boolean
   /** Duración del fundido entre lo que se proyecta (ms). 0 = cambio instantáneo (miniaturas). */
   transition?: number
   /** Con sonido (solo una ventana: la proyección, o En directo si la proyección está apagada). Los fondos nunca suenan. */
@@ -61,7 +63,7 @@ interface Props {
   animate?: MotionConfig | null
 }
 
-export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, bgMotion = motion, transition = 0, thumb, audio, video, live, timer, alert, clock, animate }: Props): JSX.Element {
+export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn, mode: mIn = 'show', fill, className, backgrounds, motion, bgMotion = motion, transparent, transition = 0, thumb, audio, video, live, timer, alert, clock, animate }: Props): JSX.Element {
   const outer = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
 
@@ -123,7 +125,8 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
   const solid = mode === 'show' && tcfg?.bg ? tcfg.bg : null
   const bgKey = mode === 'black' || mode === 'logo' || media || feed || pres ? 'black' : solid ? `c:${solid}` : mode === 'white' ? 'white' : background ? `m:${background.mediaId}` : `g:${style}`
   const bgNode =
-    bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
+    transparent && mode === 'show' ? null
+    : bgKey === 'black' || bgKey === 'white' ? <div className={`sv-fill ${bgKey}`} />
     : solid ? <div className="sv-fill" style={{ background: solid }} />
     : background ? <BackgroundLayer bg={background} motion={!!bgMotion} />
     : <div className={`sv-fill grad-${style}`} />
@@ -151,7 +154,7 @@ export const SlideView = memo(function SlideView({ presentation: pIn, index: iIn
     ) : null
 
   return (
-    <div ref={outer} className={`sv${fill ? ' fill' : ''}${thumb ? ' sv-mini' : ''}${className ? ' ' + className : ''}`}>
+    <div ref={outer} className={`sv${transparent ? ' transparent' : ''}${fill ? ' fill' : ''}${thumb ? ' sv-mini' : ''}${className ? ' ' + className : ''}`}>
       {scale > 0 && (
         <div
           className={`sv-stage ${style} mode-${mode} bv-${presentation?.look?.variant ?? 'sombra'} pos-${presentation?.look?.pos ?? 'center'}`}

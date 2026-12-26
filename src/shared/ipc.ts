@@ -176,7 +176,9 @@ export const SettingsSchema = z.object({
       dropMax: z.number().int().min(1).max(50).default(10),
       sustainSec: z.number().int().min(5).max(300).default(30),
       /** Minutos antes de volver a mostrar un aviso que se cerró. */
-      repeatMin: z.number().int().min(1).max(120).default(10)
+      repeatMin: z.number().int().min(1).max(120).default(10),
+      /** Avisos y recomendaciones que el usuario ocultó para siempre (se reactivan en la ventana de Check). */
+      hidden: z.array(z.string().max(400)).max(500).default([])
     })
     .prefault({}),
   /** Asistente «¿Qué canciones tenemos para hoy?» al abrir. */
@@ -225,6 +227,7 @@ export const SettingsSchema = z.object({
       effect: z.enum(['none', 'shadow', 'outline']).default('none'),
       refPos: z.enum(['below', 'right', 'inline']).default('below'),
       verseNumbers: z.boolean().default(true),
+      mirrorBg: z.boolean().default(true),
       show: z.object({ bible: z.boolean().default(true), song: z.boolean().default(true), text: z.boolean().default(true), alert: z.boolean().default(true) }).prefault({})
     })
     .prefault({}),
@@ -442,6 +445,7 @@ export const ipcSchemas = {
   'output:get': z.tuple([]),
   'media:list': z.tuple([z.enum(['image', 'video']).optional(), z.enum(['media', 'backgrounds']).optional()]),
   'media:add': z.tuple([z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']).optional()]),
+  'media:addPaths': z.tuple([z.array(z.string().min(1).max(1000)).max(200), z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds'])]),
   'media:remove': z.tuple([id, z.enum(['media', 'backgrounds']).optional()]),
   'media:setLibrary': z.tuple([id, z.enum(['media', 'backgrounds']), z.boolean()]),
   'feeds:list': z.tuple([]),
@@ -460,6 +464,7 @@ export const ipcSchemas = {
   'media:update': z.tuple([id, z.object({ name: z.string().trim().min(1).max(200).optional(), thumbAt: z.number().min(0).max(86_400).nullable().optional(), fit: FitSchema.nullable().optional() })]),
   'media:setLoop': z.tuple([id, z.boolean()]),
   'check:run': z.tuple([]),
+  'songs:spelling': z.tuple([z.string().max(100_000)]),
   'monitor:get': z.tuple([]),
   'perf:report': z.tuple([z.number().int().min(0).max(1e9), z.number().int().min(0).max(1e9)]),
   'remote:status': z.tuple([]),
@@ -604,6 +609,7 @@ export interface IpcResults {
   'output:get': OutputState
   'media:list': MediaItem[]
   'media:add': MediaItem[]
+  'media:addPaths': MediaItem[]
   'media:remove': void
   'media:setLibrary': MediaItem | null
   'media:update': MediaItem
@@ -622,6 +628,7 @@ export interface IpcResults {
   'presentations:remove': void
   'media:setLoop': MediaItem
   'check:run': Omit<CheckReport, 'ranAt'>
+  'songs:spelling': import('./check').Misspelling[]
   'monitor:get': MonitorSnapshot
   'perf:report': void
   'remote:status': RemoteStatus

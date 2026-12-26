@@ -154,7 +154,7 @@ export interface Settings {
   ui: { thumbSize: number; look: UiLook; lookV: number; /** guía rápida del primer arranque ya vista */ tourDone: boolean; light: boolean; hints: boolean; mode: 'produccion' | 'sunday' }
   /** GOD'S FAM MOTION (Configuración → General): lo global nunca cambia lo guardado en cada canción */
   motion: { enabled: boolean; defaultFx: MotionFx; continuous: boolean; maxMs: number }
-  check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number }
+  check: { onStartup: boolean; monitor: boolean; cpuMax: number; gpuMax: number; cpuTempMax: number; gpuTempMax: number; dropMax: number; sustainSec: number; repeatMin: number; hidden: string[] }
   assistant: { songsOnStartup: boolean }
   remote: { enabled: boolean; port: number; pin: string; layout: import('./remote').RemoteLayout }
   obs: { enabled: boolean; port: number; pass: string }

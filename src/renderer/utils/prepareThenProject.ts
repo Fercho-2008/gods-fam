@@ -1,21 +1,46 @@
 import { projection } from '../state/projection'
 
 /**
- * Manejo de las bibliotecas (0.6.0): clic = preparar; doble clic sobre lo que YA estaba preparado = proyectar.
- * El primer clic de un doble clic ya prepara, así que hay que mirar si estaba preparado ANTES de ese clic.
+ * Manejo de las bibliotecas (petición del usuario, 26-12-2026): clic = preparar; DOBLE CLIC = proyectar al momento,
+ * esté o no preparado antes. El primer clic del doble clic empieza a prepararlo (canciones y pasajes se leen de la
+ * base de datos); el doble clic espera a que esté en Preparado y entonces lo envía a directo.
  */
-let armed = false
+let matcher: ((key: string | undefined) => boolean) | null = null
+let waiting: ReturnType<typeof setInterval> | undefined
 
-/** En onMouseDown: recuerda si lo pulsado ya estaba en Preparado. */
+/** En onMouseDown: apunta cómo reconocer lo pulsado cuando llegue a Preparado. */
 export function armPrepared(e: { detail: number; button: number }, isPrepared: (key: string | undefined) => boolean): void {
-  if (e.button === 0 && e.detail === 1) armed = isPrepared(projection.get().preview?.key)
+  if (e.button === 0 && e.detail === 1) matcher = isPrepared
 }
 
-/** En onDoubleClick: proyecta si ya estaba preparado (devuelve true si lo hizo). */
+/** Proyecta lo que cumpla `match` en cuanto esté en Preparado (espera como mucho 3 s). */
+export function projectWhenReady(match: (key: string | undefined) => boolean, byItem?: string): void {
+  clearInterval(waiting)
+  const ok = (): boolean => (byItem ? projection.get().previewItemId === byItem : match(projection.get().preview?.key))
+  if (ok()) {
+    projection.goLive()
+    return
+  }
+  const t0 = Date.now()
+  waiting = setInterval(() => {
+    if (ok()) {
+      clearInterval(waiting)
+      projection.goLive()
+    } else if (Date.now() - t0 > 3000) clearInterval(waiting)
+  }, 25)
+}
+
+/** Elemento del servicio: lo proyecta en cuanto está cargado en Preparado. */
+export function projectServiceItem(id: string): void {
+  projectWhenReady(() => false, id)
+}
+
+/** En onDoubleClick: proyecta lo pulsado (devuelve true si había algo apuntado). */
 export function projectIfArmed(): boolean {
-  if (!armed) return false
-  armed = false
-  projection.goLive()
+  const m = matcher
+  matcher = null
+  if (!m) return false
+  projectWhenReady(m)
   return true
 }
 

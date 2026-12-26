@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeBook, completeRef, isBookPart, nextStep, typedLength } from '../../src/shared/bibleRef'
+import { completeBook, completeRef, fixBook, isBookPart, nextStep, refInputOk, typedLength } from '../../src/shared/bibleRef'
 
 const books = [
   { number: 1, name: 'Génesis', abbrev: 'Gn' },
@@ -52,5 +52,30 @@ describe('completar la cita al pulsar Intro', () => {
   })
   it('palabras sueltas no son una cita', () => {
     expect(completeRef('amor de dios', books, none)).toBeNull()
+  })
+})
+
+describe('corrector del libro', () => {
+  const B = [
+    { number: 1, name: 'Génesis', abbrev: 'Gn' },
+    { number: 18, name: 'Job', abbrev: 'Job' },
+    { number: 43, name: 'Juan', abbrev: 'Jn' },
+    { number: 7, name: 'Jueces', abbrev: 'Jue' },
+    { number: 30, name: 'Amós', abbrev: 'Am' }
+  ]
+  it('no deja escribir letras que no llevan a ningún libro', () => {
+    expect(refInputOk('jua', B)).toBe(true)
+    expect(refInputOk('Juan', B)).toBe(true)
+    expect(refInputOk('Juana', B)).toBe(false)
+    expect(refInputOk('jh', B)).toBe(false)
+    expect(refInputOk('Juan 3:16', B)).toBe(true)
+  })
+  it('corrige el libro mal escrito al proyectar', () => {
+    expect(fixBook('jhuan', B)?.name).toBe('Juan')
+    expect(fixBook('juana', B)?.name).toBe('Juan')
+    expect(fixBook('genesis', B)?.name).toBe('Génesis')
+    expect(fixBook('xyz', B)).toBe(null)
+    expect(completeRef('jhuan 3:16', B, () => undefined)).toBe('Juan 3:16')
+    expect(completeRef('juana 3', B, () => undefined)).toBe('Juan 3:1')
   })
 })

@@ -176,7 +176,7 @@ try {
       process: typeof globalThis.process,
       gf: Object.keys(window.gf).sort().join(',')
     }))
-    assert.deepEqual(r, { require: 'undefined', process: 'undefined', gf: 'invoke,on,platform' })
+    assert.deepEqual(r, { require: 'undefined', process: 'undefined', gf: 'invoke,on,pathFor,platform' })
     const bad = await page.evaluate(() => window.gf.invoke('fs:readFile', '/etc/passwd').then(() => 'ok', (e) => e.message))
     assert.match(bad, /no permitido/)
   })
@@ -639,8 +639,13 @@ try {
     // pausa y volumen desde En directo
     await page.click('.vctl button[title="Pausa"]')
     await out.waitForFunction(() => document.querySelector('video.sv-media').paused)
-    await page.fill('.vctl input[type="range"]', '40')
+    await page.fill('.vctl input[aria-label="Volumen"]', '40')
     await out.waitForFunction(() => Math.abs(document.querySelector('video.sv-media').volume - 0.4) < 0.01)
+    // línea de tiempo: se arrastra y, al soltar, la pantalla salta a ese momento (en pausa sigue en pausa)
+    await page.waitForFunction(() => Number(document.querySelector('.out-area:has(.monitor.live) .tline input')?.max) > 1.6 && !document.querySelector('.out-area:has(.monitor.live) .tline input').disabled)
+    await page.fill('.out-area:has(.monitor.live) .tline input', '1.5')
+    await page.press('.out-area:has(.monitor.live) .tline input', 'Shift')
+    await out.waitForFunction(() => Math.abs(document.querySelector('video.sv-media').currentTime - 1.5) < 0.3 && document.querySelector('video.sv-media').paused)
     await page.click('.vctl button[title="Reproducir"]')
     await out.waitForFunction(() => !document.querySelector('video.sv-media').paused)
     if (shotDir) await page.screenshot({ path: join(shotDir, 'medios-video.png') })
@@ -671,7 +676,7 @@ try {
     await out.waitForFunction(() => getComputedStyle(document.querySelector('video.sv-media')).objectFit === 'fill')
     // el mismo vídeo como fondo va siempre sin sonido
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('video.sv-bg')].filter((v) => !v.muted).length), 0)
-    await page.fill('.vctl input[type="range"]', '100')
+    await page.fill('.vctl input[aria-label="Volumen"]', '100')
     // Medios y Fondos son bibliotecas separadas: la imagen añadida como fondo no sale en Medios
     assert.equal(await page.locator('.ctxmenu').count(), 0)
     await page.click('.mgrid .bgtile:has-text("prueba-video")', { button: 'right' })
@@ -706,7 +711,8 @@ try {
     await page.waitForFunction(() => Number(document.querySelector('.thumbpick input').max) > 1)
     await page.fill('.thumbpick input[type="range"]', '1.2')
     await page.click('.dialog button:has-text("Usar este fotograma")')
-    await page.waitForFunction(() => document.querySelector('.mgrid .bgtile video')?.getAttribute('src')?.endsWith('#t=1.2'))
+    // la miniatura es un fotograma fijo (imagen ligera) sacado en ese momento del vídeo
+    await page.waitForFunction(() => { const e = document.querySelector('.mgrid .bgtile [data-at="1.2"]'); return e?.tagName === 'IMG' && e.getAttribute('src')?.startsWith('blob:') })
     await page.mouse.click(body.x + 30, body.y + body.height - 15, { button: 'right' })
     await page.click('.ctxmenu button:has-text("Iconos medianos")')
     await page.click('.lib-tab:has-text("Canciones")')
@@ -1255,6 +1261,50 @@ try {
     await page.click('.svc-item >> nth=1')
     await page.screenshot({ path: join(shotDir, 'main.png') })
   }
+
+  await step('doble clic proyecta al momento (canción sin preparar antes y elemento del servicio)', async () => {
+    const liveTitle = () => page.evaluate(() => document.querySelector('.panel-head.live .sub')?.textContent ?? '')
+    await page.click('.lib-tab:has-text("Canciones")')
+    await page.fill('.search input', '')
+    // se deja otra cosa en Preparado y se hace UN doble clic en la canción: sale en pantalla directamente
+    // (un elemento con diapositivas: «Otra canción» no tiene letra)
+    const other = '.svc-item:has-text("Juan 3:16-17")'
+    await page.click(other)
+    await page.dblclick('table.grid tr.r:has-text("Cuán Grande Es Él")')
+    await page.waitForFunction(() => document.querySelector('.panel-head.live .sub')?.textContent === 'Cuán Grande Es Él')
+    // doble clic en un elemento del servicio: también directo
+    // (lo que sale en directo es lo mismo que hay en Preparado al seleccionarlo)
+    await page.dblclick(other, { position: { x: 30, y: 12 } })
+    const itemTitle = (await page.textContent(other)).trim()
+    await page.waitForFunction(() => { const l = document.querySelector('.panel-head.live .sub')?.textContent; return l && l !== 'Cuán Grande Es Él' }, null, { timeout: 8000 }).catch(async (e) => {
+      throw new Error(`${e.message} · elemento «${itemTitle}» · Preparado «${await page.textContent('.panel-head.prep .sub')}» · En directo «${await liveTitle()}»`)
+    })
+    assert.notEqual(await liveTitle(), 'Cuán Grande Es Él')
+  })
+
+  await step('Biblia: en el nombre del libro no se puede escribir un libro que no existe', async () => {
+    await page.click('.lib-tab:has-text("Biblia")')
+    await page.click('input.bible-ref')
+    await page.fill('input.bible-ref', '')
+    await page.keyboard.type('jh')
+    const v = await page.inputValue('input.bible-ref')
+    assert.ok(!/jh/i.test(v), `quedó «${v}»`)
+    await page.fill('input.bible-ref', '')
+    await page.keyboard.press('Escape')
+  })
+
+  await step('Check: ocultar un aviso para siempre y volver a mostrarlo', async () => {
+    await page.click('.tb-check')
+    await page.waitForSelector('.ck-row:has-text("Otra canción")', { timeout: 60000 })
+    await page.click('.ck-row:has-text("Otra canción") .ck-hide')
+    await page.waitForSelector('.ck-hrow:has-text("Otra canción")')
+    assert.equal(await page.locator('.ck-row:has-text("Otra canción")').count(), 0)
+    const saved = await page.evaluate(async () => (await window.gf.invoke('settings:get')).data.check.hidden)
+    assert.ok(saved.some((k) => k.includes('Otra canción')))
+    await page.click('.ck-hrow:has-text("Otra canción") button')
+    await page.waitForSelector('.ck-row:has-text("Otra canción")')
+    await page.click('.dialog button:has-text("Cerrar")')
+  })
 
   await step('sin errores de JavaScript en la interfaz', async () => assert.deepEqual(errors, []))
 

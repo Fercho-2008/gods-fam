@@ -1,3 +1,4 @@
+import { songSpelling } from '../check/runCheck'
 import type { SionVoice } from '../sion/tts'
 import type { SionEngineHost } from '../sion/engineHost'
 import type { SionBrain } from '../sion/brain'
@@ -6,7 +7,7 @@ import type { SionFloat } from '../sion/floatHost'
 import type { SionNatural } from '../sion/natural'
 import type { SionMemory } from '../sion/memory'
 import { ASSISTANTS, FALLBACK_VOICE, type AssistantId } from '@shared/sion/assistants'
-import { basename } from 'node:path'
+import { basename, extname, isAbsolute } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { z } from 'zod'
 import type { InvokeChannel } from '@shared/channels'
@@ -22,7 +23,7 @@ import type { Monitor } from '../monitor'
 import type { RemoteControl } from '../remote/control'
 import type { ExternalProjection } from '../external/server'
 import type { Updater } from '../update/updater'
-import { writeFileSync } from 'node:fs'
+import { statSync, writeFileSync } from 'node:fs'
 import type { SundayState } from '@shared/sunday'
 import { runMainChecks } from '../check/runCheck'
 import { listDisplays } from '../displays'
@@ -278,6 +279,22 @@ export function registerIpc(ctx: IpcContext): void {
 
   // --- medios (imágenes y vídeos enlazados por su ruta; se muestran con gfmedia://<id>)
   handle('media:list', (_e, kind, lib) => data.media.list(kind, lib))
+  const isRegularFile = (p: string): boolean => {
+    try {
+      return statSync(p).isFile()
+    } catch {
+      return false
+    }
+  }
+  // archivos arrastrados desde el explorador: solo imágenes o vídeos que existen (lo mismo que deja elegir «Añadir»)
+  handle('media:addPaths', (_e, paths, kind, lib) => {
+    const exts = new Set(kind === 'image' ? IMAGE_EXT : kind === 'video' ? VIDEO_EXT : [...IMAGE_EXT, ...VIDEO_EXT])
+    const ok = paths.filter((p) => isAbsolute(p) && exts.has(extname(p).slice(1).toLowerCase()) && isRegularFile(p))
+    if (!ok.length) return []
+    const added = data.media.add(ok, lib)
+    log.info(`Medios añadidos al arrastrar: ${added.length}`)
+    return added
+  })
   handle('media:add', async (e, kind, lib) => {
     const w = win(e)
     const exts = kind === 'image' ? IMAGE_EXT : kind === 'video' ? VIDEO_EXT : [...IMAGE_EXT, ...VIDEO_EXT]
@@ -334,6 +351,7 @@ export function registerIpc(ctx: IpcContext): void {
     return added
   })
   // --- GOD'S FAM CHECK (solo lee) y vigilancia del equipo
+  handle('songs:spelling', (_e, text) => songSpelling(data, paths.db, text))
   handle('check:run', () => runMainChecks({ data, dbFile: paths.db, displays: listDisplays(), output: output.status(), gpu: app.getGPUFeatureStatus() as unknown as Record<string, string> }))
   handle('monitor:get', () => monitor.last)
   handle('perf:report', (_e, dropped, total) => monitor.reportVideo(dropped, total))

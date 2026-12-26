@@ -11,6 +11,8 @@ declare global {
     gf: {
       invoke(channel: InvokeChannel, ...args: unknown[]): Promise<unknown>
       on(channel: EventChannel, cb: (payload: unknown) => void): () => void
+      /** Ruta en el disco de un archivo arrastrado desde el explorador. */
+      pathFor(file: File): string
       platform: string
     }
   }

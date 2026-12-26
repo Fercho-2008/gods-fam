@@ -4,6 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### Añadido
+- **Línea de tiempo en los vídeos**, en Preparado y en En directo: se ve por dónde va y se arrastra para saltar a otro momento.
+  En Preparado el vídeo se puede reproducir y pausar sin que salga en pantalla.
+- **Barra de tiempo en los temporizadores**: en la cuenta atrás se arrastra para cambiar el tiempo que queda.
+- **Doble clic proyecta al momento** cualquier cosa (canción, versículo, imagen, vídeo o elemento del servicio), sin tener que
+  prepararla antes.
+- **External Projection «Igual que la proyección» sin fondo**: solo la letra, con el fondo transparente.
+- **Ocultar avisos de GOD'S FAM CHECK para siempre** (p. ej. una Biblia incompleta) y volver a mostrarlos desde la ventana
+  de Check, en «Avisos ocultos». Los avisos del equipo (temperatura, uso) también tienen «No volver a avisar».
+- **Corrector**: en el cuadro de cita de la Biblia no se deja escribir un libro que no existe («jhuan», «juana») y una cita
+  mal escrita se corrige al pulsar Intro («jhuan 3:16» → Juan 3:16). En el editor de canciones salen las posibles faltas
+  (tildes y letras cambiadas, con el texto de las Biblias como diccionario) y se corrigen con un clic.
+- **Arrastrar imágenes y vídeos desde el explorador de Windows** a la pestaña abierta: en Fondos van a Fondos; en Medios, a
+  Vídeos o Imágenes.
+
+### Mejorado
+- **Cambio entre fondos distintos sin pasar por negro ni trabarse**: el fundido espera a que el fondo nuevo tenga imagen.
+- **Mucho menos consumo con fondos de vídeo**: las miniaturas de las diapositivas son un fotograma fijo (antes cada una
+  abría el vídeo) y, con la proyección abierta, el monitor En directo no vuelve a reproducir el vídeo de fondo.
+
 ## [0.6.0] - 2026-12-24 «SION inteligente»
 
 ### Añadido

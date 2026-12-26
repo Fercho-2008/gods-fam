@@ -4,7 +4,7 @@
  * Solo lee: nunca cambia canciones, servicios, archivos ni ajustes.
  */
 import { useSyncExternalStore } from 'react'
-import type { CheckItem, CheckReport, MonitorAlert, MonitorSnapshot } from '@shared/check'
+import { checkItemKey, type CheckItem, type CheckReport, type MonitorAlert, type MonitorSnapshot } from '@shared/check'
 import type { FeedConfig, MediaItem } from '@shared/types'
 import { api } from '../api'
 import { acquireFeed, releaseFeed } from './feeds'
@@ -63,7 +63,8 @@ export async function runCheck(startup = false): Promise<CheckReport> {
     const order = { error: 0, warning: 1, tip: 2 }
     items.sort((a, b) => order[a.level] - order[b.level])
     const report: CheckReport = { ranAt: Date.now(), items, skipped, passed }
-    set({ report, running: false, startupNotice: startup && items.some((i) => i.level !== 'tip') })
+    const hidden = new Set((await api('settings:get').catch(() => null))?.check.hidden ?? [])
+    set({ report, running: false, startupNotice: startup && items.some((i) => i.level !== 'tip' && !hidden.has(checkItemKey(i))) })
     return report
   } catch (e) {
     set({ running: false })

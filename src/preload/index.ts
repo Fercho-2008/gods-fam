@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { EVENT_CHANNELS, INVOKE_CHANNELS, type EventChannel, type InvokeChannel } from '@shared/channels'
 
 const invokeOk = new Set<string>(INVOKE_CHANNELS)
@@ -15,6 +15,14 @@ const api = {
     const fn = (_e: IpcRendererEvent, payload: unknown): void => cb(payload)
     ipcRenderer.on(channel, fn)
     return () => ipcRenderer.removeListener(channel, fn)
+  },
+  /** Ruta en el disco de un archivo arrastrado desde el explorador (vacío si no es un archivo del disco). */
+  pathFor(file: File): string {
+    try {
+      return webUtils.getPathForFile(file)
+    } catch {
+      return ''
+    }
   },
   platform: process.platform
 }

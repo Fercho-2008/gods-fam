@@ -46,6 +46,8 @@ export interface ExternalConfig {
   effect: 'none' | 'shadow' | 'outline'
   refPos: 'below' | 'right' | 'inline'
   verseNumbers: boolean
+  /** «Igual que la proyección»: con el fondo de la pantalla (true) o sin fondo, solo la letra sobre transparente (false) */
+  mirrorBg: boolean
   show: { bible: boolean; song: boolean; text: boolean; alert: boolean }
 }
 
@@ -73,6 +75,7 @@ export const EXTERNAL_DEFAULTS: ExternalConfig = {
   effect: 'none',
   refPos: 'below',
   verseNumbers: true,
+  mirrorBg: true,
   show: { bible: true, song: true, text: true, alert: true }
 }
 
@@ -87,7 +90,7 @@ export const EXTERNAL_PRESETS: { id: string; name: string; desc: string; patch: 
     patch: { style: 'frame', bg: 'media', bgOpacity: 1, height: 24, position: 'bottom', frame: 'none', frameRadius: 0, margin: 0, font: 'Arial', size: 44, color: '#ffffff', bold: false, effect: 'shadow', refPos: 'right', verseNumbers: false }
   },
   {
-    id: 'mirror', name: 'Igual que la proyección', desc: 'Lo mismo que la pantalla de la iglesia, a pantalla completa y con su fondo.',
+    id: 'mirror', name: 'Igual que la proyección', desc: 'Lo mismo que la pantalla de la iglesia, a pantalla completa, con su fondo o sin fondo.',
     patch: { style: 'mirror' }
   }
 ]
@@ -161,11 +164,11 @@ export function externalView(st: OutputState | null, cfg: Pick<ExternalConfig, '
 }
 
 /** Medios que la página puede pedir (solo los de fondo que se ven ahora o el elegido): nada más de la biblioteca. */
-export function allowedMedia(view: ExternalView, cfg: Pick<ExternalConfig, 'bg' | 'bgMediaId' | 'style'>): Set<string> {
+export function allowedMedia(view: ExternalView, cfg: Pick<ExternalConfig, 'bg' | 'bgMediaId' | 'style'> & { mirrorBg?: boolean }): Set<string> {
   const ids = new Set<string>()
   if (cfg.style !== 'mirror' && cfg.bg === 'media' && cfg.bgMediaId) ids.add(cfg.bgMediaId)
   const m = view.mirror
-  if (cfg.style === 'mirror' && m) {
+  if (cfg.style === 'mirror' && cfg.mirrorBg !== false && m) {
     const add = (b?: Background | null): void => void (b?.mediaId && ids.add(b.mediaId))
     const s = m.presentation?.slides[m.index]
     add(s?.background)

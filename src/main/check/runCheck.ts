@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
 import { access, open, stat } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { lyricsIssues, spellingIssues, words, type CheckItem, type CheckReport } from '@shared/check'
+import { lyricsIssues, spellingIssues, words, type CheckItem, type CheckReport, type Misspelling } from '@shared/check'
 import type { DisplayInfo, MediaItem, OutputStatus, Song } from '@shared/types'
 import type { Database } from '@database/index'
 import { bibleVocab } from './vocab'
@@ -21,6 +21,20 @@ export interface CheckEnv {
 }
 
 const RISKY_VIDEO = new Set(['mkv', 'mov', 'ogv', 'm4v'])
+
+/**
+ * Posibles faltas de una letra (editor de canciones): diccionario = texto de las Biblias instaladas
+ * + palabras que salen en 2 o más canciones. Sin Biblias devuelve lista vacía.
+ */
+export async function songSpelling(data: CheckEnv['data'], dbFile: string, text: string): Promise<Misspelling[]> {
+  const bibles = data.bibles.list()
+  if (!bibles.length) return []
+  const vocab = await bibleVocab(dbFile, bibles.map((b) => `${b.id}:${b.verseCount}`).join(','))
+  const seen = new Map<string, number>()
+  for (const r of data.db.all<{ lyrics: string }>('SELECT lyrics FROM songs')) for (const w of new Set(words(r.lyrics ?? ''))) seen.set(w, (seen.get(w) ?? 0) + 1)
+  const known = new Set([...seen].filter(([, n]) => n >= 2).map(([w]) => w))
+  return spellingIssues(text, vocab, known)
+}
 
 export async function runMainChecks(env: CheckEnv): Promise<Omit<CheckReport, 'ranAt'>> {
   const { data } = env

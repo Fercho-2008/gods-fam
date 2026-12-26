@@ -32,7 +32,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'cancion-editar', title: 'Editar una canción o dividirla en diapositivas',
     keys: ['editar', 'cambiar', 'corregir', 'dividir', 'diapositivas', 'cortar', 'partir', 'separar', 'cancion', 'letra', 'orden', 'estrofas', 'coro'],
-    steps: 'En la pestaña Canciones, haga doble clic en la canción (o clic derecho y editar). En «Letra y diapositivas» deje una línea en blanco donde quiera cortar, ' +
+    steps: 'En la pestaña Canciones, elija la canción y pulse «Editar» (o clic derecho y Editar). En «Letra y diapositivas» deje una línea en blanco donde quiera cortar, ' +
       'o use el botón de cortar en la posición del cursor; también puede limitar las líneas por diapositiva. ' +
       'En «Orden al proyectar» escriba las secciones separadas por comas (por ejemplo: Estrofa 1, Coro, Estrofa 2, Coro) o pulse sus botones. Pulse «Guardar».'
   },
@@ -40,7 +40,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     id: 'proyectar-cancion', title: 'Proyectar una canción',
     keys: ['proyectar', 'poner', 'cancion', 'mostrar', 'pantalla', 'directo'],
     steps: 'Pulse «Proyectar» a la derecha de la barra para encender la pantalla de la iglesia (o F5). En la pestaña Canciones haga clic en la canción: aparece en Preparado. ' +
-      'Elija la diapositiva y pulse «Enviar a directo» (el botón grande del centro) o Intro. Para avanzar use la flecha derecha, la barra espaciadora o AvPág; para volver, la flecha izquierda.'
+      'Elija la diapositiva y pulse «Enviar a directo» (el botón grande del centro) o Intro. Con doble clic en la canción se proyecta directamente. Para avanzar use la flecha derecha, la barra espaciadora o AvPág; para volver, la flecha izquierda.'
   },
   {
     id: 'versiculo', title: 'Proyectar un versículo',

@@ -157,6 +157,12 @@ export function ExternalDialog(): JSX.Element {
             ))}
           </div>
 
+          {c.style === 'mirror' && (
+            <label className="exd-check">
+              <input type="checkbox" checked={c.mirrorBg === false} onChange={(e) => set({ mirrorBg: !e.target.checked })} />
+              Sin fondo: solo la letra, con el fondo transparente (para ponerla encima de la cámara)
+            </label>
+          )}
           {c.style !== 'mirror' && (
             <>
               <h4 className="rs-h">Fondo de la franja</h4>

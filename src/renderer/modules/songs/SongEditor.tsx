@@ -11,12 +11,51 @@ import { useProjection } from '../../state/projection'
 import { BackgroundSelect } from '../media/BackgroundSelect'
 import { CAPS_SEPARATOR, buildCapsDict, capsAfterTyping, capsAll } from '@shared/autocaps'
 import { api } from '../../api'
+import { replaceWord, type Misspelling } from '@shared/check'
 import { Dialog } from '../../components/Dialog'
 import { SlideView } from '../../components/SlideView'
 import { useApp } from '../../state/AppState'
 import { useTemplates } from '../../state/templates'
 
 const SECTIONS = ['Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final'] as const
+
+type Fix = { word: string; suggestion: string }
+/**
+ * Corrector de la letra (sin Internet): el diccionario es el texto de las Biblias instaladas y las palabras de otras
+ * canciones. Solo propone cambios seguros (tilde que falta o una letra cambiada); nada se cambia sin pulsar.
+ */
+function SpellBar({ text, onFix }: { text: string; onFix: (f: Fix[]) => void }): JSX.Element | null {
+  const [list, setList] = useState<Fix[]>([])
+  const [ignored, setIgnored] = useState<string[]>([])
+  useEffect(() => {
+    let alive = true
+    const t = setTimeout(() => {
+      api('songs:spelling', text)
+        .then((r: Misspelling[]) => alive && setList(r.filter((m): m is Fix => !!m.suggestion)))
+        .catch(() => alive && setList([]))
+    }, 600)
+    return () => {
+      alive = false
+      clearTimeout(t)
+    }
+  }, [text])
+  const shown = list.filter((m) => !ignored.includes(m.word))
+  if (!shown.length) return null
+  return (
+    <div className="se-spell" role="status">
+      <span className="muted">Posibles faltas:</span>
+      {shown.slice(0, 12).map((m) => (
+        <span key={m.word} className="se-sp">
+          <button className="ghost" onClick={() => onFix([m])} title={`Cambiar «${m.word}» por «${m.suggestion}» en toda la canción`}>
+            <s>{m.word}</s> → <b>{m.suggestion}</b>
+          </button>
+          <button className="ghost icon" onClick={() => setIgnored((x) => x.concat(m.word))} title="Está bien escrita: no avisar" aria-label={`Ignorar ${m.word}`}>×</button>
+        </span>
+      ))}
+      {shown.length > 1 && <button onClick={() => onFix(shown)}>Corregir todas</button>}
+    </div>
+  )
+}
 
 /** Número de diapositiva en la que está el cursor (para enseñarla en la vista previa). */
 function slideAtCaret(lyrics: string, pos: number, total: number): number {
@@ -512,6 +551,16 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
                 autoFocus={!!s}
               />
               </div>
+              <SpellBar text={`${title}\n${lyrics}`} onFix={(fixes) => {
+                let t = title
+                let l = lyrics
+                for (const f of fixes) {
+                  t = replaceWord(t, f.word, f.suggestion)
+                  l = replaceWord(l, f.word, f.suggestion)
+                }
+                if (t !== title) setTitle(t)
+                if (l !== lyrics) apply(l, Math.min(ta.current?.selectionStart ?? l.length, l.length))
+              }} />
               {menu && (
                 <ContextMenu
                   at={menu}

@@ -10,13 +10,13 @@ import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type CSSPrope
 
 const loading = (on: boolean): { 'data-loading'?: '' } => (on ? { 'data-loading': '' } : {})
 
-export function LoadImg({ src, className, style }: { src: string; className?: string; style?: CSSProperties }): JSX.Element {
+export function LoadImg({ src, className, style, at }: { src: string; className?: string; style?: CSSProperties; at?: number }): JSX.Element {
   const ref = useRef<HTMLImageElement>(null)
   const [ok, setOk] = useState(false)
   useLayoutEffect(() => {
     setOk(!!ref.current?.complete && (ref.current?.naturalWidth ?? 0) > 0)
   }, [src])
-  return <img ref={ref} className={className} style={style} src={src} alt="" draggable={false} onLoad={() => setOk(true)} onError={() => setOk(true)} {...loading(!ok)} />
+  return <img ref={ref} className={className} style={style} src={src} alt="" draggable={false} onLoad={() => setOk(true)} onError={() => setOk(true)} data-at={at} {...loading(!ok)} />
 }
 
 export const LoadVideo = forwardRef<HTMLVideoElement, VideoHTMLAttributes<HTMLVideoElement>>(function LoadVideo(props, outer) {
@@ -122,7 +122,7 @@ export function VideoStill({ src, at = 0.5, className, style }: { src: string; a
       alive = false
     }
   }, [src, at])
-  if (failed) return <LoadVideo className={className} style={style} src={`${src}#t=${at}`} muted preload="metadata" />
-  if (!url) return <span className={className} style={{ ...style, display: 'block' }} data-loading="" />
-  return <LoadImg className={className} style={style} src={url} />
+  if (failed) return <LoadVideo className={className} style={style} src={`${src}#t=${at}`} muted preload="metadata" data-at={at} />
+  if (!url) return <span className={className} style={{ ...style, display: 'block' }} data-loading="" data-at={at} />
+  return <LoadImg className={className} style={style} src={url} at={at} />
 }

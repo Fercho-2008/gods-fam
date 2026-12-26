@@ -1,3 +1,4 @@
+import { projectServiceItem } from '../../utils/prepareThenProject'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { BookOpen, Camera, Timer, Copy, Film, Image, Music, Pencil, Presentation, Bell, Trash2, Type, FolderOpen } from 'lucide-react'
 import type { ServiceItemKind } from '@shared/types'
@@ -138,7 +139,7 @@ export function ServicePanel(): JSX.Element {
             draggable
             tabIndex={0}
             onClick={() => selectItem(it.id)}
-            onDoubleClick={() => it.kind === 'text' && editText(it)}
+            onDoubleClick={() => projectServiceItem(it.id)}
             onKeyDown={(e) => e.key === 'Enter' && selectItem(it.id)}
             onDragStart={(e) => {
               setDragId(it.id)

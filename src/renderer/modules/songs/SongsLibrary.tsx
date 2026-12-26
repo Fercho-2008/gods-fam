@@ -15,7 +15,7 @@ import { takeNewSongTitle } from '../../utils/newSong'
 
 /**
  * Biblioteca de canciones: lista a todo el ancho. Al elegir una canción, sus diapositivas aparecen en «Preparado»
- * (como en los programas de proyección habituales); doble clic sobre la ya preparada la proyecta. Al servicio: botón, arrastrar o clic derecho. Las acciones están en la barra de la biblioteca.
+ * (como en los programas de proyección habituales); doble clic la proyecta al momento. Al servicio: botón, arrastrar o clic derecho. Las acciones están en la barra de la biblioteca.
  */
 export function SongsLibrary(): JSX.Element {
   const { run, service, setService, notify, songsRevision, bumpSongs, settings, selectItem } = useApp()
@@ -178,7 +178,7 @@ export function SongsLibrary(): JSX.Element {
                     setCtx({ s, x: e.clientX, y: e.clientY })
                   }}
                   {...serviceDrag(() => ({ kind: 'song', refId: s.id, title: s.title }))}
-                  title="Clic o doble clic: preparar · Doble clic otra vez: proyectar · Arrastrar: al servicio"
+                  title="Clic: preparar · Doble clic: proyectar · Arrastrar: al servicio"
                 >
                   <td>
                     <button className="ghost icon" onClick={(e) => { e.stopPropagation(); toggleFav(s) }} aria-label="Favorita" title="Marcar como favorita">

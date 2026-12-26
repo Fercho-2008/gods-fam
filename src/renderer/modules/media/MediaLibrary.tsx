@@ -31,6 +31,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
   const [ctx, setCtx] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [thumbFor, setThumbFor] = useState<MediaItem | null>(null)
+  const [fileOver, setFileOver] = useState(false)
   const [viewMenu, setViewMenu] = useState<{ x: number; y: number } | null>(null)
   const [view, setViewState] = useState<MediaView>(savedView)
   const setView = (v: MediaView): void => {
@@ -165,8 +166,35 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
         </div>
       )}
       <div
-        className="panel-body"
+        className={'panel-body' + (fileOver ? ' file-over' : '')}
         style={{ flex: 1, minHeight: 0 }}
+        data-drop-hint={`Suelte aquí para añadir a ${asItem ? (kind === 'image' ? 'Imágenes' : kind === 'video' ? 'Vídeos' : 'Medios') : 'Fondos'}`}
+        onDragOver={(e) => {
+          // archivos arrastrados desde el explorador de Windows
+          if (!e.dataTransfer.types.includes('Files')) return
+          e.preventDefault()
+          e.dataTransfer.dropEffect = 'copy'
+          setFileOver(true)
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFileOver(false)
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return
+          e.preventDefault()
+          setFileOver(false)
+          const paths = [...e.dataTransfer.files].map((f) => window.gf.pathFor(f)).filter(Boolean)
+          void run(async () => {
+            const added = await api('media:addPaths', paths, kind ?? 'any', lib)
+            if (!added.length) {
+              notify(`Ninguno de esos archivos es ${kind === 'image' ? 'una imagen' : kind === 'video' ? 'un vídeo' : 'una imagen o un vídeo'} que se pueda usar.`, 'error')
+              return
+            }
+            mediaChanged()
+            setSel(added[0])
+            notify(added.length === 1 ? `Añadido: ${added[0].name}` : `Añadidos ${added.length} archivos`)
+          })
+        }}
         onContextMenu={(e) => {
           // clic derecho en el hueco (no en un archivo): tamaño de los iconos
           if ((e.target as HTMLElement).closest('.bgtile')) return
@@ -219,7 +247,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                   setSel(m)
                   setCtx({ m, x: e.clientX, y: e.clientY })
                 }}
-                title={asItem ? `${m.path}\nClic o doble clic: a Preparado · Doble clic otra vez: proyectar · Escribir: buscar · Clic derecho: más opciones` : `${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
+                title={asItem ? `${m.path}\nClic: a Preparado · Doble clic: proyectar · Escribir: buscar · Clic derecho: más opciones` : `${m.path}\nDoble clic: canciones y versículos · Clic derecho: más opciones`}
               >
                 <MediaThumb m={m} />
                 {asItem && m.kind === 'video' && m.loop && <span className="loop-badge" title="En bucle"><Repeat size={12} /></span>}

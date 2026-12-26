@@ -83,10 +83,11 @@ export class Monitor {
     this.busy = true
     this.tick++
     try {
-      // GPU cada 10 s y temperatura del equipo cada 30 s (lanzar programas cuesta algo)
+      // GPU cada 20 s y temperatura del equipo cada 60 s: lanzar typeperf cuesta ~0,4 s de procesador y PowerShell
+      // aún más, así que se espacian (los avisos piden 30 s seguidos y siguen funcionando)
       const jobs: Promise<void>[] = []
-      if (this.tick % 2 === 1) jobs.push(this.readGpu())
-      if (this.tick % 6 === 1) jobs.push(this.readAcpi())
+      if (this.tick % 4 === 1) jobs.push(this.readGpu())
+      if (this.tick % 12 === 1) jobs.push(this.readAcpi())
       await Promise.all(jobs)
       const now = Date.now()
       const reading: MonitorReading = {

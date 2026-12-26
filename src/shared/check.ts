@@ -27,6 +27,11 @@ export interface CheckReport {
   passed?: string[]
 }
 
+/** Clave estable de un aviso del informe, para poder ocultarlo para siempre. */
+export const checkItemKey = (i: Pick<CheckItem, 'area' | 'title'>): string => `item:${i.area}|${i.title}`
+/** Clave de un aviso del equipo (temperatura, uso…). */
+export const alertHideKey = (k: string): string => `alert:${k}`
+
 export const CHECK_AREA_LABEL: Record<CheckArea, string> = {
   songs: 'Canciones', bible: 'Biblia', media: 'Imágenes y vídeos', screens: 'Pantallas y proyección',
   feeds: 'Cámaras y fuentes', service: 'Servicio', system: 'Equipo', sion: 'Asistente de voz'
@@ -152,6 +157,17 @@ export function spellingIssues(text: string, v: Vocab, known: Set<string>): Miss
     if (s) out.set(w, { word: w, suggestion: s })
   }
   return [...out.values()]
+}
+
+/**
+ * Cambia una palabra entera por su corrección en todo el texto, respetando la mayúscula inicial o todo en mayúsculas
+ * («corazon» → «corazón», «Corazon» → «Corazón», «CORAZON» → «CORAZÓN»). No toca palabras que la contienen.
+ */
+export function replaceWord(text: string, word: string, fix: string): string {
+  const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return text.replace(new RegExp(`(?<![\\p{L}])${esc}(?![\\p{L}])`, 'giu'), (m) =>
+    m === m.toUpperCase() && m.length > 1 ? fix.toUpperCase() : m[0] === m[0].toUpperCase() ? fix[0].toUpperCase() + fix.slice(1) : fix
+  )
 }
 
 // ---------------------------------------------------------------- vigilancia del equipo

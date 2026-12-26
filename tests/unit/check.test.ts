@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { openDatabase } from '../../src/database'
-import { AlertTracker, buildVocab, lyricsIssues, spellingIssues, type MonitorReading } from '../../src/shared/check'
+import { AlertTracker, buildVocab, checkItemKey, lyricsIssues, replaceWord, spellingIssues, type MonitorReading } from '../../src/shared/check'
 import { runMainChecks } from '../../src/main/check/runCheck'
 
 const R = (p: Partial<MonitorReading>): MonitorReading => ({ cpuUse: 10, cpuTemp: null, cpuTempSource: null, gpuUse: null, gpuTemp: null, gpuName: null, ramUse: 40, lagMs: 0, droppedPct: null, ...p })
@@ -74,5 +74,14 @@ describe('GOD\'S FAM CHECK: comprobación del servicio (solo lee)', () => {
     expect(ma.name).toBe('a')
     // no ha cambiado nada
     expect(JSON.stringify([d.services.get(svc.id), d.media.list(), d.settings.get()])).toBe(before)
+  })
+})
+
+describe('corrector de canciones y avisos ocultos', () => {
+  it('cambia la palabra entera respetando mayúsculas', () => {
+    expect(replaceWord('Corazon mío, mi corazon. CORAZON. corazones', 'corazon', 'corazón')).toBe('Corazón mío, mi corazón. CORAZÓN. corazones')
+  })
+  it('clave estable para ocultar un aviso', () => {
+    expect(checkItemKey({ area: 'bible', title: 'NVIS incompleta' })).toBe('item:bible|NVIS incompleta')
   })
 })

@@ -25,6 +25,53 @@ export function completeBook<B extends BookLike>(typed: string, books: readonly 
   return books.find((b) => norm(b.name).startsWith(t)) ?? books.find((b) => b.abbrev && norm(b.abbrev).startsWith(t)) ?? null
 }
 
+/** Distancia de edición (letras cambiadas, quitadas o añadidas) entre dos palabras cortas. */
+function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = cur
+    }
+  }
+  return row[b.length]
+}
+
+/**
+ * Libro mal escrito → el más parecido («jhuan» → Juan, «juana» → Juan, «genesis» → Génesis).
+ * Primero lo que empieza igual; si no, el nombre a 1 letra de distancia (2 en nombres largos). null si no se parece a ninguno.
+ */
+export function fixBook<B extends BookLike>(typed: string, books: readonly B[]): B | null {
+  const exact = completeBook(typed, books)
+  if (exact) return exact
+  const t = norm(typed)
+  if (t.length < 3) return null
+  let best: B | null = null
+  let bestD = (t.length > 5 ? 2 : 1) + 1
+  for (const b of books) {
+    const n = norm(b.name)
+    // contra el nombre entero y contra su principio del mismo largo (por si aún no se ha escrito entero)
+    const d = Math.min(distance(t, n), distance(t, n.slice(0, t.length)))
+    if (d < bestD) {
+      best = b
+      bestD = d
+    }
+  }
+  return best
+}
+
+/**
+ * Cuadro de cita: ¿se deja escribir esto? Mientras se escribe el nombre del libro solo valen letras que siguen
+ * siendo el principio de algún libro (no deja escribir «jhuan» ni «juana»). Con capítulo o versículo, siempre.
+ */
+export function refInputOk<B extends BookLike>(text: string, books: readonly B[]): boolean {
+  if (!books.length || !isBookPart(text)) return true
+  return !!completeBook(text, books)
+}
+
 /** Cuántos caracteres del nombre del libro corresponden a lo ya escrito (para seleccionar solo lo que falta). */
 export function typedLength(typed: string, name: string): number {
   const t = norm(typed)
@@ -67,7 +114,8 @@ export interface LastRef {
 export function completeRef<B extends BookLike>(text: string, books: readonly B[], last: (book: number) => LastRef | undefined): string | null {
   const m = /^\s*([1-3]?\s*\p{L}[\p{L}\s.]*?)\s*(\d{1,3})?\s*(?::\s*(\d{1,3}(?:\s*-\s*\d{1,3})?)\s*)?:?\s*$/u.exec(text)
   if (!m) return null
-  const b = completeBook(m[1], books)
+  // con capítulo se corrige el libro mal escrito («jhuan 3:16» → Juan 3:16); sin número, solo si casi seguro es un libro
+  const b = completeBook(m[1], books) ?? (m[2] || norm(m[1]).length >= 4 ? fixBook(m[1], books) : null)
   if (!b) return null
   const prev = last(b.number)
   const chapter = m[2] ? Number(m[2]) : (prev?.chapter ?? 1)

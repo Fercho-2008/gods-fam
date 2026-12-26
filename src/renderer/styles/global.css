@@ -675,7 +675,7 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .ck-warning h3 svg { color: var(--warn); }
 .ck-tip h3 svg { color: #6aa8ff; }
 .ck-none { margin: 0; padding: 8px 12px; font-size: 12px; }
-.ck-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 8px 12px; border-left: 3px solid transparent; border-bottom: 1px solid #23262c; font-size: 12.5px; }
+.ck-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 8px 12px; border-left: 3px solid transparent; border-bottom: 1px solid #23262c; font-size: 12.5px; }
 .ck-error .ck-row { border-left-color: var(--live); }
 .ck-warning .ck-row { border-left-color: var(--warn); }
 .ck-tip .ck-row { border-left-color: #4b7fd1; }
@@ -839,3 +839,24 @@ label.row.chk { text-transform: none; letter-spacing: 0; font-weight: 400; font-
 .statusbar .st-obs { color: var(--muted); opacity: 0.55; }
 .statusbar .st-obs.on { opacity: 1; }
 .statusbar .st-obs.live { color: #ff5a5a; opacity: 1; gap: 5px; }
+/* Check: ocultar avisos para siempre y reactivarlos */
+.ck-hide { font-size: 12px; padding: 2px 8px; opacity: .75; }
+.ck-row:hover .ck-hide { opacity: 1; }
+.ck-hrow { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid #23262c; font-size: 12.5px; }
+.ck-hrow > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ck-hidden > p { margin: 0 12px 6px; }
+.ck-hidden > button { margin: 8px 12px; }
+.sa-links { display: flex; gap: 12px; }
+/* Biblia: letra rechazada en el nombre del libro */
+.search input.bible-ref.nope { animation: gf-nope .28s; box-shadow: inset 0 0 0 1px var(--live); }
+@keyframes gf-nope { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .search input.bible-ref.nope { animation: none; } }
+/* Editor de canciones: posibles faltas */
+.se-spell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 8px; border-top: 1px solid var(--seam); font-size: 12px; background: #2a2620; }
+.se-sp { display: inline-flex; align-items: center; }
+.se-sp button { padding: 1px 5px; font-size: 12px; }
+.se-sp s { color: var(--text-2); }
+.se-sp b { color: #e8c46a; }
+/* Medios y Fondos: soltar archivos del explorador */
+.panel-body.file-over { position: relative; outline: 2px dashed var(--prep); outline-offset: -4px; }
+.panel-body.file-over::after { content: attr(data-drop-hint); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 14px; background: #1f2228; border: 1px solid var(--prep); font-size: 13px; pointer-events: none; }

@@ -291,7 +291,10 @@ function useVideoTime(selector: string): { cur: number; dur: number } {
   useEffect(() => {
     const id = setInterval(() => {
       const v = document.querySelector<HTMLVideoElement>(selector)
-      const next = v ? { cur: v.currentTime, dur: v.duration } : { cur: 0, dur: 0 }
+      // algunos vídeos (grabados en directo, .webm) no dicen su duración: se usa lo que se puede recorrer o lo ya cargado
+      const end = (r: TimeRanges): number => (r.length ? r.end(r.length - 1) : 0)
+      const dur = v ? (Number.isFinite(v.duration) ? v.duration : Math.max(end(v.seekable), end(v.buffered), v.currentTime)) : 0
+      const next = v ? { cur: v.currentTime, dur } : { cur: 0, dur: 0 }
       setT((p) => (Math.abs(p.cur - next.cur) < 0.05 && p.dur === next.dur ? p : next))
     }, 250)
     return () => clearInterval(id)

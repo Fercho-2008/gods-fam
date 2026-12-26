@@ -7,7 +7,7 @@ import { armPrepared, projectIfArmed } from '../../utils/prepareThenProject'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
-import { completeBook, completeRef, isBookPart, nextStep, typedLength, type LastRef } from '@shared/bibleRef'
+import { completeBook, completeRef, isBookPart, nextStep, refInputOk, typedLength, type LastRef } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
 import { api, errMsg } from '../../api'
 import { useApp } from '../../state/AppState'
@@ -47,6 +47,7 @@ export function BibleLibrary(): JSX.Element {
   const [q, setQ] = useState('')
   /** Lupa: buscar palabras dentro de los versículos en vez de citas. */
   const [words, setWords] = useState(false)
+  const nopeAt = useRef(0)
   const wordsRef = useRef(false)
   wordsRef.current = words
   const [hits, setHits] = useState<{ list: BibleHit[]; total: number } | null>(null)
@@ -353,6 +354,19 @@ export function BibleLibrary(): JSX.Element {
               const el = e.target
               const v = el.value
               const inserting = (e.nativeEvent as InputEvent).inputType?.startsWith('insert')
+              // Corrector: en el nombre del libro no se deja escribir una letra que no lleve a ningún libro («jhuan», «juana»)
+              // (solo al teclear letra a letra: lo pegado se corrige o se rechaza al pulsar Intro)
+              const typed = (e.nativeEvent as InputEvent).inputType === 'insertText' && ((e.nativeEvent as InputEvent).data?.length ?? 0) === 1
+              if (!words && typed && !refInputOk(v, books)) {
+                el.classList.remove('nope')
+                void el.offsetWidth
+                el.classList.add('nope')
+                if (Date.now() - nopeAt.current > 4000) {
+                  nopeAt.current = Date.now()
+                  notify(`No hay ningún libro que se escriba «${v.trim()}». Para buscar palabras, pulse la lupa de la derecha.`)
+                }
+                return
+              }
               // Autocompletar el libro: se escribe el nombre entero y queda seleccionado lo que falta.
               if (!words && inserting && el.selectionStart === v.length && isBookPart(v)) {
                 const b = completeBook(v, books)
@@ -510,7 +524,7 @@ export function BibleLibrary(): JSX.Element {
                     })
                   }
                   onDoubleClick={() => projectIfArmed()}
-                  title="Clic o doble clic: preparar · Doble clic otra vez: proyectar · Mayús+clic: elegir varios"
+                  title="Clic: preparar · Doble clic: proyectar · Mayús+clic: elegir varios"
                 >
                   <sup>{v.verseTo !== v.verse ? `${v.verse}-${v.verseTo}` : v.verse}</sup> {v.text || <span className="muted">(agrupado con el anterior)</span>}
                 </div>

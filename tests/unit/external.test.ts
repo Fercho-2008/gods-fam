@@ -42,6 +42,8 @@ describe('External Projection: qué sale (va sola)', () => {
     expect([...allowedMedia(v, { style: 'mirror', bg: 'color', bgMediaId: 'marco' })]).toEqual(['fondo1'])
     expect([...allowedMedia(v, { style: 'frame', bg: 'media', bgMediaId: 'marco' })]).toEqual(['marco'])
     expect([...allowedMedia(v, { style: 'band', bg: 'color', bgMediaId: 'marco' })]).toEqual([])
+    // «igual que la proyección» sin fondo: no se sirve ningún fondo
+    expect([...allowedMedia(v, { style: 'mirror', bg: 'color', bgMediaId: 'marco', mirrorBg: false })]).toEqual([])
   })
   it('enlace fijo en este ordenador; con clave desde otro', () => {
     expect(externalUrl({ network: 'local', port: 8766, key: '' })).toBe('http://127.0.0.1:8766/')
