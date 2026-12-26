@@ -3,6 +3,9 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado [semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
+
+## [0.9.0] - 2026-12-26 «Carpetas»
+
 ### Añadido
 - GOD'S FAM MEDIA, vídeos de bienvenida: diseño «Papel» con dos guiones (Bienvenida y Antes de empezar), frases
   editables, iconos animados y seis combinaciones de color. Llega por el paquete de MEDIA, sin instalar nada.
