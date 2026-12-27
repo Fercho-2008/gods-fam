@@ -63,6 +63,8 @@
   const GL_HEAD = `#version 300 es
 precision highp float;
 uniform vec2 R; uniform float T; uniform float PH; uniform vec3 C[6]; uniform int N;
+// U: datos que el diseño calcula una vez por fotograma en JavaScript (posiciones y giros de piezas 3D)
+uniform vec4 U[64];
 out vec4 o;
 // hash con enteros (PCG): exacto en cualquier tarjeta (los hash con fract() daban cortes rectos en el ruido por redondeo)
 uvec3 pcg3(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return v; }
@@ -122,7 +124,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 
     g.linkProgram(prog)
     if (!g.getProgramParameter(prog, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(prog))
     p = { prog, u: {} }
-    for (const n of ['R', 'T', 'PH', 'C', 'N']) p.u[n] = g.getUniformLocation(prog, n)
+    for (const n of ['R', 'T', 'PH', 'C', 'N', 'U']) p.u[n] = g.getUniformLocation(prog, n)
     gl.progs.set(src, p)
     return p
   }
@@ -130,7 +132,13 @@ void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 
    * Devuelve un draw(ctx, w, h, t, pal) que pinta el shader. `scale` < 1 lo calcula más pequeño y lo amplía (el modo
    * «en línea» usa GF.liveScale para no cargar la tarjeta gráfica durante el culto; los vídeos, siempre a tamaño real).
    */
-  GF.shader = function (src, period) {
+  /*
+   * opts (opcional): live = parte del tamaño «en línea» (los fondos 3D se calculan más pequeños en directo);
+   * uniforms(ph, t) = Float32Array (hasta 64 vec4) para U[]; blur = desenfoque de movimiento en los vídeos
+   * (dos instantes por fotograma, solo al crear el archivo: no cuesta nada en directo).
+   */
+  GF.shader = function (src, period, opts) {
+    const o = opts || {}
     return function (ctx, w, h, t, pal) {
       const g = glInit()
       if (!g) {
@@ -138,7 +146,12 @@ void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 
         ctx.fillRect(0, 0, w, h)
         return
       }
-      const k = Math.min(1, GF.liveScale || 1)
+      draw1(ctx, w, h, t, pal, 1)
+      if (o.blur && GF.rendering) draw1(ctx, w, h, t + o.blur / GF.FPS, pal, 0.5)
+    }
+    function draw1(ctx, w, h, t, pal, alpha) {
+      const g = gl.ctx
+      const k = Math.min(1, GF.liveScale ? GF.liveScale * (o.live || 1) : 1)
       const rw = Math.max(2, Math.round(w * k))
       const rh = Math.max(2, Math.round(h * k))
       if (gl.canvas.width < rw || gl.canvas.height < rh) {
@@ -176,10 +189,93 @@ void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 
       g.uniform1f(p.u.PH, GF.phase(t, period))
       g.uniform3fv(p.u.C, cols)
       g.uniform1i(p.u.N, Math.max(1, st.length))
+      if (o.uniforms && p.u.U) g.uniform4fv(p.u.U, o.uniforms(GF.phase(t, period), t))
       g.drawArrays(g.TRIANGLES, 0, 3)
       ctx.imageSmoothingQuality = 'high'
+      ctx.globalAlpha = alpha
       ctx.drawImage(gl.canvas, 0, gl.canvas.height - rh, rw, rh, 0, 0, w, h)
+      ctx.globalAlpha = 1
     }
+  }
+
+  /*
+   * Base común de los fondos 3D (se pone delante del código de cada diseño): formas, cámara, estudio de luz para
+   * los reflejos, material y acabado con zona de lectura. Todo el movimiento depende de PH (vuelta completa del
+   * bucle), así el final enlaza con el principio. Macros NRM y AOC: el diseño define su propia función de escena.
+   */
+  GF.GL3D = `
+#define TAU 6.28318530718
+#define PI 3.14159265359
+mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,s,-s,c); }
+float ease(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
+float ease5(float x){ x=clamp(x,0.,1.); return x*x*x*(x*(x*6.-15.)+10.); }
+// 0..1..0 con k vueltas enteras por bucle
+float wave(float k, float off){ return .5-.5*cos(k*PH+off); }
+// recorrido: avanza dist por vuelta, acelerando y frenando con suavidad (acc < 1)
+float travel(float dist, float acc){ return (PH + acc*sin(PH))/TAU*dist; }
+float sdBox(vec3 p, vec3 b){ vec3 q=abs(p)-b; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.); }
+float sdBox2(vec2 p, vec2 b){ vec2 q=abs(p)-b; return length(max(q,0.))+min(max(q.x,q.y),0.); }
+float sdRBox(vec3 p, vec3 b, float r){ return sdBox(p, b-r)-r; }
+float smin(float a, float b, float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }
+vec3 camRay(vec3 ro, vec3 ta, vec2 p, float fl, float roll){
+  vec3 f=normalize(ta-ro); vec3 r=normalize(cross(f, vec3(sin(roll),cos(roll),0.))); vec3 u=cross(r,f);
+  return normalize(-p.x*r + p.y*u + fl*f);
+}
+// estudio oscuro con cajas de luz alargadas; spin las hace girar (los reflejos recorren las superficies)
+vec3 studio(vec3 d, float spin){
+  d.xz = rot(spin)*d.xz;
+  float y = d.y;
+  vec3 c = mix(C[0] + C[1]*.35, C[1]*1.1 + C[2]*.15, smoothstep(-.5, .9, y));
+  float a = atan(d.z, d.x);
+  vec3 L = mix(C[2], vec3(1.), .35);
+  // franja de color en el horizonte (da el tono de la paleta a los metales)
+  c += C[2]*.9*exp(-abs(y + .05)*9.);
+  for(int i=0;i<3;i++){
+    float fi=float(i);
+    float da = abs(mod(a - fi*2.0944 - .4 + PI, TAU) - PI);
+    c += L*(1.5 - .45*fi)*smoothstep(.2, .07, da)*smoothstep(-.35, 0., y)*smoothstep(.8, .45, y);
+  }
+  c += vec3(1.)*1.1*smoothstep(.9, .97, y);
+  c += C[1]*.5*smoothstep(-.1, -.7, y);
+  return c;
+}
+// material: alb color, met 0..1 (metal), gloss 0..1 (espejo), ao oclusión
+vec3 lit(vec3 n, vec3 rd, vec3 alb, float met, float gloss, float ao, float spin){
+  vec3 r = reflect(rd, n);
+  float fre = pow(1. - max(dot(n, -rd), 0.), 5.);
+  vec3 L = normalize(vec3(.45, .8, -.4));
+  float dif = max(dot(n, L), 0.);
+  float sky = .5 + .5*n.y;
+  vec3 sharp = studio(r, spin);
+  vec3 soft = mix(C[0]*.8 + C[1]*.2, C[1]*.8 + C[2]*.25, .5 + .5*r.y);
+  vec3 env = mix(soft, sharp, gloss);
+  vec3 F0 = mix(vec3(.05), alb, met);
+  vec3 F = F0 + (1. - F0)*fre;
+  vec3 diff = alb*(dif*.85 + sky*.3)*(1. - met);
+  float sp = pow(max(dot(r, L), 0.), mix(10., 140., gloss));
+  return (diff + env*F + sp*F*2.5*gloss)*ao;
+}
+// acabado: zona de lectura en el centro (más oscura y apagada para las letras blancas), viñeta y tono
+vec3 finish(vec3 col, vec2 p, float calm){
+  float z = 1. - smoothstep(.12, .62, length(p*vec2(.58, 1.)));
+  float l = dot(col, vec3(.3, .59, .11));
+  col = mix(col, mix(vec3(l), col, .8)*.45, z*calm);
+  col *= mix(.6, 1., smoothstep(1.35, .5, length(p*vec2(.72, 1.))));
+  // exposición equilibrada: que se vea en el proyector, pero sin quemar (lleva letra blanca encima)
+  return 1. - exp(-col*1.6);
+}
+#define NRM(F,p,e) normalize(vec3(1,-1,-1)*F(p+vec3(1,-1,-1)*e)+vec3(-1,-1,1)*F(p+vec3(-1,-1,1)*e)+vec3(-1,1,-1)*F(p+vec3(-1,1,-1)*e)+vec3(1,1,1)*F(p+vec3(1,1,1)*e))
+#define AOC(F,p,n) clamp(1. - 2.2*((.06 - F(p+n*.06)) + .5*(.18 - F(p+n*.18)) + .25*(.4 - F(p+n*.4))), 0.2, 1.)
+`
+  /** Matriz de giro (filas) a partir de ángulos en los ejes x, y, z: para U[] de los diseños 3D. */
+  GF.rot3 = function (ax, ay, az) {
+    const [cx, sx, cy, sy, cz, sz] = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay), Math.cos(az), Math.sin(az)]
+    // R = Rz * Ry * Rx
+    return [
+      cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx,
+      sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx,
+      -sy, cy * sx, cy * cx
+    ]
   }
 
   // ───────────── fotos (fotos/<nombre>.js: JPEG en base64 dentro del paquete; solo se cargan cuando un diseño las pide)
@@ -615,6 +711,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 
     })
     encoder.configure(cfg)
     const keyEvery = GF.FPS * 2
+    GF.rendering = true
     try {
       for (let i = 0; i < total; i++) {
         if (signal && signal.cancelled) throw new Error('cancelado')
@@ -632,6 +729,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; vec3 
       await encoder.flush()
       if (failure) throw failure
     } finally {
+      GF.rendering = false
       if (encoder.state !== 'closed') encoder.close()
     }
     onProgress && onProgress(1)

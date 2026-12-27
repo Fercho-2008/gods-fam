@@ -26,7 +26,8 @@
   const isTimer = (d) => d.tab === 'temporizadores'
   // en los vídeos el círculo enseña los dos colores de fondo partidos en diagonal
   const swCss = (d, stops) => (isVideo(d) && stops.length > 1 ? `linear-gradient(135deg, ${stops[0]} 50%, ${stops[1]} 50%)` : GF.swatchCss(stops))
-  const libOf = (d) => (d.tab === 'videos' || isTimer(d) ? 'media' : 'backgrounds')
+  // los fondos se guardan en Fondos salvo que el usuario elija Medios (st.lib); vídeos y temporizadores, en Medios
+  const libOf = (d) => (d.tab === 'videos' || isTimer(d) ? 'media' : st.lib || 'backgrounds')
   const libName = (d) => (libOf(d) === 'media' ? 'Medios' : 'Fondos')
   const st = { tab: 'moviles', q: '', sel: null, pal: 0, custom: ['#1a0d40', '#ffcf7a'], dur: 30, q2: 1, lyrics: true, busy: null, min: 5, script: 0, texts: {} }
   const timerOpts = () => ({ total: st.min * 60, caption: $('d-cap').value.trim(), end: $('d-end').value.trim() })
@@ -210,6 +211,7 @@
     st.sel = d
     st.pal = 0
     st.dur = 30
+    st.lib = null
     preview.design = d
     st.script = 0
     preview.opts = isTimer(d) ? timerOpts : isVideo(d) ? videoOpts : null
@@ -294,7 +296,10 @@
       h('button', { class: 'sw custom-sw', 'aria-pressed': String(st.pal < 0), onclick: () => setPal(-1) }, h('i'), h('span', { text: 'Personal' }))
     )
     $('d-custom').hidden = st.pal >= 0
-    pills($('d-dur'), DURATIONS.map((s) => ({ label: `${s} s`, s })), (it) => it.s === st.dur, (it) => ((st.dur = it.s), renderDetail()))
+    // los fondos 3D dan una vuelta cada 30 s: un vídeo de 15 s cortaría el bucle, por eso solo ofrecen 30 y 60
+    $('d-lib-field').hidden = isTimer(d) || isVideo(d)
+    pills($('d-lib'), [{ label: 'Fondos', lib: 'backgrounds' }, { label: 'Medios', lib: 'media' }], (it) => it.lib === libOf(d), (it) => ((st.lib = it.lib), renderDetail()))
+    pills($('d-dur'), (st.sel.durations || DURATIONS).map((s) => ({ label: `${s} s`, s })), (it) => it.s === st.dur, (it) => ((st.dur = it.s), renderDetail()))
     pills($('d-q'), QUALITY, (_it, i) => i === st.q2, (_it, i) => ((st.q2 = i), renderDetail()))
     $('d-download').textContent = isVideo(d) ? `Crear vídeo en ${colorName()} · ${QUALITY[st.q2].label}` : isTimer(d) ? `Crear de ${st.min} min en ${colorName()} · ${QUALITY[st.q2].label}` : `Descargar en ${colorName()} · ${QUALITY[st.q2].label}`
     $('d-online').hidden = !isMotion(d) || isTimer(d) || isVideo(d)
