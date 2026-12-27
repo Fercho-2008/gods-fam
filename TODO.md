@@ -2,8 +2,14 @@
 
 ✅ Implementada y probada · 🟡 Parcial · ⏳ Pendiente · 🔌 Requiere hardware · 📜 Requiere licencia · ❔ No probada
 
-## ▶ Próxima versión del programa (el usuario la llama «9.1.0»; apuntado el 27-12-2026, hacer cuando él diga)
-- 🟡 «Guardar una copia en mi PC…» en la galería MEDIA (`shop:saveCopy`): hecho y probado en la rama `jarvis`, sale con esta versión.
+## ▶ Siguiente versión (después de la 0.9.1; hacer cuando el usuario diga)
+- ⏳ Ajustes → Canciones: «Mostrar autor y copyright en pantalla», **desactivado por defecto** (decisión del usuario,
+  27-12-2026: que por defecto no salga nada debajo de la letra). Hoy SlideView enseña `p.copyright` (autor · copyright,
+  `songPresentation` en shared/slides.ts) en la primera diapositiva. Ajuste nuevo p. ej. `songs.showCredits` (false);
+  ajustes antiguos sin el campo = false. Las canciones de muestra tienen autor «Canción de prueba».
+
+## Versión 0.9.1 «Kairós» (publicada como borrador el 27-12-2026)
+- ✅ «Guardar una copia en mi PC…» en la galería MEDIA (`shop:saveCopy`): hecho y probado en la rama `jarvis`, sale con esta versión.
 - ✅ Vídeo «Entre líneas» (0.9.1 + MEDIA rev 10): la palabra resaltada solo en versículos reales, sacados de las Biblias instaladas en el PC
   (`shop:verses` → `BiblesRepo.wordContexts`); si no sale en la Biblia, va como título encima de versículos reales.
   Necesita el programa nuevo (con uno antiguo usa el texto de muestra incluido).
