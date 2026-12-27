@@ -4,6 +4,28 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.9.1] - 2026-12-27 «Kairós»
+
+### Añadido
+- Kairós (botón al lado de «Reloj»): proyectar un temporizador, un vídeo, una imagen, una fuente o un fondo a una hora
+  («A las…») o dentro de un tiempo («Dentro de…»). Lo programado y cuánto falta se ve en el panel, en el propio botón y en
+  el centro de la barra de abajo. Si se proyecta otra cosa a mano, se quita lo que puso Kairós, pero lo pendiente sigue.
+  Sin nada programado no consume nada; con algo, una comprobación por segundo.
+- Selectores con miniaturas fijas (vídeos con su fotograma, cámaras con su foto, temporizadores dibujados) en Kairós y en
+  External Projection. En External también se puede elegir un archivo del PC («De mi PC…»; queda también en Fondos).
+- Carpetas dentro de carpetas en Fondos, Imágenes, Vídeos, Fuentes y Temporizadores, con la ruta arriba
+  («Vídeos › Bodas › 2026»), arrastrar cosas y carpetas encima y «Mover a…». Borrar una carpeta sube lo de dentro un nivel.
+  Migración v17.
+- Clic derecho: «Ordenar por» (nombre, fecha y, en Fondos, tipo) en todas las bibliotecas; cambiar nombre también en
+  Fuentes y Temporizadores; miniatura de las fuentes (foto fija de la cámara, se saca sola la primera vez).
+- GOD'S FAM MEDIA: «Guardar una copia en mi PC…» tras crear un fondo o un vídeo.
+
+### GOD'S FAM MEDIA rev 10
+- Vídeo «Entre líneas» (Vídeos): páginas de la Biblia muy cerca con una palabra resaltada en el centro mientras las
+  páginas cambian, y frases que se escriben. Tres guiones (Bienvenida, Antes de empezar, Predicación), la palabra y las
+  frases se cambian. Las páginas son versículos reales de la Biblia que se usa en GOD'S FAM donde la palabra sale de
+  verdad; si no sale, va como título con versículos alrededor (con un programa anterior a 0.9.1 usa un texto de muestra).
+
 ### GOD'S FAM MEDIA rev 9 (llega sin actualizar el programa)
 - Cada fondo móvil aparece también en «Fondos fijos» como imagen (también los que se añadan en el futuro).
 - «Momento de la imagen»: la galería busca los 8 mejores instantes del fondo y marca el recomendado (el que mejor deja

@@ -67,6 +67,11 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- ✅ **0.9.1 «Kairós»** (27-12-2026, unida a `main`, etiqueta v0.9.1; borrador lo publica el usuario): Kairós (proyectar a
+  una hora / dentro de un tiempo; `src/shared/kairos.ts`, `state/kairos.ts`, `modules/kairos/`), selectores con miniaturas
+  fijas (`components/ThumbSelect.tsx`), carpetas anidadas en todas las bibliotecas (migración v17,
+  `components/LibFolders.tsx`), ordenar, «Guardar una copia» y versículos reales de «Entre líneas» (`shop:verses`,
+  `BiblesRepo.wordContexts`). MEDIA rev 10 con «Entre líneas». Detalle en TODO.md.
 - 🟡 **GOD'S FAM MEDIA** (26-12-2026, rama jarvis): galería en ventana propia que se actualiza por Internet sin publicar
   el programa (paquete firmado, Release fija `media`). Base hecha y probada; faltan temporizadores, vídeos y más diseños.
   Todo en **`docs/MEDIA.md`** (leerlo antes de seguir). Decisiones del usuario en la memoria «gods-fam-media».

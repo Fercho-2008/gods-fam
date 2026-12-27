@@ -4,7 +4,7 @@
 
 ## ▶ Próxima versión del programa (el usuario la llama «9.1.0»; apuntado el 27-12-2026, hacer cuando él diga)
 - 🟡 «Guardar una copia en mi PC…» en la galería MEDIA (`shop:saveCopy`): hecho y probado en la rama `jarvis`, sale con esta versión.
-- 🟡 Vídeo «Entre líneas»: la palabra resaltada solo en versículos reales, sacados de las Biblias instaladas en el PC
+- ✅ Vídeo «Entre líneas» (0.9.1 + MEDIA rev 10): la palabra resaltada solo en versículos reales, sacados de las Biblias instaladas en el PC
   (`shop:verses` → `BiblesRepo.wordContexts`); si no sale en la Biblia, va como título encima de versículos reales.
   Necesita el programa nuevo (con uno antiguo usa el texto de muestra incluido).
   **Decisión del usuario (27-12-2026): NO publicar «Entre líneas» en MEDIA (push a main) hasta publicar esta versión
