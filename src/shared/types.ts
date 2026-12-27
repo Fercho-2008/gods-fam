@@ -306,11 +306,15 @@ export type MediaKind = 'image' | 'video'
 /** Biblioteca: Medios (elementos que se proyectan) o Fondos. Son independientes. */
 export type MediaLib = 'media' | 'backgrounds'
 /** Dónde vive una carpeta: en Fondos, o en Medios → Imágenes / Vídeos. */
-export type FolderPlace = 'backgrounds' | 'image' | 'video'
+export type FolderPlace = 'backgrounds' | 'image' | 'video' | 'feeds' | 'timers'
+/** Dónde se guarda en qué carpeta está algo: Medios, Fondos, Fuentes o Temporizadores. */
+export type FolderLib = MediaLib | 'feeds' | 'timers'
 export interface MediaFolder {
   id: string
   place: FolderPlace
   name: string
+  /** Carpeta que la contiene (null = arriba del todo). */
+  parentId: string | null
 }
 /** Mantener (entera, con franjas), Estirar (deforma para llenar) o Ampliar (llena recortando bordes). */
 export type MediaFit = 'contain' | 'fill' | 'cover'
@@ -428,6 +432,8 @@ export type FeedAspect = 'auto' | '16:9' | '4:3'
 
 /** Ajustes de una fuente. El dispositivo se busca por su id y, si cambió, por su nombre. */
 export interface FeedConfig {
+  /** Miniatura fija (foto JPEG pequeña sacada de la cámara, en data: URL). */
+  thumb?: string
   videoDeviceId: string | null
   videoLabel: string
   /** Sonido: un micrófono o la entrada de audio de la capturadora (null = sin sonido). */
@@ -449,6 +455,8 @@ export interface Feed extends FeedConfig {
   id: string
   name: string
   createdAt: string
+  /** Carpeta de Fuentes (null = fuera de carpetas). */
+  folder?: string | null
 }
 
 export interface FeedInput extends FeedConfig {
@@ -494,6 +502,8 @@ export interface Timer extends TimerConfig {
   id: string
   name: string
   createdAt: string
+  /** Carpeta de Temporizadores (null = fuera de carpetas). */
+  folder?: string | null
 }
 
 export interface TimerInput extends TimerConfig {

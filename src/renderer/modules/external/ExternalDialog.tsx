@@ -4,14 +4,15 @@
  * Lo que se cambia se guarda al momento (no hay que repetirlo al reiniciar) y la página del directo lo recibe sola.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, KeyRound, RadioTower } from 'lucide-react'
+import { Copy, FolderOpen, KeyRound, RadioTower } from 'lucide-react'
 import { EXTERNAL_PRESETS, externalUrl, externalView, type ExternalConfig, type ExternalStatus, type ExternalView } from '@shared/external'
 import type { OutputState } from '@shared/types'
 import { api } from '../../api'
 import { Dialog } from '../../components/Dialog'
 import { useApp } from '../../state/AppState'
 import { useProjection } from '../../state/projection'
-import { useMedia } from '../../state/media'
+import { mediaChanged, useMedia } from '../../state/media'
+import { mediaThumb, ThumbSelect } from '../../components/ThumbSelect'
 import { FONTS } from '../settings/SettingsDialog'
 import { ExternalStage } from './ExternalStage'
 import './external-dialog.css'
@@ -61,11 +62,20 @@ const STEPS: Record<Program, { name: string; steps: string[] }> = {
 }
 
 export function ExternalDialog(): JSX.Element {
-  const { settings, updateSettings, setDialog, notify } = useApp()
+  const { settings, updateSettings, setDialog, notify, run } = useApp()
   const c = settings!.external
   const [st, setSt] = useState<ExternalStatus | null>(null)
   const [prog, setProg] = useState<Program>('obs')
   const { items: media } = useMedia()
+  /** Un archivo del ordenador que aún no está en la biblioteca: se añade a Fondos y se elige. */
+  const fromPc = (): void =>
+    void run(async () => {
+      const added = await api('media:add', 'any', 'backgrounds', null)
+      if (!added.length) return
+      mediaChanged()
+      set({ bgMediaId: added[0].id })
+      notify(`Fondo de la franja: ${added[0].name} (también queda en Fondos)`)
+    })
   const p = useProjection()
   // la vista previa es el mismo lienzo de 1920×1080, reducido al ancho del recuadro
   const box = useRef<HTMLDivElement>(null)
@@ -177,10 +187,14 @@ export function ExternalDialog(): JSX.Element {
                 {c.bg === 'color' && <label>Color<input type="color" value={c.bgColor} onChange={(e) => set({ bgColor: e.target.value })} /></label>}
                 {c.bg === 'media' && (
                   <label>Archivo
-                    <select value={c.bgMediaId} onChange={(e) => set({ bgMediaId: e.target.value })}>
-                      <option value="">— Elija uno —</option>
-                      {media.map((m) => <option key={m.id} value={m.id}>{m.kind === 'video' ? 'Vídeo: ' : 'Imagen: '}{m.name}</option>)}
-                    </select>
+                    <ThumbSelect
+                      value={c.bgMediaId}
+                      onChange={(id) => set({ bgMediaId: id })}
+                      placeholder="Elige una imagen o un vídeo"
+                      options={media.map((m) => ({ key: m.id, title: m.name, group: m.kind === 'video' ? 'Vídeos' : 'Imágenes', thumb: mediaThumb(m) }))}
+                      footer={<button type="button" onClick={fromPc}><FolderOpen size={15} /> Elegir un archivo de mi PC…</button>}
+                    />
+                    <button type="button" className="exd-pc" onClick={fromPc} title="Busca una imagen o un vídeo en tu ordenador (se añade también a Fondos)"><FolderOpen size={14} /> De mi PC…</button>
                   </label>
                 )}
                 {c.bg !== 'transparent' && (

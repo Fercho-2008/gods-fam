@@ -306,6 +306,26 @@ export const migrations: Migration[] = [
         ALTER TABLE media ADD COLUMN folder_media TEXT;
         ALTER TABLE media ADD COLUMN folder_bg TEXT;
       `)
+  },
+  {
+    version: 17,
+    name: 'Carpetas dentro de carpetas, también en Fuentes y Temporizadores',
+    // la restricción CHECK no se puede cambiar en SQLite: tabla nueva con los datos de la anterior
+    up: (db) =>
+      db.exec(`
+        CREATE TABLE media_folders_new (
+          id TEXT PRIMARY KEY,
+          place TEXT NOT NULL CHECK (place IN ('backgrounds', 'image', 'video', 'feeds', 'timers')),
+          name TEXT NOT NULL,
+          parent_id TEXT,
+          created_at TEXT NOT NULL
+        );
+        INSERT INTO media_folders_new (id, place, name, parent_id, created_at) SELECT id, place, name, NULL, created_at FROM media_folders;
+        DROP TABLE media_folders;
+        ALTER TABLE media_folders_new RENAME TO media_folders;
+        ALTER TABLE feeds ADD COLUMN folder_id TEXT;
+        ALTER TABLE timers ADD COLUMN folder_id TEXT;
+      `)
   }
 ]
 

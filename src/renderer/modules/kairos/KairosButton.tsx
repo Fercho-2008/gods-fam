@@ -3,7 +3,7 @@
  * Se puede programar: temporizadores, lo de la pestaña Medios (vídeos, imágenes, fuentes) y fondos.
  * Al abrirlo se ve lo programado y cuánto falta; también sale en la barra de abajo (KairosChip).
  */
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Cctv, Film, Hourglass, Image, Timer, Wallpaper, X } from 'lucide-react'
 import { atClock, atDelay, clockOf, leftText, type KairosPlan, type KairosWhat } from '@shared/kairos'
 import { useApp } from '../../state/AppState'
@@ -12,6 +12,7 @@ import { useMedia } from '../../state/media'
 import { useFeeds } from '../../state/feeds'
 import { useTimers } from '../../state/timers'
 import { Popover } from '../media/MediaTile'
+import { feedThumb, mediaThumb, ThumbSelect, timerThumb } from '../../components/ThumbSelect'
 import './kairos.css'
 
 const ic = { size: 24, strokeWidth: 1.9 }
@@ -56,11 +57,11 @@ export function KairosButton(): JSX.Element {
   )
 }
 
-function PlanRow({ p, now }: { p: KairosPlan; now: number }): JSX.Element {
+function PlanRow({ p, now, thumb }: { p: KairosPlan; now: number; thumb?: ReactNode }): JSX.Element {
   const Icon = ICON[p.what.type]
   return (
     <div className="kr-row">
-      <Icon size={16} />
+      {thumb ? <span className="tsel-th kr-th">{thumb}</span> : <Icon size={16} />}
       <span className="kr-txt">
         <b title={p.title}>{p.title}</b>
         <small>
@@ -72,7 +73,8 @@ function PlanRow({ p, now }: { p: KairosPlan; now: number }): JSX.Element {
   )
 }
 
-interface Option { key: string; what: KairosWhat; title: string; img?: boolean }
+interface Option { key: string; what: KairosWhat; title: string; img?: boolean; thumb: ReactNode }
+const keyOf = (w: KairosWhat): string => (w.type === 'background' ? 'bg:' : w.type + ':') + w.id
 
 function KairosPanel(): JSX.Element {
   const { notify } = useApp()
@@ -84,11 +86,11 @@ function KairosPanel(): JSX.Element {
   const feeds = useFeeds()
   const bgs = useMedia(undefined, 'backgrounds').items
   const groups: { label: string; items: Option[] }[] = [
-    { label: 'Temporizadores', items: timers.map((t) => ({ key: 'timer:' + t.id, what: { type: 'timer', id: t.id }, title: t.name })) },
-    { label: 'Vídeos', items: videos.map((m) => ({ key: 'media:' + m.id, what: { type: 'media', id: m.id }, title: m.name })) },
-    { label: 'Imágenes', items: images.map((m) => ({ key: 'media:' + m.id, what: { type: 'media', id: m.id }, title: m.name, img: true })) },
-    { label: 'Fuentes', items: feeds.map((f) => ({ key: 'feed:' + f.id, what: { type: 'feed', id: f.id }, title: f.name })) },
-    { label: 'Fondos de canciones y versículos', items: bgs.map((m) => ({ key: 'bg:' + m.id, what: { type: 'background', id: m.id }, title: m.name })) }
+    { label: 'Temporizadores', items: timers.map((t) => ({ key: 'timer:' + t.id, what: { type: 'timer', id: t.id }, title: t.name, thumb: timerThumb(t) })) },
+    { label: 'Vídeos', items: videos.map((m) => ({ key: 'media:' + m.id, what: { type: 'media', id: m.id }, title: m.name, thumb: mediaThumb(m) })) },
+    { label: 'Imágenes', items: images.map((m) => ({ key: 'media:' + m.id, what: { type: 'media', id: m.id }, title: m.name, img: true, thumb: mediaThumb(m) })) },
+    { label: 'Fuentes', items: feeds.map((f) => ({ key: 'feed:' + f.id, what: { type: 'feed', id: f.id }, title: f.name, thumb: feedThumb(f) })) },
+    { label: 'Fondos de canciones y versículos', items: bgs.map((m) => ({ key: 'bg:' + m.id, what: { type: 'background', id: m.id }, title: m.name, thumb: mediaThumb(m) })) }
   ]
   const all = groups.flatMap((g) => g.items)
   const [pick, setPick] = useState('')
@@ -120,19 +122,18 @@ function KairosPanel(): JSX.Element {
         {plans.length === 0 ? (
           <p className="ovpop-empty">Nada programado. Elige abajo qué quieres proyectar y cuándo.</p>
         ) : (
-          plans.map((p) => <PlanRow key={p.id} p={p} now={now} />)
+          plans.map((p) => <PlanRow key={p.id} p={p} now={now} thumb={all.find((o) => o.key === keyOf(p.what))?.thumb} />)
         )}
       </div>
       <div className="kr-form">
         <label className="al-l" htmlFor="kr-what">Qué</label>
-        <select id="kr-what" value={pick} onChange={(e) => setPick(e.target.value)}>
-          <option value="">{all.length ? 'Elige un temporizador, vídeo, imagen…' : 'No hay nada en Medios ni en Fondos'}</option>
-          {groups.filter((g) => g.items.length).map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.items.map((o) => <option key={o.key} value={o.key}>{o.title}</option>)}
-            </optgroup>
-          ))}
-        </select>
+        <ThumbSelect
+          id="kr-what"
+          value={pick}
+          onChange={setPick}
+          placeholder={all.length ? 'Elige un temporizador, vídeo, imagen…' : 'No hay nada en Medios ni en Fondos'}
+          options={groups.flatMap((g) => g.items.map((o) => ({ key: o.key, title: o.title, group: g.label, thumb: o.thumb })))}
+        />
         <span className="al-l">Cuándo</span>
         <div className="seg">
           <button className={mode === 'clock' ? 'on' : ''} onClick={() => setM('clock')}>A las…</button>

@@ -1,11 +1,12 @@
 import { type DragEvent, useEffect, useRef, useState } from 'react'
-import { ArrowRightToLine, ChevronLeft, Folder, FolderPlus, ListPlus, MonitorPlay, MoveHorizontal, Plus, Repeat, Shrink, Trash2, ZoomIn } from 'lucide-react'
+import { ArrowRightToLine, FolderPlus, ListPlus, MonitorPlay, MoveHorizontal, Plus, Repeat, Shrink, Trash2, ZoomIn } from 'lucide-react'
 import { Dialog } from '../../components/Dialog'
 import { mediaPresentation } from '@shared/slides'
-import type { Background, FolderPlace, MediaFit, MediaFolder, MediaItem, MediaKind } from '@shared/types'
+import type { Background, FolderPlace, MediaFit, MediaItem, MediaKind } from '@shared/types'
 import { api } from '../../api'
 import { useApp } from '../../state/AppState'
-import { applyBackground, mediaChanged, toBackground, useFolders, useMedia, type BgTarget } from '../../state/media'
+import { applyBackground, mediaChanged, toBackground, useMedia, type BgTarget } from '../../state/media'
+import { FolderBar, FolderTiles, ITEM_DRAG, RenameBox, sortItems, sortMenu, useFolderNav, useSort } from '../../components/LibFolders'
 import { projection, useProjection } from '../../state/projection'
 import { Badges, ContextMenu, MediaThumb } from './MediaTile'
 import { backgroundMenu } from './BackgroundPicker'
@@ -13,8 +14,6 @@ import { serviceDrag } from '../../utils/serviceDrag'
 import { armPrepared, enterPrepared, projectIfArmed, typeAhead } from '../../utils/prepareThenProject'
 
 const plural = (n: number): string => (n === 1 ? '1 archivo' : `${n} archivos`)
-/** Arrastrar un archivo de la biblioteca encima de una carpeta (tipo propio: no se confunde con los del explorador). */
-const MEDIA_DRAG = 'application/x-godsfam-media'
 
 /**
  * Biblioteca de medios (pestañas Imágenes, Vídeos y Fondos). Los archivos se enlazan por su ruta, no se copian.
@@ -31,25 +30,16 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
   const { items } = useMedia(kind, lib)
   // carpetas: en Fondos, las de Fondos; en Medios, las de Imágenes o las de Vídeos
   const place: FolderPlace = kind ?? 'backgrounds'
-  const { folders } = useFolders(place)
-  const [folder, setFolder] = useState<string | null>(null)
-  const [folderCtx, setFolderCtx] = useState<{ f: MediaFolder; x: number; y: number } | null>(null)
-  const [moveFor, setMoveFor] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
-  const [dropOn, setDropOn] = useState<string | null>(null)
   const folderOf = (m: MediaItem): string | null => (lib === 'media' ? m.folderMedia : m.folderBg)
-  const openFolder = folder ? folders.find((x) => x.id === folder) ?? null : null
-  useEffect(() => {
-    if (folder && !folders.some((x) => x.id === folder)) setFolder(null)
-  }, [folders, folder])
-  const known = new Set(folders.map((x) => x.id))
-  const shown = items.filter((m) => {
-    const f = folderOf(m)
-    return folder ? f === folder : !f || !known.has(f)
-  })
+  const nav = useFolderNav(place, lib, mediaChanged)
+  const folder = nav.current
+  const [sort, setSort] = useSort(lib === 'media' ? `media-${kind}` : 'backgrounds')
+  const shown = sortItems(items.filter((m) => nav.isHere(folderOf(m))), sort)
   const countIn = (id: string): number => items.filter((m) => folderOf(m) === id).length
+  const [moveFor, setMoveFor] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
   const [sel, setSel] = useState<MediaItem | null>(null)
   const [ctx, setCtx] = useState<{ m: MediaItem; x: number; y: number } | null>(null)
-  const [renaming, setRenaming] = useState<string | null>(null)
+  const { renaming, setRenaming } = nav
   const [thumbFor, setThumbFor] = useState<MediaItem | null>(null)
   const [fileOver, setFileOver] = useState(false)
   const [viewMenu, setViewMenu] = useState<{ x: number; y: number } | null>(null)
@@ -151,38 +141,6 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       // si está en Preparado, se actualiza para que al enviarlo a directo ya vaya con el modo nuevo
       if (projection.get().preview?.key === `media:${m.id}`) projection.setPreview(mediaPresentation(upd), projection.get().previewItemId)
     }, loop ? `En bucle: ${m.name}` : `Una sola vez: ${m.name}`)
-  // --- carpetas
-  const newFolder = (moveIds: string[] = []): void =>
-    void run(async () => {
-      const f = await api('media:folderSave', place, 'Carpeta nueva')
-      if (moveIds.length) await api('media:move', moveIds, lib, f.id)
-      mediaChanged()
-      setFolder(null)
-      setRenaming('f:' + f.id)
-    })
-  const renameFolder = (f: MediaFolder, name: string): void => {
-    setRenaming(null)
-    const n = name.trim()
-    if (!n || n === f.name) return
-    void run(async () => {
-      await api('media:folderSave', place, n, f.id)
-      mediaChanged()
-    }, `Carpeta: ${n}`)
-  }
-  const removeFolder = (f: MediaFolder): void => {
-    const n = countIn(f.id)
-    if (!confirm(`¿Borrar la carpeta «${f.name}»?${n ? ` Sus ${plural(n)} no se borran: vuelven fuera de carpetas.` : ''}`)) return
-    void run(async () => {
-      await api('media:folderRemove', f.id)
-      if (folder === f.id) setFolder(null)
-      mediaChanged()
-    }, `Carpeta borrada: ${f.name}`)
-  }
-  const moveTo = (ids: string[], to: string | null): void =>
-    void run(async () => {
-      await api('media:move', ids, lib, to)
-      mediaChanged()
-    }, to ? `Movido a «${folders.find((x) => x.id === to)?.name ?? 'la carpeta'}»` : 'Movido fuera de carpetas')
   // arrastrar un archivo: al servicio (solo Medios) y encima de una carpeta (Medios y Fondos)
   const dragProps = (m: MediaItem): { draggable: true; onDragStart(e: DragEvent): void; onDragEnd(): void } => {
     const base = asItem ? serviceDrag(() => ({ kind: m.kind, refId: m.id, title: m.name })) : null
@@ -191,43 +149,22 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
       onDragStart(e) {
         base?.onDragStart(e)
         if (e.defaultPrevented) return
-        e.dataTransfer.setData(MEDIA_DRAG, m.id)
+        e.dataTransfer.setData(ITEM_DRAG, m.id)
         if (!base) e.dataTransfer.setData('text/plain', m.name)
         e.dataTransfer.effectAllowed = 'copyMove'
       },
       onDragEnd() {
         base?.onDragEnd()
-        setDropOn(null)
       }
     }
   }
-  const dropProps = (to: string | null, key: string): { onDragOver(e: DragEvent): void; onDragLeave(e: DragEvent): void; onDrop(e: DragEvent): void } => ({
-    onDragOver(e) {
-      if (!e.dataTransfer.types.includes(MEDIA_DRAG)) return
-      e.preventDefault()
-      e.stopPropagation()
-      e.dataTransfer.dropEffect = 'move'
-      setDropOn(key)
-    },
-    onDragLeave(e) {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropOn(null)
-    },
-    onDrop(e) {
-      const id = e.dataTransfer.getData(MEDIA_DRAG)
-      setDropOn(null)
-      if (!id) return
-      e.preventDefault()
-      e.stopPropagation()
-      moveTo([id], to)
-    }
-  })
   const byId = (b: Background | null): MediaItem | undefined => (b ? items.find((m) => m.id === b.mediaId) : undefined)
 
   return (
     <>
       <div className="lib-tools">
         <button className="primary" onClick={add}><Plus size={15} /> Añadir {what}…</button>
-        <button className="mf-new" onClick={() => newFolder()} title="Crea una carpeta para ordenar los archivos. Arrastra archivos encima para guardarlos en ella."><FolderPlus size={15} /> Nueva carpeta</button>
+        <button className="mf-new" onClick={() => nav.create()} title="Crea una carpeta aquí para ordenar los archivos. Arrastra archivos o carpetas encima para guardarlos en ella."><FolderPlus size={15} /> Nueva carpeta</button>
         <span className="tool-sep" />
         {asItem ? (
           <>
@@ -293,16 +230,8 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
           setViewMenu({ x: e.clientX, y: e.clientY })
         }}
       >
-        {openFolder && (
-          <div className={'mf-bar' + (dropOn === 'root' ? ' drop' : '')} {...dropProps(null, 'root')}>
-            <button className="ghost" onClick={() => setFolder(null)} title="Volver. Arrastra aquí un archivo para sacarlo de la carpeta.">
-              <ChevronLeft size={15} /> {asItem ? (kind === 'image' ? 'Imágenes' : 'Vídeos') : 'Fondos'}
-            </button>
-            <Folder size={15} />
-            <b>{openFolder.name}</b>
-          </div>
-        )}
-        {shown.length === 0 && (folder || folders.length === 0) ? (
+        <FolderBar nav={nav} root={asItem ? (kind === 'image' ? 'Imágenes' : 'Vídeos') : 'Fondos'} />
+        {shown.length === 0 && nav.children.length === 0 ? (
           <div className="empty">
             {folder ? (
               <>
@@ -335,38 +264,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
               el?.scrollIntoView({ block: 'nearest' })
             }}
           >
-            {!folder &&
-              folders.map((fo) => (
-                <div
-                  key={fo.id}
-                  role="button"
-                  tabIndex={0}
-                  className={'bgtile big mf-tile' + (dropOn === fo.id ? ' drop' : '')}
-                  data-media-folder={fo.id}
-                  onClick={() => renaming !== 'f:' + fo.id && setFolder(fo.id)}
-                  onKeyDown={(e) => {
-                    if (renaming === 'f:' + fo.id) return
-                    if (e.key === 'Enter') setFolder(fo.id)
-                    if (e.key === 'F2') setRenaming('f:' + fo.id)
-                  }}
-                  onContextMenu={(e) => {
-                    e.preventDefault()
-                    setFolderCtx({ f: fo, x: e.clientX, y: e.clientY })
-                  }}
-                  title={`Carpeta «${fo.name}»\nClic: abrir · Arrastra archivos encima para guardarlos aquí · Clic derecho: más opciones`}
-                  {...dropProps(fo.id, fo.id)}
-                >
-                  <span className="mthumb mf-ico">
-                    <Folder size={38} strokeWidth={1.3} />
-                    <span className="mf-n">{countIn(fo.id)}</span>
-                  </span>
-                  {renaming === 'f:' + fo.id ? (
-                    <RenameBox value={fo.name} onDone={(v) => (v === null ? setRenaming(null) : renameFolder(fo, v))} />
-                  ) : (
-                    <span className="nm">{fo.name}</span>
-                  )}
-                </div>
-              ))}
+            <FolderTiles nav={nav} count={countIn} />
             {shown.map((m) => (
               <div
                 key={m.id}
@@ -407,6 +305,8 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
             at={ctx}
             onClose={() => setCtx(null)}
             items={[
+              { label: 'Cambiar nombre', onClick: () => setRenaming(ctx.m.id) },
+              ...(ctx.m.kind === 'video' ? [{ label: 'Elegir miniatura…', onClick: () => setThumbFor(ctx.m) }] : []),
               ...(asItem && ctx.m.kind === 'video'
                 ? [{
                     label: 'Reproducción del vídeo',
@@ -432,8 +332,7 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
                     : { label: 'Añadir a fondos', onClick: () => addToBackgrounds(ctx.m) }]
                 : backgroundMenu(ctx.m, (m, t) => use(m, t), backgrounds.logo?.mediaId)),
               { label: 'Mover a carpeta…', onClick: () => setMoveFor(ctx) },
-              { label: 'Cambiar nombre', onClick: () => setRenaming(ctx.m.id) },
-              ...(ctx.m.kind === 'video' ? [{ label: 'Elegir miniatura…', onClick: () => setThumbFor(ctx.m) }] : []),
+              { label: 'Ordenar por…', onClick: () => setViewMenu({ x: ctx.x, y: ctx.y }) },
               { label: asItem ? 'Quitar de Medios' : 'Quitar de Fondos', onClick: () => remove(ctx.m) }
             ]}
           />
@@ -442,29 +341,14 @@ export function MediaLibrary({ kind }: { kind?: MediaKind }): JSX.Element {
           <ContextMenu
             at={moveFor}
             onClose={() => setMoveFor(null)}
-            items={[
-              ...(folderOf(moveFor.m) ? [{ label: 'Fuera de carpetas', onClick: () => moveTo([moveFor.m.id], null) }] : []),
-              ...folders.filter((x) => x.id !== folderOf(moveFor.m)).map((x) => ({ label: `«${x.name}»`, onClick: () => moveTo([moveFor.m.id], x.id) })),
-              { label: 'Carpeta nueva', onClick: () => newFolder([moveFor.m.id]) }
-            ]}
-          />
-        )}
-        {folderCtx && (
-          <ContextMenu
-            at={folderCtx}
-            onClose={() => setFolderCtx(null)}
-            items={[
-              { label: 'Abrir', onClick: () => setFolder(folderCtx.f.id) },
-              { label: 'Cambiar nombre', onClick: () => setRenaming('f:' + folderCtx.f.id) },
-              { label: 'Borrar carpeta', onClick: () => removeFolder(folderCtx.f) }
-            ]}
+            items={[...nav.moveMenu(folderOf(moveFor.m), (to) => nav.moveItems([moveFor.m.id], to)), { label: 'Carpeta nueva aquí', onClick: () => nav.create([moveFor.m.id]) }]}
           />
         )}
         {viewMenu && (
           <ContextMenu
             at={viewMenu}
             onClose={() => setViewMenu(null)}
-            items={(Object.keys(VIEW_LABEL) as MediaView[]).map((v) => ({ label: (v === view ? '✓ ' : '\u2003') + VIEW_LABEL[v], onClick: () => setView(v) }))}
+            items={[...(Object.keys(VIEW_LABEL) as MediaView[]).map((v) => ({ label: (v === view ? '✓ ' : '\u2003') + VIEW_LABEL[v], onClick: () => setView(v) })), ...sortMenu(sort, setSort, !kind)]}
           />
         )}
         {thumbFor && <ThumbPicker m={thumbFor} onSave={(t) => saveThumb(thumbFor, t)} onClose={() => setThumbFor(null)} />}
@@ -500,36 +384,6 @@ const VIEW_LABEL: Record<MediaView, string> = { large: 'Iconos grandes', medium:
 const savedView = (): MediaView => {
   const v = localStorage.getItem('gf.media.view')
   return v === 'large' || v === 'small' ? v : 'medium'
-}
-
-/** Cuadro para escribir el nombre nuevo en la propia miniatura. Intro guarda, Esc cancela. */
-function RenameBox({ value, onDone }: { value: string; onDone(v: string | null): void }): JSX.Element {
-  const ref = useRef<HTMLInputElement>(null)
-  const done = useRef(false)
-  useEffect(() => ref.current?.select(), [])
-  const finish = (v: string | null): void => {
-    if (done.current) return
-    done.current = true
-    onDone(v)
-  }
-  return (
-    <input
-      ref={ref}
-      className="nm-edit"
-      defaultValue={value}
-      autoFocus
-      aria-label="Nombre nuevo"
-      maxLength={200}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') finish(e.currentTarget.value)
-        if (e.key === 'Escape') finish(null)
-      }}
-      onBlur={(e) => finish(e.currentTarget.value)}
-    />
-  )
 }
 
 const clock = (t: number): string => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00')

@@ -16,6 +16,12 @@
   puso Kairós, pero lo pendiente sigue; lo que se pasó de hora con el programa cerrado no se proyecta.
   `src/shared/kairos.ts` (reglas + pruebas), `state/kairos.ts` (una comprobación por segundo solo si hay algo programado;
   guardado en localStorage `gf.kairos`), `modules/kairos/`. Más tipos (canciones, Biblia…) en versiones posteriores.
+- ✅ Lista del usuario tras probar Kairós (27-12-2026): selector con miniaturas FIJAS (`components/ThumbSelect.tsx`) en
+  Kairós y External Projection; External: «De mi PC…» (lo añade a Fondos y lo elige); carpetas dentro de carpetas en
+  Fondos, Imágenes, Vídeos, Fuentes y Temporizadores (migración v17: `media_folders.parent_id`, places feeds/timers,
+  `feeds.folder_id`/`timers.folder_id`; lógica común en `components/LibFolders.tsx`); clic derecho: cambiar nombre
+  (también fuentes y temporizadores), miniatura (vídeos y fuentes: foto fija de la cámara, se saca sola la primera vez),
+  mover a carpeta y «Ordenar por» (nombre, fecha; en Fondos también tipo), que se recuerda por biblioteca.
 
 ## Fase 1 — Fundamentos
 

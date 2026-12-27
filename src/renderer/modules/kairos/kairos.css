@@ -22,4 +22,4 @@
 .kr button.kr-go { margin: 0 10px; width: calc(100% - 20px); justify-content: center; display: flex; align-items: center; gap: 6px; }
 .kr-note { margin: 8px 10px 10px; font-size: 11px; line-height: 1.4; color: var(--text-2); }
 .statusbar .st-kairos { color: var(--text); gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-variant-numeric: tabular-nums; }
-.statusbar .st-kairos svg { color: var(--prep); flex: none; }
+.statusbar .st-kairos svg { color: var(--prep); flex: none; }.kr-row .kr-th { width: 56px; }

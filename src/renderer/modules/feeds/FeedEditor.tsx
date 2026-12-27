@@ -84,7 +84,9 @@ export function FeedEditor({ feed, onClose, onSaved }: { feed?: Feed; onClose():
   const fpsOptions = FPS.filter((f) => !caps?.fps || f <= Math.round(caps.fps))
   const save = (): void =>
     void run(async () => {
-      const f = await api('feeds:save', { ...cfg, name: name.trim() }, feed?.id)
+      // otra cámara: la miniatura fija de la anterior ya no vale (se saca otra sola al elegirla)
+      const keep = cfg.videoDeviceId === feed?.videoDeviceId
+      const f = await api('feeds:save', { ...cfg, thumb: keep ? cfg.thumb : undefined, name: name.trim() }, feed?.id)
       feedsChanged()
       onSaved?.(f)
       onClose()

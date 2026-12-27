@@ -313,7 +313,8 @@ export function registerIpc(ctx: IpcContext): void {
     return added
   })
   handle('media:folders', (_e, place) => data.media.folders(place))
-  handle('media:folderSave', (_e, place, name, id) => data.media.saveFolder(place, name, id))
+  handle('media:folderSave', (_e, place, name, id, parentId) => data.media.saveFolder(place, name, id, parentId ?? null))
+  handle('media:folderMove', (_e, id, parentId) => data.media.moveFolder(id, parentId))
   handle('media:folderRemove', (_e, id) => data.media.removeFolder(id))
   handle('media:move', (_e, ids, lib, folderId) => data.media.move(ids, lib, folderId))
   handle('shop:open', () => ctx.shop.open())

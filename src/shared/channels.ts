@@ -85,6 +85,7 @@ export const INVOKE_CHANNELS = [
   'media:folders',
   'media:folderSave',
   'media:folderRemove',
+  'media:folderMove',
   'media:move',
   'shop:open',
   'monitor:get',

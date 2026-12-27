@@ -301,7 +301,9 @@ const FeedConfigSchema = z.object({
   aspect: z.enum(['auto', '16:9', '4:3']),
   fit: FitSchema.optional(),
   volume: z.number().min(0).max(1),
-  muted: z.boolean()
+  muted: z.boolean(),
+  // miniatura fija sacada de la cámara (JPEG pequeño)
+  thumb: z.string().max(300_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/).optional()
 })
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 const TimerConfigSchema = z.object({
@@ -447,10 +449,11 @@ export const ipcSchemas = {
   'media:list': z.tuple([z.enum(['image', 'video']).optional(), z.enum(['media', 'backgrounds']).optional()]),
   'media:add': z.tuple([z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']).optional(), id.nullable().optional()]),
   'media:addPaths': z.tuple([z.array(z.string().min(1).max(1000)).max(200), z.enum(['image', 'video', 'any']), z.enum(['media', 'backgrounds']), id.nullable().optional()]),
-  'media:folders': z.tuple([z.enum(['backgrounds', 'image', 'video'])]),
-  'media:folderSave': z.tuple([z.enum(['backgrounds', 'image', 'video']), z.string().trim().min(1).max(100), id.optional()]),
+  'media:folders': z.tuple([z.enum(['backgrounds', 'image', 'video', 'feeds', 'timers'])]),
+  'media:folderSave': z.tuple([z.enum(['backgrounds', 'image', 'video', 'feeds', 'timers']), z.string().trim().min(1).max(100), id.optional(), id.nullable().optional()]),
+  'media:folderMove': z.tuple([id, id.nullable()]),
   'media:folderRemove': z.tuple([id]),
-  'media:move': z.tuple([z.array(id).min(1).max(500), z.enum(['media', 'backgrounds']), id.nullable()]),
+  'media:move': z.tuple([z.array(id).min(1).max(500), z.enum(['media', 'backgrounds', 'feeds', 'timers']), id.nullable()]),
   'media:remove': z.tuple([id, z.enum(['media', 'backgrounds']).optional()]),
   'media:setLibrary': z.tuple([id, z.enum(['media', 'backgrounds']), z.boolean()]),
   'feeds:list': z.tuple([]),
@@ -619,6 +622,7 @@ export interface IpcResults {
   'media:folders': import('./types').MediaFolder[]
   'media:folderSave': import('./types').MediaFolder
   'media:folderRemove': void
+  'media:folderMove': void
   'media:move': number
   'media:remove': void
   'media:setLibrary': MediaItem | null

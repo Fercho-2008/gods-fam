@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { basename, extname } from 'node:path'
-import type { FolderPlace, MediaFit, MediaFolder, MediaItem, MediaKind, MediaLib } from '@shared/types'
+import type { FolderLib, FolderPlace, MediaFit, MediaFolder, MediaItem, MediaKind, MediaLib } from '@shared/types'
 import { type Db, nowIso } from '../db'
 import { LIVE_SPEC } from '@shared/shop'
 
@@ -70,38 +70,66 @@ export class MediaRepo {
     return out
   }
 
-  // --- carpetas (un solo nivel, como en los programas de proyección de siempre)
+  // --- carpetas (dentro de carpetas, en Fondos, Imágenes, Vídeos, Fuentes y Temporizadores)
   folders(place: FolderPlace): MediaFolder[] {
-    return this.db.all<MediaFolder>('SELECT id, place, name FROM media_folders WHERE place = ? ORDER BY name COLLATE NOCASE', [place])
+    return this.db.all<MediaFolder>('SELECT id, place, name, parent_id AS parentId FROM media_folders WHERE place = ? ORDER BY name COLLATE NOCASE', [place])
   }
 
-  /** Crea una carpeta o le cambia el nombre. */
-  saveFolder(place: FolderPlace, name: string, id?: string): MediaFolder {
+  private folder(id: string): { id: string; place: FolderPlace; parent_id: string | null } | undefined {
+    return this.db.get('SELECT id, place, parent_id FROM media_folders WHERE id = ?', [id])
+  }
+
+  /** Crea una carpeta (dentro de otra si se da `parentId`) o le cambia el nombre. */
+  saveFolder(place: FolderPlace, name: string, id?: string, parentId: string | null = null): MediaFolder {
     const n = name.trim()
     if (!n) throw new Error('La carpeta necesita un nombre')
     if (id) {
       if (!this.db.run('UPDATE media_folders SET name = ? WHERE id = ?', [n, id]).changes) throw new Error('Esa carpeta ya no existe')
     } else {
+      if (parentId && this.folder(parentId)?.place !== place) throw new Error('Esa carpeta ya no existe')
       id = randomUUID()
-      this.db.run('INSERT INTO media_folders (id, place, name, created_at) VALUES (?,?,?,?)', [id, place, n, nowIso()])
+      this.db.run('INSERT INTO media_folders (id, place, name, parent_id, created_at) VALUES (?,?,?,?,?)', [id, place, n, parentId, nowIso()])
     }
-    return this.db.get<MediaFolder>('SELECT id, place, name FROM media_folders WHERE id = ?', [id])!
+    return this.db.get<MediaFolder>('SELECT id, place, name, parent_id AS parentId FROM media_folders WHERE id = ?', [id])!
   }
 
-  /** Borra la carpeta; lo que tenía dentro vuelve fuera de carpetas (no se quita nada de la biblioteca). */
+  /** Mete una carpeta dentro de otra (null = arriba del todo). No se puede meter dentro de sí misma ni de una suya. */
+  moveFolder(id: string, parentId: string | null): void {
+    const f = this.folder(id)
+    if (!f) throw new Error('Esa carpeta ya no existe')
+    if (parentId) {
+      const to = this.folder(parentId)
+      if (!to || to.place !== f.place) throw new Error('Esa carpeta ya no existe')
+      for (let p: string | null = parentId; p; p = this.folder(p)?.parent_id ?? null) {
+        if (p === id) throw new Error('Una carpeta no puede ir dentro de sí misma')
+      }
+    }
+    this.db.run('UPDATE media_folders SET parent_id = ? WHERE id = ?', [parentId, id])
+  }
+
+  /** Borra la carpeta; lo que tenía dentro (archivos y carpetas) pasa a la carpeta de arriba. No se quita nada. */
   removeFolder(id: string): void {
+    const up = this.folder(id)?.parent_id ?? null
     this.db.tx(() => {
-      this.db.run('UPDATE media SET folder_media = NULL WHERE folder_media = ?', [id])
-      this.db.run('UPDATE media SET folder_bg = NULL WHERE folder_bg = ?', [id])
+      this.db.run('UPDATE media SET folder_media = ? WHERE folder_media = ?', [up, id])
+      this.db.run('UPDATE media SET folder_bg = ? WHERE folder_bg = ?', [up, id])
+      this.db.run('UPDATE feeds SET folder_id = ? WHERE folder_id = ?', [up, id])
+      this.db.run('UPDATE timers SET folder_id = ? WHERE folder_id = ?', [up, id])
+      this.db.run('UPDATE media_folders SET parent_id = ? WHERE parent_id = ?', [up, id])
       this.db.run('DELETE FROM media_folders WHERE id = ?', [id])
     })
   }
 
-  /** Mueve archivos a una carpeta de esa biblioteca (null = fuera de carpetas). Los que no encajan se dejan como están. */
-  move(ids: string[], lib: MediaLib, folderId: string | null): number {
-    const folder = folderId ? this.db.get<{ place: FolderPlace }>('SELECT place FROM media_folders WHERE id = ?', [folderId]) : null
+  /** Mueve cosas a una carpeta de su biblioteca (null = fuera de carpetas). Las que no encajan se dejan como están. */
+  move(ids: string[], lib: FolderLib, folderId: string | null): number {
+    const folder = folderId ? this.folder(folderId) : null
     if (folderId && !folder) throw new Error('Esa carpeta ya no existe')
     let n = 0
+    if (lib === 'feeds' || lib === 'timers') {
+      if (folder && folder.place !== lib) return 0
+      for (const id of ids) n += this.db.run(`UPDATE ${lib} SET folder_id = ? WHERE id = ?`, [folderId, id]).changes
+      return n
+    }
     for (const id of ids) {
       const m = this.get(id)
       if (!m || (folder && folder.place !== placeFor(lib, m.kind))) continue
@@ -109,7 +137,6 @@ export class MediaRepo {
     }
     return n
   }
-
   /** Marca un elemento como fondo en línea de GOD'S FAM MEDIA (o lo desmarca con null). */
   setOnline(id: string, spec: string | null): void {
     if (spec !== null && !LIVE_SPEC.test(spec)) throw new Error('Fondo en línea no válido')
