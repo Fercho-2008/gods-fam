@@ -115,3 +115,10 @@ mujer-orando-pared, silueta-atardecer.
 - ⏳ La Release `media` se crea la primera vez que se sube a `main` un cambio en `resources/media` (o a mano desde
   Actions → «Publicar galería MEDIA»). Hasta entonces se usa la galería del programa.
 - ⏳ Temporizadores con diseño propio, vídeos de bienvenida/anuncios (textos, logo, fecha, música), más diseños.
+
+## Rev 8 (27-12-2026): fondos 3D
+- Ocho fondos móviles 3D (hyperdrive, chrome-storm, mechanical-pulse, solar-vortex, silk-cyclone, gravity-waves, portal-shift, energy-torrent). El usuario descartó Crystal Explosion y Morphing Geometry.
+- Base común en core.js: `GF.GL3D` (cámara, estudio, `lit`, `finish` con zona de lectura y exposición 1,6: el usuario pidió brillo pero sin quemar, lleva letra encima), `U[64]` con `opts.uniforms`, `opts.live` (tamaño en línea propio) y `opts.blur` (desenfoque solo al crear el vídeo, `GF.rendering`).
+- Todo depende de PH; lo que depende del número de pieza/marco usa múltiplos de TAU/NC para que el bucle de 30 s enlace. `durations: [30, 60]` en el diseño limita las duraciones de la galería.
+- Coste en directo medido (en línea): 10-31 ms por fotograma. OJO: comprobar NaN en campos de altura (Gravity Waves daba aros negros por falsos choques).
+- Galería: selector «Guardar en» Fondos/Medios (`st.lib`); el programa ya lo admitía (ShopSaveSchema).
