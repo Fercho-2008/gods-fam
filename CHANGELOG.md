@@ -4,6 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+### GOD'S FAM MEDIA rev 9 (llega sin actualizar el programa)
+- Cada fondo móvil aparece también en «Fondos fijos» como imagen (también los que se añadan en el futuro).
+- «Momento de la imagen»: la galería busca los 8 mejores instantes del fondo y marca el recomendado (el que mejor deja
+  leer la letra); se elige con un clic y la imagen se guarda exactamente así.
+
 ### GOD'S FAM MEDIA rev 8 (llega sin actualizar el programa)
 - Ocho fondos móviles 3D con mucho movimiento real: Hyperdrive, Chrome Storm, Mechanical Pulse, Solar Vortex,
   Silk Cyclone, Gravity Waves, Portal Shift y Energy Torrent. Bucles de 30 s sin saltos (vídeos de 30 o 60 s),

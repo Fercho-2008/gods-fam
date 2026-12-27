@@ -742,7 +742,7 @@ vec3 finish(vec3 col, vec2 p, float calm){
     if (d.prepare) await d.prepare(o.opts)
     const canvas = new OffscreenCanvas(o.width, o.height)
     const ctx = canvas.getContext('2d', { alpha: false })
-    GF.drawFrame(d, ctx, o.width, o.height, d.stillAt || 0, o.stops, o.opts)
+    GF.drawFrame(d, ctx, o.width, o.height, o.at != null ? o.at : d.stillAt || 0, o.stops, o.opts)
     const blob = await canvas.convertToBlob({ type: 'image/png' })
     return new Uint8Array(await blob.arrayBuffer())
   }

@@ -205,6 +205,70 @@
     const len = st.sel.length(videoOpts())
     return (((t - preview.started) % len) + len) % len
   }
+  /*
+   * Momentos de una imagen sacada de un fondo móvil (d.from): prueba 24 instantes de la vuelta en pequeño y se queda
+   * con los 8 mejores. Puntúa el detalle y el contraste y castiga el centro demasiado claro (ahí va la letra) o la
+   * imagen demasiado oscura. Se calcula una vez por diseño con sus primeros colores.
+   */
+  function momentsOf(d) {
+    if (!d.from || !d.span) return null
+    if (d._moments) return d._moments
+    const W = 96, H = 54, N = 24
+    const c = new OffscreenCanvas(W, H)
+    const g = c.getContext('2d', { alpha: false, willReadFrequently: true })
+    const cand = []
+    for (let i = 0; i < N; i++) {
+      const t = ((i + 0.5) / N) * d.span
+      GF.drawFrame(d, g, W, H, t, d.palettes[0].stops)
+      const px = g.getImageData(0, 0, W, H).data
+      const L = new Float32Array(W * H)
+      for (let k = 0; k < W * H; k++) L[k] = (0.3 * px[k * 4] + 0.59 * px[k * 4 + 1] + 0.11 * px[k * 4 + 2]) / 255
+      let m = 0, m2 = 0, gr = 0, mc = 0, nc = 0
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const v = L[y * W + x]
+          m += v
+          m2 += v * v
+          if (x + 1 < W) gr += Math.abs(L[y * W + x + 1] - v)
+          if (y + 1 < H) gr += Math.abs(L[(y + 1) * W + x] - v)
+          if (x > W * 0.25 && x < W * 0.75 && y > H * 0.3 && y < H * 0.7) (mc += v), nc++
+        }
+      const n = W * H
+      m /= n
+      const sd = Math.sqrt(Math.max(0, m2 / n - m * m))
+      gr /= n
+      mc /= nc
+      const score = sd + 2.5 * gr - 2 * Math.max(0, mc - 0.42) - 3 * Math.max(0, 0.1 - m)
+      cand.push({ t, score })
+    }
+    // los 8 mejores, separados entre sí (que no sean casi iguales), ordenados en el tiempo
+    const best = []
+    for (const c2 of cand.slice().sort((a, b) => b.score - a.score)) {
+      if (best.length >= 8) break
+      if (best.every((b) => Math.abs(b.t - c2.t) >= d.span / N * 1.5)) best.push(c2)
+    }
+    const top = best[0]
+    const list = best.sort((a, b) => a.t - b.t).map((b) => ({ t: b.t, rec: b === top }))
+    d._moments = { list, rec: list.findIndex((x) => x.rec) }
+    return d._moments
+  }
+  /** Instante que se ve y se descarga: el elegido entre los momentos o el fijo del diseño. */
+  const stillT = () => {
+    const mo = st.sel && momentsOf(st.sel)
+    return mo ? mo.list[st.at].t : (st.sel && st.sel.stillAt) || 0
+  }
+  function renderMoments(d) {
+    const mo = momentsOf(d)
+    $('d-at-field').hidden = !mo
+    if (!mo) return
+    $('d-at').replaceChildren(
+      ...mo.list.map((m, i) => {
+        const cv = h('canvas', { width: '192', height: '108' })
+        GF.drawFrame(d, cv.getContext('2d', { alpha: false }), 192, 108, m.t, currentStops())
+        return h('button', { 'aria-pressed': String(i === st.at), title: m.rec ? 'Recomendada' : `Opción ${i + 1}`, onclick: () => ((st.at = i), renderMoments(d), paint(preview, stillT())) }, cv, h('span', { text: m.rec ? 'Recomendada' : `Opción ${i + 1}` }))
+      })
+    )
+  }
   const currentStops = () => (st.pal < 0 ? st.custom.slice() : st.sel.palettes[st.pal].stops)
   const colorName = () => (st.pal < 0 ? 'tu color' : st.sel.palettes[st.pal].name.toLowerCase())
   function openDetail(d) {
@@ -213,6 +277,8 @@
     st.dur = 30
     st.lib = null
     preview.design = d
+    const mo = momentsOf(d)
+    st.at = mo ? mo.rec : 0
     st.script = 0
     preview.opts = isTimer(d) ? timerOpts : isVideo(d) ? videoOpts : null
     preview.clock = isTimer(d) ? timerClock : isVideo(d) ? videoClock : null
@@ -232,7 +298,7 @@
     renderDetail()
     requestAnimationFrame(() => {
       sizeCanvas(preview.canvas, 1280)
-      paint(preview, d.stillAt || 0)
+      paint(preview, stillT())
       if (isMotion(d)) {
         live.add(preview)
         kick()
@@ -297,6 +363,7 @@
     )
     $('d-custom').hidden = st.pal >= 0
     // los fondos 3D dan una vuelta cada 30 s: un vídeo de 15 s cortaría el bucle, por eso solo ofrecen 30 y 60
+    renderMoments(d)
     $('d-lib-field').hidden = isTimer(d) || isVideo(d)
     pills($('d-lib'), [{ label: 'Fondos', lib: 'backgrounds' }, { label: 'Medios', lib: 'media' }], (it) => it.lib === libOf(d), (it) => ((st.lib = it.lib), renderDetail()))
     pills($('d-dur'), (st.sel.durations || DURATIONS).map((s) => ({ label: `${s} s`, s })), (it) => it.s === st.dur, (it) => ((st.dur = it.s), renderDetail()))
@@ -323,12 +390,12 @@
   function setPal(i) {
     st.pal = i
     renderDetail()
-    paint(preview, st.sel.stillAt || 0)
+    paint(preview, stillT())
   }
   for (const [i, id] of [[0, 'd-c1'], [1, 'd-c2']]) {
     $(id).addEventListener('input', (e) => {
       st.custom[i] = e.target.value
-      paint(preview, st.sel.stillAt || 0)
+      paint(preview, stillT())
     })
   }
   const setLyrics = (on) => {
@@ -352,7 +419,7 @@
   new ResizeObserver(() => {
     if (!st.sel) return
     sizeCanvas(preview.canvas, 1280)
-    paint(preview, st.sel.stillAt || 0)
+    paint(preview, stillT())
   }).observe($('d-stage'))
 
   // ───────────── descargar = crear el archivo en el color elegido y guardarlo en la biblioteca
@@ -383,7 +450,7 @@
         ? await GF.renderVideo(d, { ...opts, seconds: st.min * 60 + TIMER_HOLD, opts: timerOpts(), bitrate: TIMER_BITRATE[q.h] }, prog, signal)
         : isMotion(d)
           ? await GF.renderVideo(d, { ...opts, seconds: st.dur }, prog, signal)
-          : await GF.renderImage(d, opts)
+          : await GF.renderImage(d, { ...opts, at: stillT() })
       if (signal.cancelled) throw new Error('cancelado')
       $('busy-t').textContent = 'Guardando en tu biblioteca…'
       await shop.save({ kind: isMotion(d) ? 'video' : 'image', lib: libOf(d), name, ext: isMotion(d) ? 'webm' : 'png', loop: !isTimer(d) && !isVideo(d) }, bytes)

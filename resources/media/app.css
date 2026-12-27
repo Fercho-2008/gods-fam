@@ -84,6 +84,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 .pills button { padding: 9px 16px; border-radius: 8px; border: 1px solid #3a3f48; background: transparent; color: #c9ccd2; font-size: 13px; }
 .pills button[aria-pressed="true"] { border-color: #fff; color: #fff; font-weight: 700; }
 .note { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+/* momento de la imagen (fondos fijos sacados de los móviles) */
+.moments { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.moments button { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 12px; text-align: left; }
+.moments canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15); display: block; }
+.moments button[aria-pressed="true"] { color: #fff; font-weight: 700; }
+.moments button[aria-pressed="true"] canvas { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #fff; }
+.moments-hint { margin: 0 0 10px; font-size: 13px; color: #c9ccd2; }
 
 .busy { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
 .busy-card { width: 420px; max-width: 90vw; padding: 26px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); text-align: center; }
