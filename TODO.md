@@ -7,6 +7,8 @@
 - 🟡 Vídeo «Entre líneas»: la palabra resaltada solo en versículos reales, sacados de las Biblias instaladas en el PC
   (`shop:verses` → `BiblesRepo.wordContexts`); si no sale en la Biblia, va como título encima de versículos reales.
   Necesita el programa nuevo (con uno antiguo usa el texto de muestra incluido).
+  **Decisión del usuario (27-12-2026): NO publicar «Entre líneas» en MEDIA (push a main) hasta publicar esta versión
+  del programa; salen juntos.** Está en `jarvis` (designs/entre-lineas.js registrado en index.html y live.html).
 - ⏳ Pestaña del reloj: arriba a la izquierda «Proyectar a las…»: eliges una hora y algo (canción, vídeo, imagen…) y se
   proyecta solo al llegar esa hora. Que funcione también con temporizadores (p. ej. lanzar la cuenta atrás a una hora).
 
