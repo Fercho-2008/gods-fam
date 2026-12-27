@@ -6,6 +6,7 @@ import type { ParsedBible } from '../bible/ewb'
 import { formatReference, parseReference } from '../bible/reference'
 import { type Db, nowIso } from '../db'
 import { toFtsQuery } from './songs'
+import { findWord, spread, type WordContext } from '@shared/wordVerse'
 
 interface VerseRow { book: number; chapter: number; verse: number; verse_to: number; text: string }
 const toVerse = (r: VerseRow): BibleVerse => ({ book: r.book, chapter: r.chapter, verse: r.verse, verseTo: r.verse_to, text: r.text })
@@ -158,6 +159,66 @@ export class BiblesRepo {
       })
     if (!hits.length) return { kind: 'none', message: `No se encontró «${q}» en esta traducción` }
     return { kind: 'words', hits, total }
+  }
+
+  // ---------- palabra en versículos reales (vídeo «Entre líneas» de MEDIA) ----------
+
+  /** Versículos de alrededor (hasta 6 antes y 6 después) unidos con su número, y dónde empieza el versículo pedido. */
+  private context(bibleId: string, book: number, chapter: number, verse: number): { ctx: string; start: number } {
+    const rows = this.db.all<VerseRow>(
+      'SELECT book, chapter, verse, verse_to, text FROM bible_verses WHERE bible_id = ? AND book = ? AND chapter = ? AND verse BETWEEN ? AND ? ORDER BY verse',
+      [bibleId, book, chapter, verse - 6, verse + 6]
+    )
+    let ctx = ''
+    let start = 0
+    for (const r of rows) {
+      if (ctx) ctx += ' '
+      ctx += `${r.verse} `
+      if (r.verse === verse) start = ctx.length
+      ctx += r.text.replace(/\s+/g, ' ').trim()
+    }
+    return { ctx, start }
+  }
+
+  /**
+   * Hasta max trozos de la Biblia donde sale la palabra entera (sin mirar mayúsculas ni acentos), repartidos por
+   * toda la Biblia. Si casi no sale, admite también el plural. Solo lee.
+   */
+  wordContexts(bibleId: string, word: string, max = 24): WordContext[] {
+    const fts = toFtsQuery(word)
+    if (!fts) return []
+    const abbrev = this.get(bibleId).abbrev
+    const names = new Map(this.books(bibleId).map((b) => [b.number, b.name]))
+    const rows = this.db.all<VerseRow>(
+      `SELECT v.book, v.chapter, v.verse, v.verse_to, v.text FROM bible_fts f JOIN bible_verses v ON v.id = f.rowid
+       WHERE bible_fts MATCH ? AND v.bible_id = ? ORDER BY v.book, v.chapter, v.verse LIMIT 3000`,
+      [fts, bibleId]
+    )
+    let hits = rows.filter((r) => findWord(r.text, word))
+    let plural = false
+    if (hits.length < 4) {
+      hits = rows.filter((r) => findWord(r.text, word, true))
+      plural = true
+    }
+    return spread(hits, max).flatMap((r) => {
+      const { ctx, start } = this.context(bibleId, r.book, r.chapter, r.verse)
+      const m = findWord(ctx.slice(start), word, plural)
+      if (!m) return []
+      return [{ ctx, at: start + m.at, len: m.len, ref: `${formatReference(names.get(r.book) ?? `Libro ${r.book}`, r.chapter, r.verse, r.verse_to)} (${abbrev})` }]
+    })
+  }
+
+  /** Trozos de relleno (capítulos conocidos) para las páginas sin palabra. */
+  fillContexts(bibleId: string): WordContext[] {
+    const abbrev = this.get(bibleId).abbrev
+    const names = new Map(this.books(bibleId).map((b) => [b.number, b.name]))
+    // Génesis 1, Salmos 23, 91 y 139, Isaías 40, Mateo 5, Juan 1 y 3, Romanos 8, 1 Corintios 13, Hebreos 11, Apocalipsis 21
+    const refs: [number, number][] = [[1, 1], [19, 23], [19, 91], [19, 139], [23, 40], [40, 5], [43, 1], [43, 3], [45, 8], [46, 13], [58, 11], [66, 21]]
+    return refs.flatMap(([b, c]) => {
+      if (!names.has(b)) return []
+      const { ctx } = this.context(bibleId, b, c, 7)
+      return ctx ? [{ ctx, at: -1, len: 0, ref: `${names.get(b)} ${c} (${abbrev})` }] : []
+    })
   }
 
   // ---------- recientes y favoritos ----------

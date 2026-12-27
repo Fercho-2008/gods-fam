@@ -271,6 +271,14 @@
   }
   const currentStops = () => (st.pal < 0 ? st.custom.slice() : st.sel.palettes[st.pal].stops)
   const colorName = () => (st.pal < 0 ? 'tu color' : st.sel.palettes[st.pal].name.toLowerCase())
+  /** Vídeos que necesitan datos antes de dibujarse (p. ej. versículos reales): se piden al abrir y al cambiar textos. */
+  let prepTimer = 0
+  function prepareSoon(now) {
+    clearTimeout(prepTimer)
+    const d = st.sel
+    if (!d || !d.prepare || !isVideo(d)) return
+    prepTimer = setTimeout(() => d.prepare(videoOpts()).then(() => st.sel === d && reduce.matches && paint(preview, nowT)), now ? 0 : 450)
+  }
   function openDetail(d) {
     st.sel = d
     st.pal = 0
@@ -297,6 +305,7 @@
     $('d-dur-field').hidden = !isMotion(d) || isTimer(d) || isVideo(d)
     if (isVideo(d)) renderLines()
     renderDetail()
+    prepareSoon(true)
     requestAnimationFrame(() => {
       sizeCanvas(preview.canvas, 1280)
       paint(preview, stillT())
@@ -335,6 +344,7 @@
             mine[i][key] = e.target.value
             if (reduce.matches) paint(preview, nowT)
             renderDetail()
+            prepareSoon()
           }
         })
       )
@@ -357,6 +367,7 @@
         preview.started = nowT
         renderLines()
         renderDetail()
+        prepareSoon(true)
       })
     $('d-swatches').replaceChildren(
       ...d.palettes.map((p, i) =>
@@ -447,6 +458,7 @@
     try {
       const opts = { width: q.w, height: q.h, stops: currentStops() }
       const vo = isVideo(d) ? videoOpts() : null
+      if (vo && d.prepare) await d.prepare(vo)
       const bytes = vo
         ? await GF.renderVideo(d, { ...opts, seconds: d.length(vo), opts: vo }, prog, signal)
         : isTimer(d)

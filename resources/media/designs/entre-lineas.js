@@ -38,8 +38,6 @@
     '19 Así que ya no sois extranjeros ni advenedizos, sino juntamente ciudadanos con los santos, y domésticos de Dios.',
     '22 Es por la misericordia de Jehová que no somos consumidos, porque nunca decayeron sus misericordias. 23 Nuevas son cada mañana; grande es tu fidelidad.'
   ]
-  const WORDS = VERSES.join(' ').split(/\s+/)
-  const NW = WORDS.length
 
   const SCRIPTS = [
     {
@@ -168,11 +166,45 @@
   }
 
   /*
+   * Texto de las páginas: SIEMPRE versículos reales donde la palabra sale de verdad (decisión del usuario: nada de
+   * meter la palabra en mitad de otra frase). Con un GOD'S FAM que lo permite, se buscan en la Biblia que usa la
+   * iglesia (gfShop.verses); si no, en los versículos de muestra de arriba. Si la palabra no sale en la Biblia, la
+   * página la pone como título, con versículos reales alrededor.
+   */
+  const BUILTIN = VERSES.join(' ')
+  const SRC = { words: Object.create(null), fill: [], bible: '' }
+  const foldS = (t) => t.normalize('NFC').split('').map((c) => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().charAt(0) || c).join('')
+  const isL = (c) => !!c && /[\p{L}\p{N}]/u.test(c)
+  function occurrences(text, word, max) {
+    const t = foldS(text)
+    const w = foldS(word.trim())
+    const out = []
+    if (!w) return out
+    for (let i = t.indexOf(w); i >= 0 && out.length < max; i = t.indexOf(w, i + 1)) if (!isL(t[i - 1]) && !isL(t[i + w.length])) out.push({ ctx: text, at: i, len: w.length, ref: '' })
+    return out
+  }
+  const contextsFor = (kw) => SRC.words[kw] || occurrences(BUILTIN, kw, 24)
+  const fillFor = (n) => (SRC.fill.length ? SRC.fill[n % SRC.fill.length].ctx : BUILTIN)
+  const toks = new Map()
+  function tokensOf(text) {
+    let t = toks.get(text)
+    if (t) return t
+    if (toks.size > 300) toks.clear()
+    t = []
+    const re = /\S+/g
+    let m
+    while ((m = re.exec(text))) t.push({ t: m[0], i: m.index })
+    toks.set(text, t)
+    return t
+  }
+
+  /*
    * Página: lista de trozos de texto colocados respecto a la palabra (que queda siempre en el centro de la pantalla).
    * Medidas en «altos de pantalla». Cada página tiene un estilo distinto, como en un montaje de recortes:
    *  - cerca: texto normal muy grande que se sale por los lados
-   *  - cita: cita grande en negrita entre comillas, con un párrafo pequeño encima y debajo y una raya fina
+   *  - cita: el versículo en negrita entre comillas, con un párrafo pequeño encima y debajo, una raya fina y la cita
    *  - cursiva: como «cerca» pero en cursiva negrita
+   *  - título: la palabra no sale en la Biblia; va sola en negrita, con versículos alrededor
    */
   const FONTS = { n: '400', b: '700', bi: 'italic 700', i: 'italic 400' }
   const fontOf = (k, px) => `${FONTS[k]} ${px}px ${SERIF}`
@@ -184,80 +216,195 @@
     if (pages.size > 400) pages.clear()
     const rnd = GF.rand(1000 + seed * 7919)
     const roll = rnd()
-    const style = force || (seed === 0 ? 'cerca' : roll < 0.45 ? 'cerca' : roll < 0.8 ? 'cita' : 'cursiva')
-    let idx = Math.floor(rnd() * NW)
-    const next = () => WORDS[idx++ % NW]
+    const list = kw ? contextsFor(kw) : []
+    const titled = !!kw && !list.length
+    const style = titled ? 'titulo' : force || (seed === 0 ? 'cerca' : roll < 0.45 ? 'cerca' : roll < 0.8 ? 'cita' : 'cursiva')
     const sp = (k) => ww('\u00a0', k)
-    /** Una línea de hasta Lu unidades (a 100 px) en la letra k. */
-    const greedy = (k, Lu) => {
-      const out = []
-      let wd = 0
-      for (;;) {
-        const word = next()
-        const add = (out.length ? sp(k) : 0) + ww(word, k)
-        if (out.length && wd + add > Lu) {
-          idx--
-          break
-        }
-        out.push(word)
-        wd += add
-      }
-      return out.join(' ')
-    }
+    const wOf = (t, k) => t.split(' ').reduce((a, x, i) => a + (i ? sp(k) : 0) + ww(x, k), 0)
     const runs = []
     let kwRun = null
-    if (style === 'cita') {
+    /** Líneas seguidas de una lista de palabras (de i en adelante), de hasta Lu unidades. */
+    const forward = (T, i, k, Lu, n) => {
+      const lines = []
+      while (lines.length < n && i < T.length) {
+        const out = []
+        let wd = 0
+        while (i < T.length) {
+          const add = (out.length ? sp(k) : 0) + ww(T[i].t, k)
+          if (out.length && wd + add > Lu) break
+          out.push(T[i++].t)
+          wd += add
+        }
+        lines.push(out.join(' '))
+      }
+      return lines
+    }
+    /** Las n líneas que acaban justo antes de la palabra i (para el texto de encima), de arriba abajo. */
+    const backward = (T, i, k, Lu, n) => {
+      const lines = []
+      while (lines.length < n && i >= 0) {
+        const out = []
+        let wd = 0
+        while (i >= 0) {
+          const add = (out.length ? sp(k) : 0) + ww(T[i].t, k)
+          if (out.length && wd + add > Lu) break
+          out.unshift(T[i--].t)
+          wd += add
+        }
+        lines.unshift(out.join(' '))
+      }
+      return lines
+    }
+    // el trozo con la palabra (cada página uno distinto) y la palabra partida en signo-antes / palabra / signo-después
+    const c = list.length ? list[seed % list.length] : null
+    let T = null
+    let m = -1
+    let pre = ''
+    let word = kw
+    let post = ''
+    if (c) {
+      T = tokensOf(c.ctx)
+      m = T.findIndex((x) => x.i <= c.at && c.at < x.i + x.t.length)
+      const tk = T[m]
+      pre = tk.t.slice(0, c.at - tk.i)
+      word = c.ctx.substr(c.at, c.len)
+      post = tk.t.slice(c.at - tk.i + c.len)
+    }
+    if (style === 'titulo') {
+      // la palabra sola, en negrita, como el título de una sección; versículos reales encima y debajo
+      const k = 'b'
+      const s = size || FS * 1.1
+      const kwW = ww(word, k)
+      kwRun = { f: k, s, x: -((kwW / 2) * s) / 100, y: s * 0.33, t: word, w: kwW, d: 0 }
+      const F = tokensOf(fillFor(seed))
+      const s2 = FS * (0.7 + rnd() * 0.25)
+      const lead2 = s2 * 1.55
+      const Lu = (ratio * 1.25 * 100) / s2
+      const x0 = -ratio * (0.55 + rnd() * 0.15)
+      const cut = Math.floor(F.length * (0.3 + rnd() * 0.3))
+      const above = backward(F, cut - 1, 'n', Lu, 4)
+      above.forEach((t, j) => runs.push({ f: 'n', s: s2, x: x0, y: -s * 0.9 - (above.length - 1 - j) * lead2, t, d: 1 + (above.length - 1 - j) * 0.9 }))
+      forward(F, cut, 'n', Lu, 4).forEach((t, j) => runs.push({ f: 'n', s: s2, x: x0, y: s * 1.3 + s2 * 0.8 + j * lead2, t, d: 1 + j * 0.9 }))
+    } else if (style === 'cita' && c) {
       const k = rnd() < 0.5 ? 'b' : 'bi'
       const s = FS * (0.95 + rnd() * 0.25)
       const lead = s * 1.13
       const colU = (ratio * 0.6 * 100) / s
-      const q = ww('\u201c', k)
-      const kwW = kw ? ww(kw, k) : 0
-      const x0 = -((q + kwW / 2) * s) / 100
-      runs.push({ f: k, s, x: x0, y: s * 0.33, t: '\u201c', d: 0 })
-      kwRun = { f: k, s, x: x0 + (q * s) / 100, y: s * 0.33, t: kw, w: kwW, d: 0 }
-      const restU = colU - q - kwW - sp(k)
-      runs.push({ f: k, s, x: kwRun.x + ((kwW + sp(k)) * s) / 100, y: s * 0.33, t: greedy(k, restU), d: 0.25 })
-      const nq = 2 + Math.floor(rnd() * 2)
-      for (let j = 1; j <= nq; j++) runs.push({ f: k, s, x: x0, y: j * lead + s * 0.33, t: greedy(k, colU) + (j === nq ? '\u201d' : ''), d: j * 0.7 })
-      // párrafo pequeño encima, raya fina y otro debajo
+      // la cita: unas palabras antes de la palabra y bastantes después, entre comillas
+      const qs = Math.max(0, m - Math.floor(rnd() * 4))
+      const qe = Math.min(T.length - 1, m + 9 + Math.floor(rnd() * 8))
+      const words = []
+      for (let i = qs; i <= qe; i++) words.push(i === m ? { pre, w: word, post } : { t: T[i].t })
+      words[0].t != null ? (words[0].t = '\u201c' + words[0].t) : (words[0].pre = '\u201c' + words[0].pre)
+      const last = words[words.length - 1]
+      last.t != null ? (last.t += '\u201d') : (last.post += '\u201d')
+      const wid = (x) => (x.t != null ? ww(x.t, k) : ww(x.pre, k) + ww(x.w, k) + ww(x.post, k))
+      const lines = []
+      let cur = []
+      let wd = 0
+      for (const x of words) {
+        const add = (cur.length ? sp(k) : 0) + wid(x)
+        if (cur.length && wd + add > colU) {
+          lines.push(cur)
+          cur = []
+          wd = 0
+        }
+        wd += (cur.length ? sp(k) : 0) + wid(x)
+        cur.push(x)
+      }
+      if (cur.length) lines.push(cur)
+      const L = lines.findIndex((ln) => ln.some((x) => x.w != null))
+      const lnK = lines[L]
+      const iK = lnK.findIndex((x) => x.w != null)
+      const beforeTxt = lnK.slice(0, iK).map((x) => x.t).join(' ')
+      const bw = beforeTxt ? wOf(beforeTxt, k) + sp(k) : 0
+      const kwW = ww(word, k)
+      const x0 = -((bw + ww(pre, k) + kwW / 2) * s) / 100
+      const kx = x0 + ((bw + ww(pre, k)) * s) / 100
+      const sc = s / 100
+      const yOf = (j) => (j - L) * lead + s * 0.33
+      lines.forEach((ln, j) => {
+        if (j === L) return
+        runs.push({ f: k, s, x: x0, y: yOf(j), t: ln.map((x) => (x.t != null ? x.t : x.pre + x.w + x.post)).join(' '), d: Math.abs(j - L) * 0.7 })
+      })
+      if (beforeTxt || pre) runs.push({ f: k, s, x: x0, y: yOf(L), t: (beforeTxt ? beforeTxt + ' ' : '') + pre, d: 0 })
+      kwRun = { f: k, s, x: kx, y: yOf(L), t: word, w: kwW, d: 0 }
+      const restTxt = lnK.slice(iK + 1).map((x) => x.t).join(' ')
+      if (post || restTxt) runs.push({ f: k, s, x: kx + (post ? kwW * sc : (kwW + sp(k)) * sc), y: yOf(L), t: post + (post && restTxt ? ' ' : '') + restTxt, d: 0.25 })
+      // párrafo pequeño encima (lo que va antes en la Biblia), raya fina, la cita y el párrafo de después
       const s2 = FS * 0.33
       const lead2 = s2 * 1.5
       const col2 = (colU * s) / s2
-      runs.push({ rule: true, x: x0, y: -s * 0.98, w: (colU * s) / 100, d: 0.9 })
-      for (let j = 0; j < 9; j++) runs.push({ f: 'n', s: s2, x: x0, y: -s * 1.3 - j * lead2, t: greedy('n', col2), d: 1.3 + j * 0.35 })
-      const y2 = nq * lead + s * 0.33 + s * 0.9
-      runs.push({ f: 'i', s: s2 * 0.85, x: x0, y: y2, t: greedy('i', col2 * 1.1), d: 1.6 })
-      for (let j = 1; j < 7; j++) runs.push({ f: 'n', s: s2, x: x0, y: y2 + s2 * 0.8 + j * lead2, t: greedy('n', col2), d: 1.8 + j * 0.35 })
+      const top = yOf(0) - s
+      runs.push({ rule: true, x: x0, y: top + s * 0.02, w: colU * sc, d: 0.9 })
+      const above = backward(T, qs - 1, 'n', col2, 9)
+      above.forEach((t, j) => runs.push({ f: 'n', s: s2, x: x0, y: top - s * 0.3 - (above.length - 1 - j) * lead2, t, d: 1.3 + (above.length - 1 - j) * 0.35 }))
+      const y2 = yOf(lines.length - 1) + s * 0.9
+      if (c.ref) runs.push({ f: 'i', s: s2 * 1.15, x: x0, y: y2, t: c.ref, d: 1.2 })
+      forward(T, qe + 1, 'n', col2, 7).forEach((t, j) => runs.push({ f: 'n', s: s2, x: x0, y: y2 + s2 * 0.9 + (j + 1) * lead2, t, d: 1.8 + j * 0.35 }))
     } else {
+      // cerca / cursiva (y páginas sin palabra: texto de relleno)
       const k = style === 'cursiva' ? 'bi' : 'n'
-      const s = style === 'columna' ? FS * (0.36 + rnd() * 0.08) : style === 'cursiva' ? FS * 1.05 : size || (seed === 0 ? FS : FS * (0.85 + rnd() * 0.45))
+      const s = style === 'cursiva' ? FS * 1.05 : size || (seed === 0 ? FS : FS * (0.85 + rnd() * 0.45))
+      const sc = s / 100
       const lead = s * (1.52 + rnd() * 0.12)
-      const Lu = ((style === 'columna' ? 0.72 + rnd() * 0.2 : 1.32) * ratio * 100) / s
-      const kwW = kw ? ww(kw, k) : 0
+      const Lu = (1.32 * ratio * 100) / s
       const n = Math.ceil(0.55 / lead) + 1
-      const lines = []
-      for (let j = -n; j <= -1; j++) lines.push({ j, t: greedy(k, Lu) })
-      const target = Lu * (style === 'columna' ? 0.2 + rnd() * 0.5 : 0.46 + rnd() * 0.1)
-      const before = []
-      let bw = 0
-      while (bw < target) {
-        const word = next()
-        bw += (before.length ? sp(k) : 0) + ww(word, k)
-        before.push(word)
+      if (!c) {
+        const F = tokensOf(fillFor(seed))
+        const x0 = -ratio * (0.6 + rnd() * 0.1)
+        forward(F, Math.floor(F.length * rnd() * 0.4), k, Lu, 2 * n + 1).forEach((t, j) => runs.push({ f: k, s, x: x0, y: (j - n) * lead + s * 0.33, t, d: Math.abs(j - n) }))
+      } else {
+        // línea de la palabra: palabras de antes hasta llenar algo menos de media línea, la palabra y las de después
+        const target = Lu * (0.46 + rnd() * 0.1)
+        let i = m - 1
+        const before = []
+        let bw = 0
+        while (i >= 0 && bw < target) {
+          bw += (before.length ? sp(k) : 0) + ww(T[i].t, k)
+          before.unshift(T[i--].t)
+        }
+        const gap = before.length ? sp(k) : 0
+        const kwW = ww(word, k)
+        const x0 = -((bw + gap + ww(pre, k) + kwW / 2) * sc)
+        const kx = x0 + (bw + gap + ww(pre, k)) * sc
+        if (before.length || pre) runs.push({ f: k, s, x: x0, y: s * 0.33, t: before.join(' ') + (before.length ? ' ' : '') + pre, d: 0 })
+        kwRun = { f: k, s, x: kx, y: s * 0.33, t: word, w: kwW, d: 0 }
+        let j2 = m + 1
+        const after = []
+        let aw = bw + gap + ww(pre, k) + kwW + ww(post, k)
+        while (j2 < T.length && aw < Lu) {
+          aw += sp(k) + ww(T[j2].t, k)
+          after.push(T[j2++].t)
+        }
+        const rest = post + (post && after.length ? ' ' : '') + after.join(' ')
+        if (rest) runs.push({ f: k, s, x: kx + (post ? kwW * sc : (kwW + sp(k)) * sc), y: s * 0.33, t: rest, d: 0 })
+        const above = backward(T, i, k, Lu, n)
+        above.forEach((t, j) => runs.push({ f: k, s, x: x0, y: -(above.length - j) * lead + s * 0.33, t, d: above.length - j }))
+        forward(T, j2, k, Lu, n).forEach((t, j) => runs.push({ f: k, s, x: x0, y: (j + 1) * lead + s * 0.33, t, d: j + 1 }))
       }
-      const x0 = -((bw + sp(k) + kwW / 2) * s) / 100
-      const kx = x0 + ((bw + sp(k)) * s) / 100
-      runs.push({ f: k, s, x: x0, y: s * 0.33, t: before.join(' '), d: 0 })
-      kwRun = { f: k, s, x: kx, y: s * 0.33, t: kw, w: kwW, d: 0 }
-      runs.push({ f: k, s, x: kx + ((kwW + sp(k)) * s) / 100, y: s * 0.33, t: greedy(k, Lu - bw - kwW - 2 * sp(k)), d: 0 })
-      for (let j = 1; j <= n; j++) lines.push({ j, t: greedy(k, Lu) })
-      const dk = style === 'columna' ? 0.4 : 1
-      for (const ln of lines) runs.push({ f: k, s, x: x0, y: ln.j * lead + s * 0.33, t: ln.t, d: Math.abs(ln.j) * dk })
     }
     pg = { runs, kw: kwRun, style, tint: (rnd() - 0.5) * 0.08, lightX: rnd(), inkA: 0.8 + rnd() * 0.18 }
     pages.set(key, pg)
     return pg
+  }
+
+  /** Pide a GOD'S FAM los versículos reales de las palabras del guion (antes de enseñar o crear el vídeo). */
+  async function prepare(opts) {
+    if (!window.gfShop || typeof window.gfShop.verses !== 'function') return
+    const want = plan(opts).flatMap((s) => (s.layout === 'match' ? [String(s.text || '').trim()] : s.layout === 'burst' ? [s.kw] : [])).filter(Boolean)
+    const missing = want.filter((w) => !SRC.words[w])
+    if (!missing.length && SRC.fill.length) return
+    try {
+      const r = await window.gfShop.verses(missing.length ? missing : want.slice(0, 1))
+      if (!r) return
+      Object.assign(SRC.words, r.words || {})
+      if (r.fill && r.fill.length) SRC.fill = r.fill
+      SRC.bible = r.bible || ''
+      pages.clear()
+    } catch {
+      /* sin Biblias o programa antiguo: se queda el texto de muestra */
+    }
   }
   /** Trazo de rotulador: bordes un poco irregulares; p = cuánto se ha pintado (de izquierda a derecha). */
   function marker(g, x, y, wd, ht, p, C, seed, onLight) {
@@ -667,6 +814,7 @@
     stillAt: 1.6,
     scripts: SCRIPTS,
     length: lengthOf,
+    prepare,
     palettes: [
       { name: 'Clásico', stops: ['#efe9dc', '#1d1a16', '#f7d531', '#1b1a1f'] },
       { name: 'Blanco', stops: ['#f7f6f2', '#141414', '#ffd83a', '#16171b'] },

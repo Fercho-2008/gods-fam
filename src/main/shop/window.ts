@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { app, BrowserWindow, dialog, ipcMain, nativeImage, protocol, type IpcMainInvokeEvent } from 'electron'
 import type { Database } from '@database/index'
 import { SHOP_ORIGIN, SHOP_SAVE_MAX, SHOP_SCHEME, ShopSaveSchema, shopFileName } from '@shared/shop'
+import { cleanWords, type WordVerses } from '@shared/wordVerse'
 import type { ShopCatalog } from './catalog'
 import type { Logger } from '../logger'
 
@@ -100,6 +101,27 @@ export class MediaShop {
     ipcMain.handle('shop:check', guard(() => this.check(true).then(() => this.d.catalog.info())))
     ipcMain.handle('shop:save', guard((meta: unknown, bytes: unknown) => this.save(meta, bytes)))
     ipcMain.handle('shop:saveCopy', guard(() => this.saveCopy()))
+    ipcMain.handle('shop:verses', guard((words: unknown) => this.verses(words)))
+  }
+
+  /**
+   * Versículos reales donde salen unas palabras (vídeo «Entre líneas»), de la Biblia que se está usando en GOD'S FAM
+   * (la elegida, o la primera de las pestañas). Solo lee; sin Biblias instaladas devuelve null y el vídeo usa su
+   * texto de muestra.
+   */
+  private verses(input: unknown): WordVerses | null {
+    const words = cleanWords(input)
+    const data = this.d.data()
+    if (!data) return null
+    const list = data.bibles.list()
+    if (!list.length) return null
+    const s = data.settings.get().bible
+    const visible = list.filter((b) => !s.hidden.includes(b.id))
+    const pool = visible.length ? visible : list
+    const pick = pool.find((b) => b.id === s.currentId) ?? s.order.map((id) => pool.find((b) => b.id === id)).find(Boolean) ?? pool[0]
+    const out: WordVerses = { bible: pick.abbrev, words: {}, fill: data.bibles.fillContexts(pick.id) }
+    for (const w of words) out.words[w] = data.bibles.wordContexts(pick.id, w)
+    return out
   }
 
   /** Último archivo creado en esta sesión de la galería (solo se puede copiar ese: la página no elige rutas). */
