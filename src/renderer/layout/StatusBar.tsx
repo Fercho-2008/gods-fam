@@ -5,6 +5,7 @@ import { requestSettingsTab } from './commands'
 import { useCheck } from '../state/check'
 import { useClock } from '../hooks/useClock'
 import { useApp } from '../state/AppState'
+import { KairosChip } from '../modules/kairos/KairosButton'
 
 /**
  * Barra de estado (0.6.0, más limpia): iconos pequeños con la explicación al pasar el ratón.
@@ -35,6 +36,8 @@ export function StatusBar(): JSX.Element {
         <Monitor size={13} />
         {projBad && 'Proyección: sin asignar'}
       </span>
+      <span className="spacer" />
+      <KairosChip now={now.getTime()} />
       <span className="spacer" />
       <UpdateChip />
       {settings?.obs.enabled && <ObsChip onOpen={() => (requestSettingsTab('obs'), setDialog('settings'))} />}

@@ -17,6 +17,7 @@ import { initObs } from './state/obs'
 import { AppProvider, useApp } from './state/AppState'
 import { useServicePreview } from './state/useServicePreview'
 import { useRemoteBridge } from './state/remote'
+import { useKairosRunner } from './state/kairos'
 import { useUpdateBridge } from './state/update'
 import { UpdateNotice } from './components/UpdateNotice'
 import { TextSlideDialog } from './modules/templates/TextSlideDialog'
@@ -82,6 +83,7 @@ function Shell(): JSX.Element {
   useEffect(() => initProjection(), [])
   useServicePreview()
   useRemoteBridge()
+  useKairosRunner()
   useUpdateBridge()
   useEffect(() => initMonitor(), [])
   const toast = useApp().notify

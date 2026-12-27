@@ -4,6 +4,7 @@ import logoMark from '../assets/logo-mark-64.png'
 import { backgroundPending, projection, useProjection } from '../state/projection'
 import { BackgroundPicker } from '../modules/media/BackgroundPicker'
 import { AlertButton, ClockButton } from '../modules/alerts/ToolbarOverlays'
+import { KairosButton } from '../modules/kairos/KairosButton'
 import type { Commands } from './commands'
 import { SundayIcon } from '../components/SundayIcon'
 import { SionToolbarButtons } from '../sion/SionUi'
@@ -82,6 +83,7 @@ export function Toolbar({ cmd }: { cmd: Commands }): JSX.Element {
       <div className="tb-side right">
       <AlertButton />
       <ClockButton />
+      <KairosButton />
       <span className="sep" />
       <BackgroundPicker />
       <span className="sep" />

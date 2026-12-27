@@ -1,0 +1,25 @@
+/* KAIRÓS: botón de la barra, panel y aviso de la barra de abajo */
+.tb-kairos span { font-variant-numeric: tabular-nums; }
+.bgpop.kairospop { width: 360px; padding: 0; }
+.kr-head { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-bottom: 1px solid var(--seam); color: var(--prep); }
+.kr-head > span { display: flex; flex-direction: column; color: var(--text); }
+.kr-head b { font-size: 14px; }
+.kr-head small { font-size: 11px; color: var(--text-2); }
+.kr-list { max-height: 220px; overflow: auto; border-bottom: 1px solid var(--seam); }
+.kr-row { display: flex; align-items: center; gap: 9px; padding: 6px 6px 6px 10px; border-bottom: 1px solid var(--seam); }
+.kr-row:last-child { border-bottom: none; }
+.kr-row > svg { flex: none; color: var(--prep); }
+.kr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kr-txt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kr-txt small { font-size: 11px; color: var(--text-2); }
+.kr-left { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.kr button.kr-x { flex: none; width: 26px; min-width: 26px; height: 26px; padding: 0; display: grid; place-items: center; background: none; border: none; box-shadow: none; color: var(--text-2); }
+.kr button.kr-x:hover { background: rgba(255, 69, 58, 0.18); color: #fff; }
+.kr-form { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; padding: 10px; }
+.kr-form .al-l { font-size: 12px; color: var(--text-2); }
+.kr-form select { width: 100%; min-width: 0; }
+.kr-delay input { width: 58px; }
+.kr button.kr-go { margin: 0 10px; width: calc(100% - 20px); justify-content: center; display: flex; align-items: center; gap: 6px; }
+.kr-note { margin: 8px 10px 10px; font-size: 11px; line-height: 1.4; color: var(--text-2); }
+.statusbar .st-kairos { color: var(--text); gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-variant-numeric: tabular-nums; }
+.statusbar .st-kairos svg { color: var(--prep); flex: none; }

@@ -9,8 +9,13 @@
   Necesita el programa nuevo (con uno antiguo usa el texto de muestra incluido).
   **Decisión del usuario (27-12-2026): NO publicar «Entre líneas» en MEDIA (push a main) hasta publicar esta versión
   del programa; salen juntos.** Está en `jarvis` (designs/entre-lineas.js registrado en index.html y live.html).
-- ⏳ Pestaña del reloj: arriba a la izquierda «Proyectar a las…»: eliges una hora y algo (canción, vídeo, imagen…) y se
-  proyecta solo al llegar esa hora. Que funcione también con temporizadores (p. ej. lanzar la cuenta atrás a una hora).
+- ✅ **Kairós** (27-12-2026, nombre elegido por el usuario; la explicación de la palabra sale al pasar el cursor): botón al
+  lado de «Reloj» para proyectar a una hora («A las…») o dentro de un tiempo («Dentro de…»). De momento: temporizadores,
+  Medios (vídeos, imágenes, fuentes) y Fondos (cambia el fondo de canciones y versículos). Lo programado y cuánto falta:
+  en el panel, en el propio botón y en el centro de la barra de abajo. Reglas del usuario: proyectar a mano quita lo que
+  puso Kairós, pero lo pendiente sigue; lo que se pasó de hora con el programa cerrado no se proyecta.
+  `src/shared/kairos.ts` (reglas + pruebas), `state/kairos.ts` (una comprobación por segundo solo si hay algo programado;
+  guardado en localStorage `gf.kairos`), `modules/kairos/`. Más tipos (canciones, Biblia…) en versiones posteriores.
 
 ## Fase 1 — Fundamentos
 
