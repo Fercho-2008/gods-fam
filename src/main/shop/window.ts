@@ -2,12 +2,12 @@
  * GOD'S FAM MEDIA — ventana de la galería.
  *
  * La página viene del paquete MEDIA (firmado), servida por gfshop://app/. Va aislada: sin Node, con sandbox, sin acceso
- * a los canales de GOD'S FAM (solo a los cuatro de abajo, que comprueban quién llama) y sin poder pedir nada a Internet
+ * a los canales de GOD'S FAM (solo a los de abajo, que comprueban quién llama) y sin poder pedir nada a Internet
  * (la búsqueda de paquetes nuevos la hace el proceso principal). Cerrada no consume nada.
  */
-import { join } from 'node:path'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { BrowserWindow, ipcMain, nativeImage, protocol, type IpcMainInvokeEvent } from 'electron'
+import { basename, join } from 'node:path'
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, protocol, type IpcMainInvokeEvent } from 'electron'
 import type { Database } from '@database/index'
 import { SHOP_ORIGIN, SHOP_SAVE_MAX, SHOP_SCHEME, ShopSaveSchema, shopFileName } from '@shared/shop'
 import type { ShopCatalog } from './catalog'
@@ -99,6 +99,31 @@ export class MediaShop {
     ipcMain.handle('shop:info', guard(() => this.d.catalog.info()))
     ipcMain.handle('shop:check', guard(() => this.check(true).then(() => this.d.catalog.info())))
     ipcMain.handle('shop:save', guard((meta: unknown, bytes: unknown) => this.save(meta, bytes)))
+    ipcMain.handle('shop:saveCopy', guard(() => this.saveCopy()))
+  }
+
+  /** Último archivo creado en esta sesión de la galería (solo se puede copiar ese: la página no elige rutas). */
+  private lastFile: { path: string; ext: string } | null = null
+
+  /**
+   * «Guardar una copia en…»: ventana normal de Windows para elegir carpeta y nombre (empieza en Vídeos o Imágenes).
+   * La página nunca ve ni elige rutas: solo pide copiar lo último que ha creado.
+   */
+  private async saveCopy(): Promise<{ saved: boolean }> {
+    const last = this.lastFile
+    if (!last || !existsSync(last.path)) throw new Error('Primero crea un fondo o un vídeo')
+    const isVideo = last.ext === 'webm'
+    const opts = {
+      title: 'Guardar una copia',
+      // nombre limpio, sin la marca de fecha que lleva dentro de la biblioteca
+      defaultPath: join(app.getPath(isVideo ? 'videos' : 'pictures'), basename(last.path).replace(/ \d{14}(\.\w+)$/, '$1')),
+      filters: [isVideo ? { name: 'Vídeo', extensions: ['webm'] } : { name: 'Imagen', extensions: [last.ext] }]
+    }
+    const r = this.win && !this.win.isDestroyed() ? await dialog.showSaveDialog(this.win, opts) : await dialog.showSaveDialog(opts)
+    if (r.canceled || !r.filePath) return { saved: false }
+    copyFileSync(last.path, r.filePath)
+    this.d.log.info(`MEDIA: copia guardada fuera de la biblioteca (${basename(r.filePath)})`)
+    return { saved: true }
   }
 
   /** Busca un paquete nuevo (como mucho cada 10 minutos salvo que lo pida el usuario) y avisa a la galería. */
@@ -120,6 +145,7 @@ export class MediaShop {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')
     const file = join(this.d.outDir, shopFileName(m.name, m.ext, stamp))
     writeFileSync(file, bytes)
+    this.lastFile = { path: file, ext: m.ext }
     const [item] = data.media.add([file], m.lib)
     if (!item) throw new Error('No se pudo añadir a la biblioteca')
     data.media.update(item.id, { name: m.name })

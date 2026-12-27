@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('gfShop', {
   info: (): Promise<unknown> => ipcRenderer.invoke('shop:info'),
   check: (): Promise<unknown> => ipcRenderer.invoke('shop:check'),
   save: (meta: unknown, bytes: Uint8Array): Promise<unknown> => ipcRenderer.invoke('shop:save', meta, bytes),
+  // copia del último archivo creado donde elija el usuario (abre la ventana de Windows para guardar)
+  saveCopy: (): Promise<unknown> => ipcRenderer.invoke('shop:saveCopy'),
   onUpdated: (cb: (info: unknown) => void): (() => void) => {
     const fn = (_e: unknown, info: unknown): void => cb(info)
     ipcRenderer.on('shop:updated', fn)

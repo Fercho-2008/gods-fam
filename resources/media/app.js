@@ -276,6 +276,7 @@
     st.pal = 0
     st.dur = 30
     st.lib = null
+    $('d-copy').hidden = true
     preview.design = d
     const mo = momentsOf(d)
     st.at = mo ? mo.rec : 0
@@ -338,11 +339,13 @@
         })
       )
     const rows = []
+    let nf = 0
     sc.scenes.forEach((s, i) => {
-      if (s.layout === 'final') {
+      if (s.layout === 'match') rows.push(field('Palabra resaltada', i, 'text', 24))
+      else if (s.layout === 'final') {
         rows.push(field('Nombre', i, 'text', 40))
         rows.push(field('Frase final', i, 'cap', 50))
-      } else rows.push(field('Frase ' + (i + 1), i, 'text', 60))
+      } else rows.push(field('Frase ' + ++nf, i, 'text', 60))
     })
     $('d-lines').replaceChildren(...rows)
   }
@@ -455,6 +458,11 @@
       $('busy-t').textContent = 'Guardando en tu biblioteca…'
       await shop.save({ kind: isMotion(d) ? 'video' : 'image', lib: libOf(d), name, ext: isMotion(d) ? 'webm' : 'png', loop: !isTimer(d) && !isVideo(d) }, bytes)
       toast(`«${name}» añadido a ${libName(d)}`)
+      // con un GOD'S FAM que ya sabe copiar fuera (0.9.1 o posterior), se ofrece guardar una copia donde se quiera
+      if (shop.saveCopy) {
+        $('d-copy').hidden = false
+        $('d-copy').textContent = `Guardar una copia de «${name}» en mi PC…`
+      }
     } catch (e) {
       if (!signal.cancelled) toast('No se pudo crear: ' + (e && e.message ? e.message : e), true)
     } finally {
@@ -479,6 +487,16 @@
       toast('No se pudo añadir: ' + (e && e.message ? e.message : e), true)
     } finally {
       st.busy = null
+    }
+  })
+
+  $('d-copy').addEventListener('click', async () => {
+    if (!shop || !shop.saveCopy || st.busy) return
+    try {
+      const r = await shop.saveCopy()
+      if (r && r.saved) toast('Copia guardada en tu PC')
+    } catch (e) {
+      toast('No se pudo guardar la copia: ' + (e && e.message ? e.message.replace(/^.*Error: /, '') : e), true)
     }
   })
 

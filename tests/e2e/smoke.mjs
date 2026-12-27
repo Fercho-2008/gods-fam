@@ -1334,7 +1334,7 @@ try {
     await shop.waitForSelector('.card', { timeout: 20000 })
     // sin acceso a GOD'S FAM ni a Internet: solo su API cerrada
     const iso = await shop.evaluate(async () => ({ gf: typeof window.gf, shop: Object.keys(window.gfShop).join(','), net: await fetch('https://example.com').then(() => 'salió', () => 'bloqueado') }))
-    assert.deepEqual(iso, { gf: 'undefined', shop: 'info,check,save,onUpdated', net: 'bloqueado' })
+    assert.deepEqual(iso, { gf: 'undefined', shop: 'info,check,save,saveCopy,onUpdated', net: 'bloqueado' })
     await shop.click('.tabs button:has-text("Fondos fijos")')
     await shop.click('.card:has-text("Cielo sereno")')
     await shop.click('.sw:has-text("Atardecer")')
