@@ -50,6 +50,8 @@ export function BibleLibrary(): JSX.Element {
   const firstPick = useRef(true)
   /** Sube con cada clic: volver a pulsar el versículo que ya estaba elegido lo prepara otra vez (p. ej. tras una cámara). */
   const [pick, setPick] = useState(0)
+  /** Versículos añadidos con Espacio: van todos juntos en una diapositiva, con su número delante. */
+  const [joined, setJoined] = useState(false)
   const [dragId, setDragId] = useState<string | null>(null)
   const [anchor, setAnchor] = useState<number | null>(kept ? kept.anchor : 1)
   const [q, setQ] = useState(kept?.words ? kept.q : '')
@@ -159,12 +161,13 @@ export function BibleLibrary(): JSX.Element {
       alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refKey, settings?.projection, pick])
+  }, [refKey, settings?.projection, pick, joined])
 
   const presentationOf = (p: BiblePassage) =>
-    biblePresentation(p, settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', lookOf(settings?.projection))
+    biblePresentation(p, joined ? 999 : settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', lookOf(settings?.projection))
 
-  const goTo = (b: number, c: number, from?: number, to?: number): void => {
+  const goTo = (b: number, c: number, from?: number, to?: number, keepJoined = false): void => {
+    if (!keepJoined) setJoined(false)
     setBook(b)
     setChapter(c)
     setAnchor(from ?? null)
@@ -175,6 +178,7 @@ export function BibleLibrary(): JSX.Element {
 
   /** Un resultado de la búsqueda de palabras: se prepara (se ve en Preparado) sin cerrar la lista de resultados. */
   const pickHit = (h: BibleHit): void => {
+    setJoined(false)
     setBook(h.book)
     setChapter(h.chapter)
     setAnchor(h.verse)
@@ -254,7 +258,9 @@ export function BibleLibrary(): JSX.Element {
     if (!r) return
     setMessage('')
     if (r.kind === 'passage') {
-      goTo(r.passage.book, r.passage.chapter, r.passage.from, r.passage.to)
+      // Intro tras juntar versículos con Espacio: se proyectan juntos, en una diapositiva
+      const keep = joined && !!sel && r.passage.book === book && r.passage.chapter === chapter && r.passage.from === sel.from && r.passage.to === sel.to
+      goTo(r.passage.book, r.passage.chapter, r.passage.from, r.passage.to, keep)
       showNow(r.passage)
       // queda la cita completa con el libro seleccionado: se puede escribir la siguiente directamente
       const shown = r.passage.reference
@@ -272,6 +278,7 @@ export function BibleLibrary(): JSX.Element {
   }
 
   const clickVerse = (v: BibleVerse, shift: boolean): void => {
+    setJoined(false)
     // un pasaje es de un solo capítulo: Mayús+clic en otro capítulo empieza una selección nueva
     if (shift && anchor != null && v.chapter === chapter) {
       const a = Math.min(anchor, v.verse)
@@ -471,13 +478,31 @@ export function BibleLibrary(): JSX.Element {
             onKeyDown={(e) => {
               const el = e.currentTarget
               // con la cita actual a la vista y el libro seleccionado, lo que se escribe empieza una cita nueva
-              if (!words && e.key.length === 1 && !e.ctrlKey && !e.altKey && el.value === refText && el.selectionStart === 0 && (el.selectionEnd ?? 0) > 0) {
+              // y si ya hay una cita completa («Juan 4:5») y se escribe una letra, también: nunca «Juan 4:5ju»
+              // (como en EasyWorship: con una cita entera, una letra lo borra todo, números incluidos, esté donde esté el cursor)
+              const full = /\d\s*:/.test(el.value) && /^\p{L}$/u.test(e.key)
+              if (!words && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && (full || (el.value === refText && el.selectionStart === 0 && (el.selectionEnd ?? 0) > 0))) {
                 el.value = ''
                 setQ('')
               }
               if (e.key === 'Enter') {
                 e.preventDefault()
                 void goRef()
+                return
+              }
+              // Espacio con la cita completa («Juan 4:5»): añade el versículo siguiente a la MISMA diapositiva («Juan 4:5-6»),
+              // cada uno con su número delante, como en EasyWorship. Otra vez Espacio, otro más.
+              if (!words && e.key === ' ' && el.selectionEnd === el.value.length && sel && bookInfo && el.value === refText) {
+                const next = verses.find((v) => v.chapter === chapter && v.verse > sel.to)
+                e.preventDefault()
+                if (!next) return
+                const s2 = { from: sel.from, to: next.verseTo }
+                const text = `${bookInfo.name} ${chapter}:${s2.from}-${s2.to}`
+                el.value = text
+                setQ(text)
+                setJoined(true)
+                setSel(s2)
+                setPick((n) => n + 1)
                 return
               }
               // Espacio o →: libro → capítulo → versículo (solo con el cursor al final)

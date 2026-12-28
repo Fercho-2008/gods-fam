@@ -3,6 +3,13 @@
 ✅ Implementada y probada · 🟡 Parcial · ⏳ Pendiente · 🔌 Requiere hardware · 📜 Requiere licencia · ❔ No probada
 
 ## ▶ Siguiente versión (después de la 0.9.1; hacer cuando el usuario diga)
+- ✅ Cuadro de la cita como EasyWorship (28-12-2026): con una cita en el cuadro, una letra lo borra todo (números incluidos)
+  esté donde esté el cursor; Espacio con la cita completa añade el versículo siguiente a la MISMA diapositiva
+  («Juan 4:5-6», «4:5-7»…, cada uno con su número; estado `joined` en BibleLibrary). Probado en laboratorio.
+- ⏳ Editor de canciones con formato tipo Word (decisiones del usuario, 28-12-2026): seleccionar en la letra de la
+  izquierda → tamaño, color, negrita, cursiva, subrayado; cuadro del texto movible/redimensionable por diapositiva con
+  botón «Aplicar el mismo diseño a todas»; se ve en pantalla y en External «igual» (no en la franja). Modelo: marcas por
+  diapositiva como MOTION (`songs.format`, migración v18).
 - ⏳ Ajustes → Canciones: «Mostrar autor y copyright en pantalla», **desactivado por defecto** (decisión del usuario,
   27-12-2026: que por defecto no salga nada debajo de la letra). Hoy SlideView enseña `p.copyright` (autor · copyright,
   `songPresentation` en shared/slides.ts) en la primera diapositiva. Ajuste nuevo p. ej. `songs.showCredits` (false);
