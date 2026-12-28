@@ -4,6 +4,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.9.2] - 2026-12-28
+
+### Añadido
+- Biblia: cuadro de la cita con tres casillas (libro, capítulo y versículo) que siempre se ven; la casilla elegida va
+  en azul. Espacio o las flechas pasan de una a otra; las letras cambian solo el libro (capítulo y versículo se quedan);
+  Espacio en el versículo añade el siguiente a la misma diapositiva, cada uno con su número.
+- Biblia: busca mientras se escribe la cita y la deja en Preparado; lista con el libro entero seguido que baja sola al
+  versículo; recuerda el versículo al cambiar de pestaña y de traducción; la lupa busca sola.
+- Configuración → pestaña «Biblia»: «Mostrar el número de cada versículo» (activado), letra de los versículos,
+  versículos por diapositiva y tamaño de la cita. El número se ve grande, blanco y un poco elevado.
+- Canciones: formato como en un procesador de textos (tamaño, color, negrita, cursiva, subrayado; Ctrl+B/I/U) sobre lo
+  seleccionado en la letra, y cuadro del texto que se mueve y cambia de tamaño en cada diapositiva, con «Aplicar el
+  mismo diseño a todas». Se ve en la pantalla y en External «igual». Migración v18.
+- Canciones: «Mostrar autor y copyright en pantalla» (Configuración → Canciones), desactivado por defecto.
+- External: sombras nuevas (fuerte, contorno grueso, contorno + sombra, halo oscuro).
+
+### Cambiado
+- Ctrl+A no hace nada (choca con un atajo de OBS); solo el cuadro de la letra de las canciones selecciona todo.
+- «Limpiar» se queda puesto hasta volver a pulsarlo.
+
+### Corregido
+- Aviso falso «pantalla de proyección no conectada» cuando Windows cambia el número de la pantalla.
+- External: la cita ya no se monta encima de la letra.
+
 ## [0.9.1] - 2026-12-27 «Kairós»
 
 ### Añadido

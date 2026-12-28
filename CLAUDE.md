@@ -67,6 +67,10 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- ✅ **0.9.2** (28-12-2026, unida a `main`, etiqueta v0.9.2; borrador lo publica el usuario; el usuario eligió 0.9.2 y NO 1.0.0:
+  la 1.0.0 llega tras cultos reales con proyector y restaurar copias desde la app): cuadro de la cita de tres casillas
+  (`refKey`/`refFields` en bibleRef.ts), pestaña Biblia en Configuración (`projection.bibleNumbers`), formato de las canciones
+  (`src/shared/format.ts`, `modules/songs/FormatTools.tsx`, migración v18 `songs.format`), `songs.showCredits` (false).
 - ✅ **0.9.1 «Kairós»** (27-12-2026, unida a `main`, etiqueta v0.9.1; borrador lo publica el usuario): Kairós (proyectar a
   una hora / dentro de un tiempo; `src/shared/kairos.ts`, `state/kairos.ts`, `modules/kairos/`), selectores con miniaturas
   fijas (`components/ThumbSelect.tsx`), carpetas anidadas en todas las bibliotecas (migración v17,
