@@ -7,6 +7,21 @@
   27-12-2026: que por defecto no salga nada debajo de la letra). Hoy SlideView enseña `p.copyright` (autor · copyright,
   `songPresentation` en shared/slides.ts) en la primera diapositiva. Ajuste nuevo p. ej. `songs.showCredits` (false);
   ajustes antiguos sin el campo = false. Las canciones de muestra tienen autor «Canción de prueba».
+- ✅ Biblia «como EasyWorship» en la forma de poner y preparar versos (28-12-2026, mirado en EW 2009 del usuario;
+  el aspecto de GOD'S FAM NO cambia, lo pidió él): busca mientras se escribe la cita (Preparado al momento, Intro
+  proyecta), lista con el libro entero seguido (`bibles:book`, «2:25, 3:1…») que baja sola al versículo, recuerda el
+  versículo al cambiar de pestaña (variable `kept`) y de traducción, volver a pulsar el mismo versículo lo prepara otra
+  vez (contador `pick`; antes no cargaba tras una cámara), lupa que busca sola y deja ver cada resultado en Preparado
+  sin cerrar la lista. La lista no bajaba: `.bible-area` estaba solo en insight.css (carga al abrir INSIGHT).
+- ✅ Ctrl+A no hace nada (es un atajo de OBS en la iglesia): `utils/ctrlA.ts`, también la «a» con Ctrl soltada
+  justo antes (escribía «a» → Amós). Solo el editor de letra (textarea) conserva seleccionar todo.
+- ✅ «Limpiar» se queda puesto hasta volver a pulsarlo (al pasar de diapositiva y con un pasaje nuevo); un vídeo,
+  imagen, cámara o temporizador nuevo sí se ve (`keepClear` en projection.ts).
+- ✅ Aviso falso «pantalla de proyección no conectada»: Windows cambia el número de la pantalla; se guarda también su
+  nombre (`outputs.projectionDisplayLabel`, `shared/screens.ts`) y el proceso principal corrige el número solo.
+  CHECK ya no da error si se proyecta en la otra pantalla. 🔌 Sin probar con el proyector real.
+- ✅ External: la cita abajo a la derecha ya no se monta encima de la letra; sombras nuevas (fuerte, contorno grueso,
+  contorno + sombra, halo oscuro) para leer con fondo transparente aunque detrás haya blanco.
 
 ## Versión 0.9.1 «Kairós» (publicada como borrador el 27-12-2026)
 - ✅ «Guardar una copia en mi PC…» en la galería MEDIA (`shop:saveCopy`): hecho y probado en la rama `jarvis`, sale con esta versión.

@@ -93,6 +93,13 @@ export class BiblesRepo {
       .map(toVerse)
   }
 
+  /** El libro entero, capítulo tras capítulo (la lista de versículos lo enseña seguido). */
+  bookVerses(bibleId: string, book: number): BibleVerse[] {
+    return this.db
+      .all<VerseRow>('SELECT book, chapter, verse, verse_to, text FROM bible_verses WHERE bible_id = ? AND book = ? ORDER BY chapter, verse', [bibleId, book])
+      .map(toVerse)
+  }
+
   passage(bibleId: string, ref: BibleRef): BiblePassage {
     const info = this.get(bibleId)
     const bk = this.book(bibleId, ref.book)

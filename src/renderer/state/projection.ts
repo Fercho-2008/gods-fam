@@ -158,11 +158,11 @@ export const projection = {
       if (backgroundPending()) set({ liveBackgrounds: state.backgrounds }, true)
       return
     }
-    set({ live: state.preview, liveItemId: state.previewItemId, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]), timer: freshTimer() }, true)
+    set({ live: state.preview, liveItemId: state.previewItemId, liveIndex: Math.min(index, state.preview.slides.length - 1), mode: keepClear(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]), liveBackgrounds: state.backgrounds, video: freshVideo(state.preview.slides[Math.min(index, state.preview.slides.length - 1)]), timer: freshTimer() }, true)
   },
   /** Pone en directo una presentación sin pasar por Preparado. */
   showNow(p: Presentation, index = 0): void {
-    set({ preview: p, previewIndex: index, previewItemId: null, live: p, liveItemId: null, liveIndex: index, mode: 'show', liveBackgrounds: state.backgrounds, video: freshVideo(p.slides[index]), timer: freshTimer() }, true)
+    set({ preview: p, previewIndex: index, previewItemId: null, live: p, liveItemId: null, liveIndex: index, mode: keepClear(p.slides[index]), liveBackgrounds: state.backgrounds, video: freshVideo(p.slides[index]), timer: freshTimer() }, true)
   },
   /** Cambia lo que está en directo por una versión editada, sin reiniciar el temporizador ni el vídeo. */
   replaceLive(p: Presentation): void {
@@ -171,7 +171,8 @@ export const projection = {
   goTo(i: number): void {
     if (!state.live) return
     const n = Math.max(0, Math.min(i, state.live.slides.length - 1))
-    set({ liveIndex: n, mode: state.mode === 'clear' ? 'show' : state.mode }, true)
+    // «Limpiar» se queda puesto al pasar de diapositiva (solo se quita pulsándolo otra vez)
+    set({ liveIndex: n, mode: state.mode === 'clear' ? keepClear(state.live.slides[n]) : state.mode }, true)
   },
   next(): void {
     if (state.live) projection.goTo(state.liveIndex + 1)
@@ -307,6 +308,12 @@ function freshTimer(): TimerRun {
   return { startedAt: Date.now(), pausedAt: null }
 }
 /** Un vídeo nuevo en directo empieza a reproducirse, en bucle o una sola vez según lo elegido en ese vídeo (se conserva el volumen). */
+/** «Limpiar» sigue puesto en las diapositivas con letra; un vídeo, imagen, cámara o temporizador nuevo se ve entero. */
+function keepClear(slide?: Slide): OutputMode {
+  if (state.mode !== 'clear' || !slide) return 'show'
+  return slide.media || slide.feed || slide.timer || slide.pres ? 'show' : 'clear'
+}
+
 function freshVideo(slide?: Slide): VideoControl {
   return { ...state.video, paused: false, loop: !!slide?.media?.loop, restart: state.video.restart + 1, at: 0 }
 }

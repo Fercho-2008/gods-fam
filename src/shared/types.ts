@@ -138,6 +138,7 @@ export type UiLook = 'clasico' | 'moderno' | 'mac'
 export interface Settings {
   outputs: {
     projectionDisplayId: number | null
+    projectionDisplayLabel: string
     stageDisplayId: number | null
     openOnStartup: boolean
   }

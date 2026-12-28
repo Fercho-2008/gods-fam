@@ -32,25 +32,36 @@ function saveLastRef(book: number, r: LastRef): void {
   localStorage.setItem(LAST_KEY, JSON.stringify({ ...lastRefs(), [book]: r }))
 }
 
+/** Dónde estaba la Biblia al irse a otra pestaña (Canciones, Medios…): al volver sigue en el mismo versículo. */
+let kept: {
+  book: number; chapter: number; sel: { from: number; to: number } | null; anchor: number | null
+  words: boolean; q: string; hits: { list: BibleHit[]; total: number } | null
+} | null = null
+
 export function BibleLibrary(): JSX.Element {
   const { run, notify, settings, updateSettings, service, setService, selectItem } = useApp()
   const [bibles, setBibles] = useState<BibleInfo[] | null>(null)
   const [books, setBooks] = useState<BibleBook[]>([])
-  // Al entrar en la Biblia: Génesis 1:1 marcado (sin tocar lo que haya en Preparado).
-  const [book, setBook] = useState(1)
-  const [chapter, setChapter] = useState(1)
+  // La primera vez: Génesis 1:1 marcado (sin tocar lo que haya en Preparado); después, donde se quedó.
+  const [book, setBook] = useState(kept?.book ?? 1)
+  const [chapter, setChapter] = useState(kept?.chapter ?? 1)
   const [verses, setVerses] = useState<BibleVerse[]>([])
-  const [sel, setSel] = useState<{ from: number; to: number } | null>({ from: 1, to: 1 })
+  const [sel, setSel] = useState<{ from: number; to: number } | null>(kept ? kept.sel : { from: 1, to: 1 })
   const firstPick = useRef(true)
+  /** Sube con cada clic: volver a pulsar el versículo que ya estaba elegido lo prepara otra vez (p. ej. tras una cámara). */
+  const [pick, setPick] = useState(0)
   const [dragId, setDragId] = useState<string | null>(null)
-  const [anchor, setAnchor] = useState<number | null>(1)
-  const [q, setQ] = useState('')
+  const [anchor, setAnchor] = useState<number | null>(kept ? kept.anchor : 1)
+  const [q, setQ] = useState(kept?.words ? kept.q : '')
   /** Lupa: buscar palabras dentro de los versículos en vez de citas. */
-  const [words, setWords] = useState(false)
+  const [words, setWords] = useState(kept?.words ?? false)
   const nopeAt = useRef(0)
   const wordsRef = useRef(false)
   wordsRef.current = words
-  const [hits, setHits] = useState<{ list: BibleHit[]; total: number } | null>(null)
+  const [hits, setHits] = useState<{ list: BibleHit[]; total: number } | null>(kept?.hits ?? null)
+  useEffect(() => {
+    kept = { book, chapter, sel, anchor, words, q: words ? q : '', hits }
+  }, [book, chapter, sel, anchor, words, q, hits])
   const [message, setMessage] = useState('')
   const [marksTab, setMarksTab] = useState<'recent' | 'favorite'>('recent')
   const [marks, setMarks] = useState<BibleMark[]>([])
@@ -117,11 +128,11 @@ export function BibleLibrary(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bibleId, run])
 
-  // Versículos del capítulo
+  // El libro entero seguido («2:24, 2:25, 3:1…»): se baja de un capítulo al siguiente sin cambiar nada
   useEffect(() => {
     if (!bibleId || !books.some((b) => b.number === book)) return setVerses([])
-    void run(() => api('bibles:chapter', bibleId, book, chapter)).then((v) => v && setVerses(v))
-  }, [bibleId, books, book, chapter, run])
+    void run(() => api('bibles:book', bibleId, book)).then((v) => v && setVerses(v))
+  }, [bibleId, books, book, run])
 
   const loadMarks = useCallback(async () => setMarks((await run(() => api('bibles:marks', marksTab))) ?? []), [marksTab, run])
   useEffect(() => void loadMarks(), [loadMarks])
@@ -148,7 +159,7 @@ export function BibleLibrary(): JSX.Element {
       alive = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refKey, settings?.projection])
+  }, [refKey, settings?.projection, pick])
 
   const presentationOf = (p: BiblePassage) =>
     biblePresentation(p, settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', lookOf(settings?.projection))
@@ -159,7 +170,69 @@ export function BibleLibrary(): JSX.Element {
     setAnchor(from ?? null)
     setSel(from ? { from, to: to ?? from } : null)
     setHits(null)
+    if (from) setPick((n) => n + 1)
   }
+
+  /** Un resultado de la búsqueda de palabras: se prepara (se ve en Preparado) sin cerrar la lista de resultados. */
+  const pickHit = (h: BibleHit): void => {
+    setBook(h.book)
+    setChapter(h.chapter)
+    setAnchor(h.verse)
+    setSel({ from: h.verse, to: h.verseTo })
+    setPick((n) => n + 1)
+  }
+  const showHit = (h: BibleHit): void => {
+    if (!bibleId) return
+    void run(() => api('bibles:passage', bibleId, { book: h.book, chapter: h.chapter, from: h.verse, to: h.verseTo })).then((p) => p && showNow(p))
+  }
+
+  // Mientras se escribe la cita, la lista va al versículo y se ve en Preparado (sin pulsar Intro; Intro proyecta).
+  // En la lupa, se buscan las palabras al dejar de escribir.
+  const typeSeq = useRef(0)
+  useEffect(() => {
+    if (!bibleId || document.activeElement !== searchRef.current) return
+    const text = q.trim()
+    if (words) {
+      if (text.length < 3) return
+      const n = ++typeSeq.current
+      const t = setTimeout(() => {
+        void api('bibles:search', bibleId, text, 'words').then((r) => {
+          if (n !== typeSeq.current) return
+          setMessage(r.kind === 'none' ? r.message : '')
+          setHits(r.kind === 'words' ? { list: r.hits, total: r.total } : null)
+        }).catch(() => {})
+      }, 350)
+      return () => clearTimeout(t)
+    }
+    if (!text || text === refText) return
+    const full = completeRef(text, books, (b) => lastRefs()[b])
+    if (!full) return
+    const n = ++typeSeq.current
+    const t = setTimeout(() => {
+      void api('bibles:search', bibleId, full, 'ref').then((r) => {
+        if (n !== typeSeq.current || r.kind !== 'passage') return
+        setMessage('')
+        goTo(r.passage.book, r.passage.chapter, r.passage.from, r.passage.to)
+      }).catch(() => {})
+    }, 180)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, words, bibleId, books])
+
+  // La lista baja (o sube) sola hasta el versículo elegido si no está a la vista
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const box = document.querySelector<HTMLElement>('.bcol.verses')
+      const el = box?.querySelector<HTMLElement>('.vr.sel')
+      // sin versículo elegido (se ha pulsado un capítulo): el principio de ese capítulo arriba del todo
+      if (box && !el && !hits) return box.querySelector<HTMLElement>(`.vr[data-ch="${chapter}"]`)?.scrollIntoView({ block: 'start' })
+      if (!box || !el) return
+      const b = box.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      if (r.top < b.top + 24 || r.bottom > b.bottom) el.scrollIntoView({ block: 'center' })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [sel?.from, chapter, book, verses, hits])
 
   /** Intro: una cita (Juan 3:16) sale directamente en la pantalla; si son palabras, se buscan. */
   const goRef = async (): Promise<void> => {
@@ -199,15 +272,18 @@ export function BibleLibrary(): JSX.Element {
   }
 
   const clickVerse = (v: BibleVerse, shift: boolean): void => {
-    if (shift && anchor != null) {
+    // un pasaje es de un solo capítulo: Mayús+clic en otro capítulo empieza una selección nueva
+    if (shift && anchor != null && v.chapter === chapter) {
       const a = Math.min(anchor, v.verse)
       const b = Math.max(anchor, v.verse)
-      const end = verses.filter((x) => x.verse <= b).reduce((m, x) => Math.max(m, x.verseTo), b)
+      const end = verses.filter((x) => x.chapter === chapter && x.verse <= b).reduce((m, x) => Math.max(m, x.verseTo), b)
       setSel({ from: a, to: end })
     } else {
+      setChapter(v.chapter)
       setAnchor(v.verse)
       setSel({ from: v.verse, to: v.verseTo })
     }
+    setPick((n) => n + 1)
   }
 
   const remember = (kind: 'recent' | 'favorite', p: BiblePassage): void => {
@@ -494,16 +570,18 @@ export function BibleLibrary(): JSX.Element {
           {message && <div className="empty">{message}</div>}
           {hits ? (
             hits.list.map((h, i) => (
-              <div key={i} className="vr hit" onClick={() => goTo(h.book, h.chapter, h.verse, h.verseTo)} onDoubleClick={() => goTo(h.book, h.chapter, h.verse, h.verseTo)}>
+              <div key={i} className={'vr hit' + (h.book === book && h.chapter === chapter && sel?.from === h.verse ? ' sel' : '')}
+                onClick={() => pickHit(h)} onDoubleClick={() => showHit(h)} title="Clic: ver en Preparado · Doble clic: proyectar">
                 <b>{h.reference}</b> {h.text}
               </div>
             ))
           ) : (
             verses.map((v) => {
-              const on = !!sel && v.verse >= sel.from && v.verseTo <= sel.to
+              const on = !!sel && v.chapter === chapter && v.verse >= sel.from && v.verseTo <= sel.to
               return (
                 <div
-                  key={v.verse}
+                  key={`${v.chapter}:${v.verse}`}
+                  data-ch={v.chapter}
                   className={'vr' + (on ? ' sel' : '')}
                   {...serviceDrag(() => {
                     // se arrastra la selección entera si el versículo está dentro; si no, solo ese versículo
@@ -512,13 +590,13 @@ export function BibleLibrary(): JSX.Element {
                     const to = on && sel ? sel.to : v.verseTo
                     const name = books.find((b) => b.number === book)?.name ?? passage?.bookName ?? ''
                     const abbrev = tabs.find((t) => t.id === bibleId)?.abbrev ?? ''
-                    return { kind: 'bible', title: `${name} ${chapter}:${from}${to !== from ? `-${to}` : ''} (${abbrev})`, data: { bibleId, book, chapter, from, to } }
+                    return { kind: 'bible', title: `${name} ${v.chapter}:${from}${to !== from ? `-${to}` : ''} (${abbrev})`, data: { bibleId, book, chapter: v.chapter, from, to } }
                   })}
                   onClick={(e) => clickVerse(v, e.shiftKey)}
                   onMouseDown={(e) =>
                     armPrepared(e, (k) => {
                       // ¿este versículo ya estaba en Preparado (solo o dentro del pasaje preparado)?
-                      const pre = `bible:${bibleId}:${book}:${chapter}:`
+                      const pre = `bible:${bibleId}:${book}:${v.chapter}:`
                       if (!k?.startsWith(pre)) return false
                       const [a, z] = k.slice(pre.length).split('-').map(Number)
                       return v.verse >= a && v.verse <= z
@@ -527,7 +605,7 @@ export function BibleLibrary(): JSX.Element {
                   onDoubleClick={() => projectIfArmed()}
                   title="Clic: preparar · Doble clic: proyectar · Mayús+clic: elegir varios"
                 >
-                  <sup>{v.verseTo !== v.verse ? `${v.verse}-${v.verseTo}` : v.verse}</sup> {v.text || <span className="muted">(agrupado con el anterior)</span>}
+                  <sup>{v.chapter}:{v.verseTo !== v.verse ? `${v.verse}-${v.verseTo}` : v.verse}</sup> {v.text || <span className="muted">(agrupado con el anterior)</span>}
                 </div>
               )
             })

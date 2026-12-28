@@ -72,11 +72,15 @@ function BandText({ cfg, t, height }: { cfg: StageCfg; t: ExternalText; height: 
   const refBelow = !!ref && cfg.refPos === 'below'
   const refRight = !!ref && cfg.refPos === 'right'
   const pad = Math.round(height * 0.1)
+  // con la cita abajo a la derecha se le deja su sitio debajo de la letra (antes se montaba encima de la última línea)
+  const REF_PX = 32
+  const refBottom = Math.round(pad * 0.5)
+  const padBottom = refRight ? Math.max(pad, refBottom + Math.round(REF_PX * 1.25) + 4) : pad
   // la letra lo más grande posible: cabe en la franja y como mucho 3 líneas
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const room = height - pad * 2
+    const room = height - pad - padBottom
     const fits = (s: number): boolean => {
       el.style.fontSize = s + 'px'
       const text = el.querySelector<HTMLElement>('.ex-text')
@@ -86,20 +90,19 @@ function BandText({ cfg, t, height }: { cfg: StageCfg; t: ExternalText; height: 
     const s = fitFontSize(16, cfg.size, fits)
     el.style.fontSize = s + 'px'
     setSize(s)
-  }, [t, cfg.size, cfg.font, cfg.bold, cfg.refPos, cfg.verseNumbers, height, pad])
+  }, [t, cfg.size, cfg.font, cfg.bold, cfg.refPos, cfg.verseNumbers, height, pad, padBottom])
   const textStyle: React.CSSProperties = {
     fontFamily: `'${cfg.font}', Arial, sans-serif`,
     color: cfg.color,
     fontWeight: cfg.bold ? 700 : 400,
-    textShadow: cfg.effect === 'shadow' ? '0 3px 8px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9)' : undefined,
-    WebkitTextStroke: cfg.effect === 'outline' ? `${Math.max(1, Math.round(size / 22))}px #000` : undefined,
+    ...effectStyle(cfg.effect, size),
     paintOrder: 'stroke fill'
   }
   const body = t.parts?.length
     ? t.parts.map((p, i) => <span key={i}>{cfg.verseNumbers && <sup className="ex-num">{p.number}</sup>}{p.text}{i < t.parts!.length - 1 ? ' ' : ''}</span>)
     : t.text
   return (
-    <div className="ex-content" style={{ padding: `${pad}px ${Math.round(pad * 2.2)}px`, ...textStyle }}>
+    <div className="ex-content" style={{ padding: `${pad}px ${Math.round(pad * 2.2)}px ${padBottom}px`, ...textStyle }}>
       <div ref={box} className="ex-fit" style={{ fontSize: size }}>
         <div className="ex-text">
           {body}
@@ -107,9 +110,25 @@ function BandText({ cfg, t, height }: { cfg: StageCfg; t: ExternalText; height: 
         </div>
         {refBelow && <div className="ex-ref">{ref}</div>}
       </div>
-      {refRight && <div className="ex-ref-right" style={{ right: Math.round(pad * 1.6), bottom: Math.round(pad * 0.5) }}>{ref}</div>}
+      {refRight && <div className="ex-ref-right" style={{ right: Math.round(pad * 1.6), bottom: refBottom, fontSize: REF_PX }}>{ref}</div>}
     </div>
   )
+}
+
+/** Sombra o contorno de la letra. Los fuertes («Sombra fuerte», «Contorno grueso», «Contorno + sombra», «Halo oscuro»)
+ *  están pensados para el fondo transparente: la letra se lee encima de la cámara aunque detrás haya algo blanco. */
+export function effectStyle(effect: StageCfg['effect'], size: number): React.CSSProperties {
+  const px = (k: number): number => Math.max(1, Math.round(size * k))
+  switch (effect) {
+    case 'shadow': return { textShadow: '0 3px 8px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9)' }
+    case 'shadowStrong': return { textShadow: `0 ${px(0.06)}px ${px(0.1)}px #000, 0 0 ${px(0.04)}px #000, 0 0 ${px(0.04)}px #000, 0 ${px(0.03)}px ${px(0.25)}px rgba(0,0,0,.9)` }
+    case 'outline': return { WebkitTextStroke: `${px(1 / 22)}px #000` }
+    case 'outlineThick': return { WebkitTextStroke: `${px(0.1)}px #000` }
+    case 'outlineShadow': return { WebkitTextStroke: `${px(0.08)}px #000`, textShadow: `0 ${px(0.05)}px ${px(0.12)}px rgba(0,0,0,.9)` }
+    // halo: varias sombras sin desplazar forman una nube oscura alrededor de cada letra
+    case 'glow': return { textShadow: `0 0 ${px(0.08)}px #000, 0 0 ${px(0.18)}px rgba(0,0,0,.95), 0 0 ${px(0.35)}px rgba(0,0,0,.85), 0 0 ${px(0.6)}px rgba(0,0,0,.6)` }
+    default: return {}
+  }
 }
 
 function AlertBar({ a }: { a: AlertRun }): JSX.Element {

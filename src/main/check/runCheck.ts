@@ -10,6 +10,7 @@ import { lyricsIssues, spellingIssues, words, type CheckItem, type CheckReport, 
 import type { DisplayInfo, MediaItem, OutputStatus, Song } from '@shared/types'
 import type { Database } from '@database/index'
 import { bibleVocab } from './vocab'
+import { findProjection } from '@shared/screens'
 
 export interface CheckEnv {
   data: Database
@@ -179,13 +180,15 @@ export async function runMainChecks(env: CheckEnv): Promise<Omit<CheckReport, 'r
 
   // ---------------- pantallas y proyección
   const { displays, output } = env
-  const chosen = displays.find((d) => d.id === settings.outputs.projectionDisplayId)
+  const chosen = findProjection(displays, settings.outputs.projectionDisplayId, settings.outputs.projectionDisplayLabel ?? '') ?? undefined
+  const spare = displays.find((d) => !d.isPrimary)
   const px = (d: DisplayInfo): string => `${Math.round(d.bounds.width * d.scaleFactor)}×${Math.round(d.bounds.height * d.scaleFactor)}`
   if (displays.length < 2) {
     add({ level: 'warning', area: 'screens', title: 'Solo se detecta una pantalla', detail: displays[0] ? `${displays[0].label} (${px(displays[0])})` : undefined, fix: 'Conecta el proyector o la TV y ponla en modo «Extender» (tecla Windows + P). Mientras tanto, la proyección se abre encima del programa (Esc para volver).' })
   } else {
+    // la elegida ya no aparece (Windows le cambió el número o el nombre), pero hay otra pantalla: se proyecta en ella
     if (settings.outputs.projectionDisplayId != null && !chosen)
-      add({ level: 'error', area: 'screens', title: 'La pantalla de proyección elegida no está conectada', fix: 'Ajustes → Pantallas y salidas: elige la pantalla del proyector.' })
+      add({ level: 'tip', area: 'screens', title: `Se proyecta en «${spare?.label ?? 'la segunda pantalla'}»`, detail: 'La pantalla elegida en Ajustes ya no aparece con el mismo nombre, así que se usa la otra pantalla automáticamente.', fix: 'Si es la correcta, no hace falta hacer nada. Para fijarla: Ajustes → Pantallas y salidas.' })
     else if (chosen?.isPrimary)
       add({ level: 'warning', area: 'screens', title: 'La proyección está puesta en la pantalla principal', detail: `${chosen.label} (${px(chosen)})`, fix: 'Ajustes → Pantallas y salidas: elige la pantalla del proyector, no la del ordenador.' })
     else if (!chosen)

@@ -43,7 +43,8 @@ export interface ExternalConfig {
   size: number
   color: string
   bold: boolean
-  effect: 'none' | 'shadow' | 'outline'
+  /** Sombras y contornos: los fuertes dejan leer la letra con el fondo transparente aunque detrás haya algo blanco. */
+  effect: 'none' | 'shadow' | 'outline' | 'shadowStrong' | 'outlineThick' | 'outlineShadow' | 'glow'
   refPos: 'below' | 'right' | 'inline'
   verseNumbers: boolean
   /** «Igual que la proyección»: con el fondo de la pantalla (true) o sin fondo, solo la letra sobre transparente (false) */

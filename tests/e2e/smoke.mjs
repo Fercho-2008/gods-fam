@@ -490,14 +490,16 @@ try {
     // un versículo de la Biblia, soltado encima del primer elemento → queda el primero
     await page.dragAndDrop('.bcol .vr >> nth=0', '.svc-item >> nth=0')
     await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n + 1, n)
-    assert.equal((await titles())[0], 'Génesis 1:1 (BPR)')
+    // la Biblia sigue donde se quedó (al cambiar de pestaña no vuelve a Génesis): el primero de la lista es el capítulo 1 de ese libro
+    const first = (await titles())[0]
+    assert.match(first, / 1:1 \(BPR\)$/)
     // una canción, soltada encima del segundo → queda la segunda
     await page.click('.lib-tab:has-text("Canciones")')
     await page.dragAndDrop('table.grid tr.r:has-text("Otra canción")', '.svc-item >> nth=1')
     await page.waitForFunction((n) => document.querySelectorAll('.svc-item').length === n + 2, n)
     const t = await titles()
     assert.equal(t[1], 'Otra canción')
-    assert.equal(t[0], 'Génesis 1:1 (BPR)')
+    assert.equal(t[0], first)
     // se quitan para no cambiar los pasos siguientes
     for (let k = 0; k < 2; k++) {
       await page.hover('.svc-item >> nth=0')

@@ -69,6 +69,8 @@ export const SettingsSchema = z.object({
   outputs: z
     .object({
       projectionDisplayId: z.number().int().nullable().default(null),
+      /** Nombre de esa pantalla: Windows puede cambiarle el número (ver shared/screens.ts). */
+      projectionDisplayLabel: z.string().max(200).default(''),
       stageDisplayId: z.number().int().nullable().default(null),
       /** Abrir la proyección al iniciar el programa (solo si hay una segunda pantalla). */
       openOnStartup: z.boolean().default(true)
@@ -225,7 +227,7 @@ export const SettingsSchema = z.object({
       size: z.number().int().min(20).max(120).default(46),
       color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#ffffff'),
       bold: z.boolean().default(false),
-      effect: z.enum(['none', 'shadow', 'outline']).default('none'),
+      effect: z.enum(['none', 'shadow', 'outline', 'shadowStrong', 'outlineThick', 'outlineShadow', 'glow']).default('none'),
       refPos: z.enum(['below', 'right', 'inline']).default('below'),
       verseNumbers: z.boolean().default(true),
       mirrorBg: z.boolean().default(true),
@@ -436,6 +438,7 @@ export const ipcSchemas = {
   'bibles:remove': z.tuple([id]),
   'bibles:books': z.tuple([id]),
   'bibles:chapter': z.tuple([id, num(90), num(200)]),
+  'bibles:book': z.tuple([id, num(90)]),
   'bibles:passage': z.tuple([id, BibleRefSchema]),
   'bibles:search': z.tuple([id, text(300), z.enum(['auto', 'ref', 'words']).optional()]),
   'bibles:marks': z.tuple([markKind]),
@@ -606,6 +609,7 @@ export interface IpcResults {
   'bibles:remove': void
   'bibles:books': BibleBook[]
   'bibles:chapter': BibleVerse[]
+  'bibles:book': BibleVerse[]
   'bibles:passage': BiblePassage
   'bibles:search': BibleSearchResult
   'bibles:marks': BibleMark[]

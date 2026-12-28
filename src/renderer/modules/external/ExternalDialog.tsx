@@ -239,7 +239,11 @@ export function ExternalDialog(): JSX.Element {
                   <select value={c.effect} onChange={(e) => set({ effect: e.target.value as ExternalConfig['effect'] })}>
                     <option value="none">Ninguno</option>
                     <option value="shadow">Sombra</option>
+                    <option value="shadowStrong">Sombra fuerte</option>
                     <option value="outline">Contorno negro</option>
+                    <option value="outlineThick">Contorno grueso</option>
+                    <option value="outlineShadow">Contorno + sombra</option>
+                    <option value="glow">Halo oscuro</option>
                   </select>
                 </label>
                 <label>Cita del versículo

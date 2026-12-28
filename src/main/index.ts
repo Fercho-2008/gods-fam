@@ -5,7 +5,8 @@ import { createBackup } from '@database/backup'
 import { setupPaths } from './paths'
 import { Logger } from './logger'
 import { applySecurity } from './security'
-import { watchDisplays } from './displays'
+import { listDisplays, watchDisplays } from './displays'
+import { findProjection } from '@shared/screens'
 import { createControlWindow } from './windows/controlWindow'
 import { createSplashWindow, splashShown } from './windows/splashWindow'
 import { OutputManager } from './windows/outputWindow'
@@ -269,10 +270,21 @@ if (!app.requestSingleInstanceLock()) {
 
     if (boot.problem && (await offerRollback(`GOD'S FAM ${APP_VERSION} no se ha podido abrir bien las últimas veces.`))) return
 
+    // Windows puede cambiar el número de la pantalla del proyector: se reconoce por su nombre y se guarda el número nuevo
+    const healProjection = (): number | null => {
+      const o = data!.settings.get().outputs
+      const d = findProjection(listDisplays(), o.projectionDisplayId, o.projectionDisplayLabel)
+      if (d && (d.id !== o.projectionDisplayId || d.label !== o.projectionDisplayLabel)) {
+        data!.settings.update({ outputs: { projectionDisplayId: d.id, projectionDisplayLabel: d.label } })
+        log.info(`Pantalla de proyección reconocida: ${d.label} (${o.projectionDisplayId} → ${d.id})`)
+      }
+      return d?.id ?? o.projectionDisplayId
+    }
+    healProjection()
     const out = new OutputManager({
       iconPath: icon,
       log,
-      chosenDisplayId: () => data!.settings.get().outputs.projectionDisplayId,
+      chosenDisplayId: () => healProjection(),
       controlDisplayId: () => (control ? screen.getDisplayMatching(control.getBounds()).id : null),
       onStatus: (s) => control?.webContents.send('output:status', s)
     })
@@ -393,6 +405,7 @@ if (!app.requestSingleInstanceLock()) {
 
     watchDisplays((list) => {
       log.info(`Pantallas: ${list.map((d) => `${d.label} ${d.bounds.width}x${d.bounds.height}`).join(', ')}`)
+      healProjection()
       control?.webContents.send('displays:changed', list)
       out.displaysChanged()
     })

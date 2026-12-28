@@ -250,6 +250,9 @@ table.grid tr.r.sel td.muted { color: #c9d8f0; }
 .bible { flex: 1; min-height: 0; display: grid; grid-template-columns: 170px 132px 1fr 210px; }
 .bcol { min-height: 0; overflow: auto; border-right: 1px solid var(--seam); background: var(--panel); }
 .bcol.marks { border-right: 0; }
+/* aquí y no en insight.css: ese archivo solo se carga al abrir INSIGHT y, sin él, la lista de versículos no bajaba */
+.bible-area { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bible-area > .bible { flex: 1; min-height: 0; }
 .bi { height: 22px; line-height: 22px; padding: 0 8px; font-size: 12px; cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #23272d; }
 .bi:hover { background: var(--panel-2); }
 .bi.sel { background: var(--sel); color: #fff; }

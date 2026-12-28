@@ -50,6 +50,7 @@ export const INVOKE_CHANNELS = [
   'bibles:remove',
   'bibles:books',
   'bibles:chapter',
+  'bibles:book',
   'bibles:passage',
   'bibles:search',
   'bibles:marks',

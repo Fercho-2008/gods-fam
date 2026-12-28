@@ -1,4 +1,5 @@
 import { UpdateSettings } from './UpdateSettings'
+import { findProjection } from '@shared/screens'
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { BackupInfo, DisplayProfile } from '@shared/types'
@@ -288,6 +289,7 @@ function Displays(): JSX.Element {
   const s = settings!
   const opt = (id: number | null): string => (id === null ? '' : String(id))
   const missing = (id: number | null): boolean => id !== null && !displays.some((d) => d.id === id)
+  const projShown = findProjection(displays, s.outputs.projectionDisplayId, s.outputs.projectionDisplayLabel)
   return (
     <>
       <span className="muted">
@@ -298,7 +300,7 @@ function Displays(): JSX.Element {
           <div className="scr">{i + 1}</div>
           <div style={{ flex: 1 }}>
             <b>{d.label}</b> {d.isPrimary && <span className="tag-chip">Principal · control</span>}
-            {d.id === s.outputs.projectionDisplayId && <span className="tag-chip" style={{ background: '#5a1d1d' }}>Proyección</span>}
+            {d.id === projShown?.id && <span className="tag-chip" style={{ background: '#5a1d1d' }}>Proyección</span>}
             {d.id === s.outputs.stageDisplayId && <span className="tag-chip" style={{ background: '#22405f' }}>Escenario</span>}
             <div className="muted" style={{ fontSize: 12 }}>
               {d.bounds.width}×{d.bounds.height} · escala {Math.round(d.scaleFactor * 100)}%{d.refreshRate ? ` · ${Math.round(d.refreshRate)} Hz` : ''} · posición {d.bounds.x},{d.bounds.y}
@@ -317,12 +319,15 @@ function Displays(): JSX.Element {
         <div className="field">
           <label>Pantalla de proyección (congregación)</label>
           <select
-            value={opt(s.outputs.projectionDisplayId)}
-            onChange={(e) => void updateSettings({ outputs: { projectionDisplayId: e.target.value ? Number(e.target.value) : null } })}
+            value={opt(projShown?.id ?? s.outputs.projectionDisplayId)}
+            onChange={(e) => {
+              const id = e.target.value ? Number(e.target.value) : null
+              void updateSettings({ outputs: { projectionDisplayId: id, projectionDisplayLabel: displays.find((d) => d.id === id)?.label ?? '' } })
+            }}
           >
             <option value="">— Sin asignar —</option>
             {displays.map((d, i) => <option key={d.id} value={d.id}>{i + 1}. {d.label} ({d.bounds.width}×{d.bounds.height})</option>)}
-            {missing(s.outputs.projectionDisplayId) && <option value={opt(s.outputs.projectionDisplayId)}>Pantalla desconectada</option>}
+            {!projShown && missing(s.outputs.projectionDisplayId) && <option value={opt(s.outputs.projectionDisplayId)}>Pantalla desconectada</option>}
           </select>
         </div>
         <div className="field">
@@ -366,7 +371,7 @@ function Profiles(): JSX.Element {
     // si Windows cambió el número de la pantalla, se busca por su nombre
     const id = displays.some((d) => d.id === p.projectionDisplayId) ? p.projectionDisplayId : displays.find((d) => p.projectionLabel && d.label === p.projectionLabel)?.id ?? p.projectionDisplayId
     void updateSettings({
-      outputs: { projectionDisplayId: id },
+      outputs: { projectionDisplayId: id, projectionDisplayLabel: displays.find((d) => d.id === id)?.label ?? p.projectionLabel },
       projection: { textMax: p.textMax, textPos: p.textPos, bibleStyle: p.bibleStyle, songFont: p.songFont, bibleFont: p.bibleFont }
     })
     notify(`Perfil en uso: ${p.name}`)

@@ -6,6 +6,7 @@ import { useCheck } from '../state/check'
 import { useClock } from '../hooks/useClock'
 import { useApp } from '../state/AppState'
 import { KairosChip } from '../modules/kairos/KairosButton'
+import { findProjection } from '@shared/screens'
 
 /**
  * Barra de estado (0.6.0, más limpia): iconos pequeños con la explicación al pasar el ratón.
@@ -17,12 +18,14 @@ export function StatusBar(): JSX.Element {
   const r = settings?.check.monitor ? monitor?.reading : null
   const hot = !!monitor?.alerts.length
   const now = useClock()
-  const proj = displays.find((d) => d.id === settings?.outputs.projectionDisplayId)
+  // la elegida (por número o, si Windows lo cambió, por nombre); si no, la proyección usa sola la otra pantalla
+  const chosen = findProjection(displays, settings?.outputs.projectionDisplayId ?? null, settings?.outputs.projectionDisplayLabel ?? '')
+  const proj = chosen ?? (displays.length > 1 ? displays.find((d) => !d.isPrimary) : undefined)
   const dbBad = db?.integrity === 'error'
   // con una sola pantalla no hay dónde proyectar aparte: no es un problema
   const projBad = !proj && displays.length > 1
   const dbText = db ? `Base de datos ${db.integrity === 'ok' ? 'correcta' : 'con problemas'} · esquema v${db.schemaVersion}` : 'Base de datos…'
-  const projText = `${displays.length} ${displays.length === 1 ? 'pantalla' : 'pantallas'} · Proyección: ${proj ? `${proj.label} (${proj.bounds.width}×${proj.bounds.height})` : 'sin asignar'}`
+  const projText = `${displays.length} ${displays.length === 1 ? 'pantalla' : 'pantallas'} · Proyección: ${proj ? `${proj.label} (${proj.bounds.width}×${proj.bounds.height})${chosen ? '' : ' · elegida sola'}` : 'sin asignar'}`
   return (
     <footer className="statusbar">
       <span className={'st' + (dbBad ? ' problem' : ' icon-only')} title={`${dbText}\n${db?.path ?? ''}`} aria-label={dbText}>
