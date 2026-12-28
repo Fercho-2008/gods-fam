@@ -542,8 +542,10 @@ export function BibleLibrary(): JSX.Element {
               }
               // ya mismo (por si se teclea enseguida) y otra vez en el fotograma siguiente, por si Chromium movió el cursor
               pick()
+              // solo si desde el clic no se ha escrito nada (si no, devolvía la selección al libro con el ordenador lento)
+              const v0 = el.value
               requestAnimationFrame(() => {
-                if (el.selectionStart === el.selectionEnd) pick()
+                if (el.value === v0 && el.selectionStart === el.selectionEnd) pick()
               })
             }}
             onBlur={() => {
