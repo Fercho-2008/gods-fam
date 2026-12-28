@@ -1,5 +1,6 @@
 import type { RollbackInfo, UpdateHistoryEntry, UpdateStatus } from './update'
 import { MOTION_FX, MotionConfigSchema, MotionMarkSchema, SongMotionSchema } from './motion'
+import { FormatMarkSchema, SlideBoxSchema, SongFormatSchema } from './format'
 /**
  * Contrato IPC: esquemas de validación (los aplica el proceso principal)
  * y tipos de resultado (los usa el renderer).
@@ -42,7 +43,8 @@ export const SongInputSchema = z.object({
   backgrounds: z.object({ song: id.nullable().default(null), slides: z.record(z.string().regex(/^\d{1,4}$/), id).default({}) }).optional(),
   order: text(2000).optional(),
   templateId: id.nullable().optional(),
-  motion: SongMotionSchema.optional()
+  motion: SongMotionSchema.optional(),
+  format: SongFormatSchema.optional()
 })
 
 export const SongQuerySchema = z
@@ -365,7 +367,9 @@ const SlideSchema = z.object({
   feed: FeedConfigSchema.extend({ feedId: id }).optional(),
   timer: TimerConfigSchema.optional(),
   pres: z.object({ id, n: z.number().int().min(1).max(9999) }).optional(),
-  motion: z.array(MotionMarkSchema).max(40).optional()
+  motion: z.array(MotionMarkSchema).max(40).optional(),
+  format: z.array(FormatMarkSchema).max(200).optional(),
+  box: SlideBoxSchema.optional()
 })
 export const OutputStateSchema = z.object({
   mode: z.enum(['show', 'black', 'white', 'logo', 'clear']),

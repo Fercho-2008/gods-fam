@@ -8,6 +8,7 @@
  */
 import type { Feed, Timer, PresentationFile, TemplateConfig, BiblePassage, Presentation, Slide, Background, SongBackgrounds, TextLook } from './types'
 import { validMarks, type SongMotion } from './motion'
+import { validFormat, type SongFormat } from './format'
 
 export const SECTION_NAMES = [
   'Verso', 'Coro', 'Pre-coro', 'Puente', 'Intro', 'Final', 'Estribillo', 'Interludio', 'Tag', 'Estrofa'
@@ -119,7 +120,7 @@ export function unknownOrderParts(lyrics: string, order: string): string[] {
 }
 
 export function songPresentation(
-  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds; order?: string; motion?: SongMotion },
+  song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds; order?: string; motion?: SongMotion; format?: SongFormat },
   font: string,
   /** Convierte el id de un medio en fondo (null si ya no existe en la biblioteca). */
   resolveBg?: (mediaId: string | null | undefined) => Background | null,
@@ -137,6 +138,13 @@ export function songPresentation(
   if (song.motion) slides.forEach((s, i) => {
     const m = validMarks(s.text, song.motion!.slides[String(i)])
     if (m.length) s.motion = m
+  })
+  // formato tipo procesador de textos (solo lo que sigue coincidiendo con el texto) y cuadro propio de cada diapositiva
+  if (song.format) slides.forEach((s, i) => {
+    const f = validFormat(s.text, song.format!.slides[String(i)])
+    if (f.length) s.format = f
+    const b = song.format!.boxes[String(i)]
+    if (b) s.box = b
   })
   return {
     key: `song:${song.id}`, title: song.title, style: 'song', look, font, copyright: credits || undefined,

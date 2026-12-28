@@ -326,6 +326,11 @@ export const migrations: Migration[] = [
         ALTER TABLE feeds ADD COLUMN folder_id TEXT;
         ALTER TABLE timers ADD COLUMN folder_id TEXT;
       `)
+  },
+  {
+    version: 18,
+    name: 'Formato de la letra de las canciones (tamaño, color, negrita…) y cuadro del texto por diapositiva',
+    up: (db) => db.exec(`ALTER TABLE songs ADD COLUMN format TEXT NOT NULL DEFAULT '{}';`)
   }
 ]
 

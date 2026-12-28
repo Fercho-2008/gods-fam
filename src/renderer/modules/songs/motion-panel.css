@@ -46,3 +46,36 @@
 
 /* fragmentos animados subrayados en el cuadro de la letra (la letra no cambia) */
 .se-backdrop mark.mo-mark { color: transparent; background: rgba(216, 178, 90, 0.16); box-shadow: inset 0 -2px 0 #d8b25a; border-radius: 0; }
+
+/* ---------------------------------------------------------------- formato de la letra (FormatTools.tsx) */
+.se-fmt { flex-wrap: wrap; }
+.se-fmt button.on { background: var(--prep); border-color: var(--prep); color: #fff; }
+.se-fmt .fmt-size { width: 84px; }
+.fmt-colors { display: inline-flex; align-items: center; gap: 3px; }
+.se-fmt .fmt-sw { width: 18px; height: 18px; min-width: 0; padding: 0; border: 1px solid #0f1114; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.se-fmt .fmt-sw.on { outline: 2px solid var(--prep); outline-offset: 1px; }
+.se-fmt .fmt-sw:disabled { opacity: 0.35; }
+.fmt-pick { display: inline-flex; width: 22px; height: 20px; overflow: hidden; border: 1px solid #0f1114; cursor: pointer; }
+.fmt-pick.off { opacity: 0.35; cursor: default; }
+.fmt-pick input { width: 34px; height: 30px; margin: -5px; padding: 0; border: 0; cursor: inherit; }
+/* en la letra: lo que tiene formato, subrayado de puntos (el texto de verdad está en el cuadro de encima) */
+.se-backdrop mark.fmt-mark { color: transparent; background: rgba(110, 198, 255, 0.1); box-shadow: inset 0 -2px 0 rgba(110, 198, 255, 0.7); border-radius: 0; }
+
+/* cuadro del texto encima de la vista previa */
+.se-preview { position: relative; }
+.se-boxlayer { position: absolute; pointer-events: none; }
+.se-box { position: absolute; pointer-events: auto; cursor: move; outline: 1px dashed rgba(255, 255, 255, 0.45); outline-offset: -1px; touch-action: none; }
+.se-box:hover, .se-box.dragging { outline: 1px solid #fff; background: rgba(110, 198, 255, 0.08); }
+.se-box.own { outline-color: rgba(110, 198, 255, 0.85); }
+.se-h { position: absolute; width: 9px; height: 9px; margin: -5px 0 0 -5px; background: #fff; border: 1px solid #1f2228; opacity: 0; }
+.se-box:hover .se-h, .se-box.dragging .se-h, .se-box.own .se-h { opacity: 1; }
+.se-h-nw { left: 0; top: 0; cursor: nwse-resize; }
+.se-h-n { left: 50%; top: 0; cursor: ns-resize; }
+.se-h-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.se-h-e { left: 100%; top: 50%; cursor: ew-resize; }
+.se-h-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.se-h-s { left: 50%; top: 100%; cursor: ns-resize; }
+.se-h-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.se-h-w { left: 0; top: 50%; cursor: ew-resize; }
+.se-boxbar { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; }
+.se-boxbar button { padding: 1px 8px; font-size: 12px; }

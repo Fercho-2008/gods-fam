@@ -166,6 +166,24 @@ export function lyricsSelection(lyrics: string, a: number, b: number, slideText:
   return { slide: first.slide, start, end, text: text.slice(start, end) }
 }
 
+/**
+ * Igual que lyricsSelection pero la selección puede abarcar varias diapositivas (formato de la letra):
+ * un trozo por diapositiva tocada, en posiciones de su texto.
+ */
+export function lyricsSlices(lyrics: string, a: number, b: number): { slide: number; start: number; end: number }[] {
+  const [s, e] = a <= b ? [a, b] : [b, a]
+  const out: { slide: number; start: number; end: number }[] = []
+  for (const l of lineMap(lyrics)) {
+    if (!(e > l.from && s < l.from + l.len)) continue
+    const start = l.at + Math.max(0, s - l.from)
+    const end = l.at + Math.min(l.len, e - l.from)
+    const last = out[out.length - 1]
+    if (last && last.slide === l.slide) last.end = end
+    else out.push({ slide: l.slide, start, end })
+  }
+  return out.filter((x) => x.end > x.start)
+}
+
 /** Dónde está cada fragmento animado dentro de la letra (para marcarlo en el editor). */
 export function lyricsRanges(lyrics: string, motion: SongMotion): { from: number; to: number }[] {
   const lines = lineMap(lyrics)

@@ -18,7 +18,7 @@ import type { AlertRun, ClockConfig } from '@shared/overlay'
 import { acquireFeed, feedIsReady, feedKey, releaseFeed, useFeedGeneration } from '../state/feeds'
 import { noteLiveVideo } from '../state/liveWatch'
 import type { MotionConfig } from '@shared/motion'
-import { MotionGuard, MotionText } from './MotionText'
+import { FormattedText, MotionGuard, MotionText } from './MotionText'
 import { mediaSrc } from './mediaSrc'
 import './slideview.css'
 
@@ -338,6 +338,9 @@ function creditsOf(p: Presentation): string | undefined {
 
 function SlideText({ slide, style, credits, look, animate }: { slide: Slide; style: 'song' | 'bible'; credits?: string; look?: TextLook; animate?: MotionConfig | null }): JSX.Element {
   const marks = style === 'song' && !slide.parts ? slide.motion : undefined
+  // formato tipo procesador de textos y cuadro propio: solo canciones
+  const fmt = style === 'song' && !slide.parts ? slide.format : undefined
+  const box = style === 'song' && !slide.parts ? slide.box : undefined
   const area = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<number>(FONT_LIMITS[style].max)
@@ -358,11 +361,11 @@ function SlideText({ slide, style, credits, look, animate }: { slide: Slide; sty
     t.style.fontSize = `${best}px`
     t.classList.remove('mo-measure')
     setSize(best)
-  }, [slide.text, slide.parts, style, look?.variant, look?.max, look?.refScale, look?.pos, marks])
+  }, [slide.text, slide.parts, style, look?.variant, look?.max, look?.refScale, look?.pos, marks, fmt, box?.w, box?.h])
 
   return (
     <>
-      <div ref={area} className="sv-area">
+      <div ref={area} className={'sv-area' + (box ? ' sv-boxed' : '')} style={box ? ({ '--bx': `${box.x}%`, '--by': `${box.y}%`, '--bw': `${box.w}%`, '--bh': `${box.h}%` } as CSSProperties) : undefined}>
         <div ref={inner} className="sv-text" style={{ fontSize: size }}>
           {slide.parts
             ? slide.parts.map((p, i) => (
@@ -374,9 +377,10 @@ function SlideText({ slide, style, credits, look, animate }: { slide: Slide; sty
               ))
             : marks?.length ? (
                 <MotionGuard text={slide.text}>
-                  <MotionText text={slide.text} marks={marks} play={!!animate?.on} cfg={animate ?? { loop: false, max: 4000 }} />
+                  <MotionText text={slide.text} marks={marks} play={!!animate?.on} cfg={animate ?? { loop: false, max: 4000 }} format={fmt} />
                 </MotionGuard>
               )
+            : fmt?.length ? <FormattedText text={slide.text} marks={fmt} />
             : slide.text}
           {/* Biblia: cita y traducción juntas debajo, a la derecha del todo, algo más pequeñas que el versículo */}
           {style === 'bible' && slide.footer && <span className="sv-ref">{slide.footer}{slide.abbrev ? ` (${slide.abbrev})` : ''}</span>}

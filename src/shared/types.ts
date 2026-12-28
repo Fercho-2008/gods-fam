@@ -1,6 +1,7 @@
 /** Tipos de dominio compartidos por proceso principal, preload y renderer. */
 import type { AlertRun, ClockConfig } from './overlay'
 import type { MotionConfig, MotionFx, MotionMark, SongMotion } from './motion'
+import type { FormatMark, SlideBox, SongFormat } from './format'
 
 export interface AppInfo {
   name: string
@@ -77,6 +78,8 @@ export interface Song {
   templateId: string | null
   /** GOD'S FAM MOTION: animaciones de fragmentos por diapositiva (nunca cambia la letra) */
   motion: SongMotion
+  /** Formato tipo procesador de textos (tamaño, color, negrita…) y cuadro del texto por diapositiva */
+  format: SongFormat
   createdAt: string
   updatedAt: string
 }
@@ -285,6 +288,10 @@ export interface Slide {
   pres?: { id: string; n: number }
   /** GOD'S FAM MOTION: fragmentos animados de esta diapositiva */
   motion?: MotionMark[]
+  /** Formato de trozos de la letra (canciones) */
+  format?: FormatMark[]
+  /** Cuadro del texto en % de la pantalla (canciones); sin él, el de siempre */
+  box?: SlideBox
 }
 
 export interface Presentation {

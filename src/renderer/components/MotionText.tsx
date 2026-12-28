@@ -8,6 +8,7 @@
  */
 import { Component, type CSSProperties, type ReactNode } from 'react'
 import { plan, segments, type MotionConfig, type MotionMark, type Timing } from '@shared/motion'
+import { formatSegments, markCss, type FormatMark } from '@shared/format'
 import './motion.css'
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>
@@ -73,13 +74,41 @@ function Fragment({ m, t, play }: { m: MotionMark; t: Timing; play: boolean }): 
   )
 }
 
-export function MotionText({ text, marks, play, cfg }: { text: string; marks: MotionMark[]; play: boolean; cfg: Pick<MotionConfig, 'loop' | 'max'> }): JSX.Element {
+/**
+ * Texto con formato (tamaño, color, negrita…): el MISMO componente en la proyección y en las vistas previas.
+ * `from` = dónde empieza este trozo dentro del texto de la diapositiva (las marcas cuentan desde el principio).
+ */
+export function FormattedText({ text, marks, from = 0 }: { text: string; marks?: FormatMark[]; from?: number }): JSX.Element {
+  if (!marks?.length) return <>{text}</>
+  // las marcas que caen en este trozo, recortadas y contadas desde su principio
+  const local = marks.flatMap((m) => {
+    const a = Math.max(m.start, from) - from
+    const b = Math.min(m.end, from + text.length) - from
+    return b > a ? [{ ...m, start: a, end: b, text: text.slice(a, b) }] : []
+  })
+  return (
+    <>
+      {formatSegments(text, local).map((s, i) => (s.mark ? <span key={i} className="fmt" style={markCss(s.mark)}>{s.text}</span> : s.text))}
+    </>
+  )
+}
+
+export function MotionText({ text, marks, play, cfg, format }: { text: string; marks: MotionMark[]; play: boolean; cfg: Pick<MotionConfig, 'loop' | 'max'>; format?: FormatMark[] }): JSX.Element {
   const segs = segments(text, marks)
   const timing = plan(segs.flatMap((s) => (s.mark ? [s.mark] : [])), cfg)
   let n = 0
+  let at = 0
   return (
     <>
-      {segs.map((s, i) => (s.mark ? <Fragment key={i} m={s.mark} t={timing[n++]} play={play} /> : s.text))}
+      {segs.map((s, i) => {
+        const from = at
+        at += s.text.length
+        if (!s.mark) return <FormattedText key={i} text={s.text} marks={format} from={from} />
+        // un fragmento animado lleva el formato de su primera letra (entero)
+        const f = format?.find((m) => from >= m.start && from < m.end)
+        const node = <Fragment key={i} m={s.mark} t={timing[n++]} play={play} />
+        return f ? <span key={i} className="fmt" style={markCss(f)}>{node}</span> : node
+      })}
     </>
   )
 }

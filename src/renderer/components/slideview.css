@@ -171,3 +171,9 @@
 .sv-pres { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 /* External Projection sin fondo: solo la letra */
 .sv.transparent, .sv.transparent .sv-stage { background: transparent; }
+
+/* formato de la letra (canciones): trozos con tamaño, color, negrita… y cuadro del texto movido por el usuario */
+.sv-text .fmt { text-decoration-thickness: 0.06em; text-underline-offset: 0.12em; }
+/* gana a las posiciones de cada estilo y a «arriba / abajo» (mismas clases, va después) */
+.sv .sv-stage .sv-area.sv-boxed { left: var(--bx) !important; top: var(--by) !important; width: var(--bw) !important; height: var(--bh) !important; right: auto !important; bottom: auto !important; justify-content: center; align-items: center; }
+.sv-area.sv-boxed .sv-text { padding: 0; }

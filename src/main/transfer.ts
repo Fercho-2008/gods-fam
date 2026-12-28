@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, 
 import { basename, extname, join } from 'node:path'
 import type { Database } from '@database/index'
 import { parseMotion } from '@shared/motion'
+import { parseFormat } from '@shared/format'
 import type { Feed, PresentationFile, ServiceItemInput, ServiceWithItems, Song, TextTemplate, Timer } from '@shared/types'
 // misma ruta que sirve gfmedia:// (sin importar mediaProtocol, que necesita Electron: así se puede probar sin él)
 const presentationSlideFile = (dir: string, id: string, n: number): string => join(dir, id, String(n).padStart(3, '0') + '.png')
@@ -142,7 +143,9 @@ export function importServiceFile(data: Database, file: string, presDir: string)
         tags: Array.isArray(s.tags) ? s.tags : [], notes: s.notes ?? '', order: s.order ?? '',
         templateId: s.templateId ? tplMap.get(s.templateId) ?? null : null,
         // animaciones MOTION: se limpian (archivo de fuera); las que no valen se descartan
-        motion: parseMotion(s.motion)
+        motion: parseMotion(s.motion),
+        // formato de la letra y cuadros: también se limpian (lo que no vale se descarta)
+        format: parseFormat((s as { format?: unknown }).format)
         // los fondos propios apuntan a imágenes de otro ordenador: no se traen
       })
       songMap.set(s.id, created.id)

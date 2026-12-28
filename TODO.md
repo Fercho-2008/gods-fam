@@ -9,10 +9,19 @@
   libro actual encaja se queda; libro nuevo = 1:1); número en libro/capítulo = capítulo (versículo a 1); letras en los
   números no hacen nada; Retroceso selecciona la casilla y luego la anterior. Espacio en el versículo junta el siguiente
   en la misma diapositiva (petición del usuario). efKey/efFields en shared/bibleRef.ts.
-- ⏳ Editor de canciones con formato tipo Word (decisiones del usuario, 28-12-2026): seleccionar en la letra de la
-  izquierda → tamaño, color, negrita, cursiva, subrayado; cuadro del texto movible/redimensionable por diapositiva con
-  botón «Aplicar el mismo diseño a todas»; se ve en pantalla y en External «igual» (no en la franja). Modelo: marcas por
-  diapositiva como MOTION (`songs.format`, migración v18).
+- ✅ Configuración → pestaña **Biblia** (28-12-2026, petición del usuario): «Mostrar el número de cada versículo»
+  (projection.bibleNumbers, activado por defecto), letra de los versículos, versículos por diapositiva y tamaño de la
+  cita. Canciones se queda con su letra y MOTION. Número de versículo como en EW: grande, blanco y algo elevado.
+- ✅ Editor de canciones con formato tipo Word (28-12-2026): barra «Formato» debajo de la de secciones
+  (modules/songs/FormatTools.tsx): negrita (respecto al estilo, que ya es grueso salvo «Limpio»), cursiva, subrayado,
+  A−/tamaño/A+, 8 colores + otro color, quitar; Ctrl+B/I/U en la letra; la selección puede abarcar varias diapositivas
+  (lyricsSlices en motion.ts). Cuadro del texto por diapositiva encima de la vista previa (arrastrar = mover, se pega
+  al centro; asas = tamaño), «Restablecer» y «Aplicar el mismo diseño a todas». Modelo src/shared/format.ts
+  (marcas sin solapes como MOTION + oxes en %; emapFormat las mueve con su diapositiva y su trozo), migración v18
+  songs.format, Slide.format/box en OutputStateSchema, se pinta con FormattedText (MotionText.tsx) en SlideView
+  (pantalla y External «igual»; la franja de External usa ExternalStage y no lo enseña). Probado: 6 unitarias
+  (tests/unit/format.test.ts) y prueba en la app real (formato, atajos, varias diapositivas, quitar, cuadro, a todas,
+  guardar y verlo en Preparado). Falta: que el usuario lo pruebe.
 - ⏳ Ajustes → Canciones: «Mostrar autor y copyright en pantalla», **desactivado por defecto** (decisión del usuario,
   27-12-2026: que por defecto no salga nada debajo de la letra). Hoy SlideView enseña `p.copyright` (autor · copyright,
   `songPresentation` en shared/slides.ts) en la primera diapositiva. Ajuste nuevo p. ej. `songs.showCredits` (false);

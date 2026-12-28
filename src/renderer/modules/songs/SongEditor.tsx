@@ -1,7 +1,9 @@
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Play, Scissors, Sparkles, SplitSquareVertical, Square, Tag } from 'lucide-react'
-import { lyricsRanges, lyricsSelection, newMark, putMark, remapMotion, type MotionMark, type SongMotion } from '@shared/motion'
+import { lyricsRanges, lyricsSelection, lyricsSlices, newMark, putMark, remapMotion, type MotionMark, type SongMotion } from '@shared/motion'
+import { applyFormat, remapFormat, styleOf, trimFormat, type FormatPatch, type SlideBox, type SongFormat } from '@shared/format'
+import { BoxEditor, FormatBar, type ShownStyle } from './FormatTools'
 import { MotionPanel, type MotionDraft } from './MotionPanel'
 import { ContextMenu } from '../media/MediaTile'
 import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit, sectionNames, unknownOrderParts, arrangeSlides, applyTemplate } from '@shared/slides'
@@ -114,11 +116,26 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
     return { slides: { ...motion.slides, [k]: putMark(base, draft.mark) } }
   }, [motion, draft])
 
+  // Formato tipo procesador de textos (tamaño, color, negrita…) y cuadro del texto de cada diapositiva
+  const origFormat = s?.format ?? { slides: {}, boxes: {} }
+  const [format, setFormat] = useState<SongFormat>(origFormat)
+  const [selRange, setSelRange] = useState<[number, number]>([0, 0])
+  const preview = useRef<HTMLDivElement>(null)
+  // lo seleccionado en la letra (con el ratón, el teclado o por código): los botones de formato se encienden con ello
+  useEffect(() => {
+    const on = (): void => {
+      const el = ta.current
+      if (el && document.activeElement === el) setSelRange((r) => (r[0] === el.selectionStart && r[1] === el.selectionEnd ? r : [el.selectionStart, el.selectionEnd]))
+    }
+    document.addEventListener('selectionchange', on)
+    return () => document.removeEventListener('selectionchange', on)
+  }, [])
+
   // texto y vista previa: el reparto se cambia arrastrando la junta y se recuerda
   const split = useDefaultLayout({ id: 'gf-song-editor', storage: localStorage })
   const pres = useMemo(
-    () => applyTemplate(songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs, motion: shownMotion }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)), templates.find((t) => t.id === tpl)),
-    [tpl, templates, s?.id, title, lyrics, author, copyright, bgs, shownMotion, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
+    () => applyTemplate(songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs, motion: shownMotion, format }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)), templates.find((t) => t.id === tpl)),
+    [tpl, templates, s?.id, title, lyrics, author, copyright, bgs, shownMotion, format, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
   )
   const total = pres.slides.length
   const sections = useMemo(() => sectionNames(lyrics), [lyrics])
@@ -136,6 +153,8 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
     if (Object.keys(bgs.slides).length) setBgs((b) => ({ ...b, slides: remapSlideBackgrounds(b.slides, old, texts) }))
     // las animaciones siguen a su fragmento; si el fragmento ya no existe, se quitan (nunca quedan rotas)
     if (Object.keys(motion.slides).length) setMotion((m) => remapMotion(m, old, texts))
+    // el formato y el cuadro también siguen a su diapositiva y a su trozo de letra
+    if (Object.keys(format.slides).length || Object.keys(format.boxes).length) setFormat((f) => remapFormat(f, old, texts))
     if (draft) setDraft(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pres.slides.map((x) => x.text).join('\u0000')])
@@ -326,6 +345,50 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
   const previewAnim = playing && settings ? { on: true, loop: settings.motion.continuous, max: settings.motion.maxMs } : null
   const curMarks = motion.slides[String(draft?.slide ?? shown)] ?? []
 
+  // ------------------------------------------------------------------ formato de la letra (como en un procesador de textos)
+  // los estilos de la letra ya son gruesos salvo «Limpio»: la negrita se cambia respecto a eso
+  const baseBold = (pres.look?.variant ?? 'sombra') !== 'limpio'
+  const slices = lyricsSlices(lyrics, selRange[0], selRange[1])
+  const shownStyle: ShownStyle | null = (() => {
+    const first = slices[0]
+    if (!first) return null
+    const st = styleOf(slideTexts[first.slide] ?? '', format.slides[String(first.slide)], first.start, first.end)
+    return { bold: st.w ? st.w === 'bold' : baseBold, i: !!st.i, u: !!st.u, color: st.color, size: st.size }
+  })()
+  const applyFmt = (p: FormatPatch | 'bold' | 'clear'): void => {
+    const el = ta.current
+    const sl = lyricsSlices(lyrics, el?.selectionStart ?? selRange[0], el?.selectionEnd ?? selRange[1])
+    if (!sl.length) return
+    const patch: FormatPatch =
+      p === 'clear' ? { w: null, i: null, u: null, color: null, size: null }
+      : p === 'bold' ? (shownStyle?.bold ? { w: baseBold ? 'normal' : null } : { w: baseBold ? null : 'bold' })
+      : p
+    setFormat((f) => {
+      const slides = { ...f.slides }
+      for (const x of sl) {
+        const k = String(x.slide)
+        const marks = applyFormat(slideTexts[x.slide] ?? '', slides[k], x.start, x.end, patch)
+        if (marks.length) slides[k] = marks
+        else delete slides[k]
+      }
+      return { ...f, slides }
+    })
+    setCur(sl[0].slide)
+  }
+  const setSlideBox = (i: number, b: SlideBox | null): void =>
+    setFormat((f) => {
+      const boxes = { ...f.boxes }
+      if (b) boxes[String(i)] = b
+      else delete boxes[String(i)]
+      return { ...f, boxes }
+    })
+  // «Aplicar el mismo diseño a todas»: el cuadro de esta diapositiva pasa a todas (sin cuadro propio = todas como siempre)
+  const boxToAll = (): void => {
+    const b = format.boxes[String(shown)]
+    setFormat((f) => ({ ...f, boxes: b ? Object.fromEntries(pres.slides.map((_, i) => [String(i), { ...b }])) : {} }))
+  }
+  const fmtRanges = useMemo(() => lyricsRanges(lyrics, { slides: format.slides } as unknown as SongMotion), [lyrics, format.slides])
+
   const save = async (): Promise<void> => {
     if (!title.trim() || busy) {
       if (!title.trim()) setTab('data')
@@ -343,7 +406,8 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
       order: order.trim(),
       templateId: tpl,
       backgrounds: { song: bgs.song, slides: Object.fromEntries(Object.entries(bgs.slides).filter(([k]) => Number(k) < total)) },
-      motion: { slides: Object.fromEntries(Object.entries(motion.slides).filter(([k]) => Number(k) < total)) }
+      motion: { slides: Object.fromEntries(Object.entries(motion.slides).filter(([k]) => Number(k) < total)) },
+      format: trimFormat(format, total)
     }
     const saved = await run(() => (s ? api('songs:update', s.id, input) : api('songs:create', input)), s ? 'Canción guardada' : 'Canción creada')
     setBusy(false)
@@ -354,7 +418,7 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
     title !== (s?.title ?? '') || lyrics !== (s?.lyrics ?? '') || notes !== (s?.notes ?? '') || author !== (s?.author ?? '') ||
     copyright !== (s?.copyright ?? '') || ccli !== (s?.ccli ?? '') || tags !== (s?.tags ?? []).join(', ') ||
     JSON.stringify(bgs) !== JSON.stringify(origBgs) || order.trim() !== (s?.order ?? '') || tpl !== (s?.templateId ?? null) ||
-    JSON.stringify(motion) !== JSON.stringify(origMotion)
+    JSON.stringify(motion) !== JSON.stringify(origMotion) || JSON.stringify(format) !== JSON.stringify(origFormat)
   const close = (): void => {
     if (!dirty || confirm('Hay cambios sin guardar. ¿Cerrar el editor y descartarlos?')) props.onClose()
   }
@@ -438,6 +502,7 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
                   {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'línea' : 'líneas'}</option>)}
                 </select>
               </div>
+              <FormatBar style={shownStyle} enabled={slices.length > 0} onApply={applyFmt} />
               {func && (
                 <div className="se-func">
                   <span>Etiquetar lo seleccionado como:</span>
@@ -477,16 +542,17 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
                     const m = /^(\s*)(\[[^\]\n]+\])(\s*)$/.exec(line)
                     const k = m ? sectionKind(m[2].slice(1, -1)) : null
                     // fragmentos animados (MOTION): subrayados en el texto, sin cambiarlo
-                    const rs = m ? [] : motionRanges.filter((r) => r.to > from && r.from < from + line.length)
+                    const rs = m ? [] : [...motionRanges.map((r) => ({ ...r, c: 'mo-mark' })), ...fmtRanges.map((r) => ({ ...r, c: 'fmt-mark' }))].filter((r) => r.to > from && r.from < from + line.length).sort((x, y) => x.from - y.from)
                     let body: ReactNode = line
                     if (rs.length) {
                       const parts: ReactNode[] = []
                       let at = 0
                       rs.forEach((r, j) => {
-                        const a = Math.max(0, r.from - from)
+                        const a = Math.max(at, r.from - from)
                         const b = Math.min(line.length, r.to - from)
+                        if (b <= a) return
                         if (a > at) parts.push(line.slice(at, a))
-                        parts.push(<mark key={j} className="mo-mark">{line.slice(a, b)}</mark>)
+                        parts.push(<mark key={j} className={r.c}>{line.slice(a, b)}</mark>)
                         at = b
                       })
                       if (at < line.length) parts.push(line.slice(at))
@@ -542,6 +608,17 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
                 }}
                 onClick={syncCaret}
                 onKeyUp={syncCaret}
+                onKeyDown={(e) => {
+                  // Ctrl+B / Ctrl+I / Ctrl+U como en un procesador de textos
+                  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+                  const k = e.key.toLowerCase()
+                  if (k !== 'b' && k !== 'i' && k !== 'u') return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  if (k === 'b') applyFmt('bold')
+                  else if (k === 'i') applyFmt({ i: !shownStyle?.i || null })
+                  else applyFmt({ u: !shownStyle?.u || null })
+                }}
                 onContextMenu={(e) => {
                   e.preventDefault()
                   setMenu({ x: e.clientX, y: e.clientY })
@@ -636,8 +713,16 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
                   {motionMsg && <div className="mp-msg">{motionMsg}</div>}
                 </>
               )}
-              <div className="se-preview">
+              <div className="se-preview" ref={preview}>
                 {total > 0 ? <SlideView key={playKey} presentation={pres} index={shown} backgrounds={defaults} animate={previewAnim} /> : <div className="se-empty">La vista previa aparecerá al escribir la letra</div>}
+                {total > 0 && !motionOpen && (
+                  <BoxEditor
+                    host={preview}
+                    box={format.boxes[String(shown)]}
+                    slideKey={`${shown}:${pres.look?.variant}:${pres.look?.pos}:${playKey}:${total}`}
+                    onChange={(b) => setSlideBox(shown, b)}
+                  />
+                )}
               </div>
               {(motionOpen || curMarks.length > 0) && total > 0 && (
                 <div className="se-motion-play">
@@ -648,6 +733,13 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
               )}
               <div className="se-caption">
                 {total > 0 ? <>Diapositiva {shown + 1} de {total}{pres.slides[shown]?.label ? ` · ${pres.slides[shown].label}` : ''}</> : 'Sin diapositivas'}
+                {total > 0 && !motionOpen && (
+                  <span className="se-boxbar">
+                    <span className="muted">{format.boxes[String(shown)] ? 'Cuadro del texto movido' : 'Arrastra el cuadro para mover el texto'}</span>
+                    <button className="se-box-reset" disabled={!format.boxes[String(shown)]} onClick={() => setSlideBox(shown, null)} title="Vuelve a poner el texto donde va siempre">Restablecer</button>
+                    <button className="se-box-all" onClick={boxToAll} disabled={total < 2} title="Pone el cuadro de esta diapositiva en todas las de la canción">Aplicar el mismo diseño a todas</button>
+                  </span>
+                )}
               </div>
               <div className="se-bgs" hidden={motionOpen}>
                 <BackgroundSelect
