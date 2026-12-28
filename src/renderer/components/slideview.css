@@ -46,14 +46,18 @@
   overflow-wrap: break-word;
 }
 .bible .sv-text { text-align: left; white-space: normal; line-height: 1.3; }
+/* número del versículo: pequeño, bien arriba y pegado a su palabra, para que nunca se lea como parte del texto */
 .sv-verse sup {
-  font-size: 0.55em;
-  vertical-align: 0.55em;
+  font-size: 0.5em;
+  vertical-align: 0.72em;
   line-height: 0;
-  margin-right: 0.18em;
+  margin-left: 0.12em;
+  margin-right: 0.08em;
   color: #c7d3e6;
   font-weight: bold;
+  letter-spacing: 0;
 }
+.sv-verse:first-child sup { margin-left: 0; }
 
 .sv-footer {
   position: absolute;
