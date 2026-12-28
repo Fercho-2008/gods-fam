@@ -3,9 +3,12 @@
 ✅ Implementada y probada · 🟡 Parcial · ⏳ Pendiente · 🔌 Requiere hardware · 📜 Requiere licencia · ❔ No probada
 
 ## ▶ Siguiente versión (después de la 0.9.1; hacer cuando el usuario diga)
-- ✅ Cuadro de la cita como EasyWorship (28-12-2026): con una cita en el cuadro, las letras solo cambian el libro (capítulo y
-  versículo se quedan; «ju»→«Jueces 4:5», +«a»→«Juan 4:5»), Espacio/«:» saltan libro→capítulo→versículo, con el cursor al final las letras no hacen nada (	ypeIntoBook); Espacio con la cita completa añade el versículo siguiente a la MISMA diapositiva
-  («Juan 4:5-6», «4:5-7»…, cada uno con su número; estado `joined` en BibleLibrary). Probado en laboratorio.
+- ✅ Cuadro de la cita copiado de EasyWorship (28-12-2026, estudiado en el EasyWorship del usuario): tres casillas
+  libro · capítulo · versículo que siempre se ven (no se puede vaciar). Clic = selecciona la casilla de debajo (azul);
+  ← → pasan de casilla y dan la vuelta; Espacio/«:» libro→capítulo→versículo; letras en el libro autocompletan (si el
+  libro actual encaja se queda; libro nuevo = 1:1); número en libro/capítulo = capítulo (versículo a 1); letras en los
+  números no hacen nada; Retroceso selecciona la casilla y luego la anterior. Espacio en el versículo junta el siguiente
+  en la misma diapositiva (petición del usuario). efKey/efFields en shared/bibleRef.ts.
 - ⏳ Editor de canciones con formato tipo Word (decisiones del usuario, 28-12-2026): seleccionar en la letra de la
   izquierda → tamaño, color, negrita, cursiva, subrayado; cuadro del texto movible/redimensionable por diapositiva con
   botón «Aplicar el mismo diseño a todas»; se ve en pantalla y en External «igual» (no en la franja). Modelo: marcas por

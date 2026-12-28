@@ -7,7 +7,7 @@ import { armPrepared, projectIfArmed } from '../../utils/prepareThenProject'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
-import { completeBook, completeRef, isBookPart, nextStep, refInputOk, typedLength, typeIntoBook, type LastRef } from '@shared/bibleRef'
+import { completeBook, completeRef, isBookPart, nextStep, refInputOk, typedLength, refFields, fieldAt, refKey as refKeyDown, type LastRef } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
 import { api, errMsg } from '../../api'
 import { useApp } from '../../state/AppState'
@@ -277,6 +277,24 @@ export function BibleLibrary(): JSX.Element {
     }
   }
 
+  /**
+   * Espacio en la casilla del versículo: añade el versículo siguiente a la MISMA diapositiva («Juan 4:5» → «Juan 4:5-6»),
+   * cada uno con su número delante. Otra vez Espacio, otro más.
+   */
+  const joinNext = (el: HTMLInputElement): void => {
+    if (!sel || !bookInfo || el.value !== refText) return
+    const next = verses.find((v) => v.chapter === chapter && v.verse > sel.to)
+    if (!next) return
+    const s2 = { from: sel.from, to: next.verseTo }
+    const text = `${bookInfo.name} ${chapter}:${s2.from}-${s2.to}`
+    el.value = text
+    el.setSelectionRange(text.length, text.length)
+    setQ(text)
+    setJoined(true)
+    setSel(s2)
+    setPick((n) => n + 1)
+  }
+
   const clickVerse = (v: BibleVerse, shift: boolean): void => {
     setJoined(false)
     // un pasaje es de un solo capítulo: Mayús+clic en otro capítulo empieza una selección nueva
@@ -464,33 +482,42 @@ export function BibleLibrary(): JSX.Element {
               }
               setQ(v)
             }}
-            onFocus={() => requestAnimationFrame(selectBook)}
-            onMouseUp={(e) => {
-              // primer clic en el cuadro: el libro queda seleccionado (como al entrar con el teclado)
+            // entrar con el teclado deja el libro seleccionado; con el ratón manda el clic (casilla que hay debajo)
+            onMouseDown={(e) => { e.currentTarget.dataset.mouse = '1' }}
+            onFocus={(e) => {
               const el = e.currentTarget
-              if (el.dataset.fresh !== '0' && el.value === refText && el.selectionStart === el.selectionEnd) selectBook()
-              el.dataset.fresh = '0'
+              if (el.dataset.mouse !== '1') requestAnimationFrame(selectBook)
             }}
-            onBlur={(e) => {
-              e.currentTarget.dataset.fresh = '1'
+            onMouseUp={(e) => {
+              // como EasyWorship: el clic selecciona la casilla (libro, capítulo o versículo) que hay debajo
+              const el = e.currentTarget
+              el.dataset.mouse = '0'
+              const f = words ? null : refFields(el.value)
+              if (f) {
+                const k = fieldAt(f, el.selectionStart ?? 0)
+                el.setSelectionRange(f[k][0], f[k][1])
+              }
+            }}
+            onBlur={() => {
               if (!hits && !q.trim()) setQ(refText)
             }}
             onKeyDown={(e) => {
               const el = e.currentTarget
-              // Como en EasyWorship: con una cita en el cuadro, las letras solo cambian el LIBRO (capítulo y versículo se quedan);
-              // con el cursor en los números (al final) no hacen nada. Ver typeIntoBook en shared/bibleRef.ts.
-              if (!words && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-                const r = typeIntoBook(el.value, el.selectionStart ?? 0, el.selectionEnd ?? 0, e.key, books)
+              // Como EasyWorship: tres casillas (libro, capítulo, versículo). Ver refKey (refKeyDown) en shared/bibleRef.ts.
+              if (!words && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                const r = refKeyDown(el.value, el.selectionStart ?? 0, el.selectionEnd ?? 0, e.key, books)
                 if (r) {
                   e.preventDefault()
                   if (r === 'nope') {
                     el.classList.remove('nope')
                     void el.offsetWidth
                     el.classList.add('nope')
-                  } else if (r !== 'ignore') {
+                  } else if (r === 'join') joinNext(el)
+                  else if (r !== 'ignore') {
+                    const changed = r.value !== el.value
                     el.value = r.value
                     el.setSelectionRange(r.selStart, r.selEnd)
-                    setQ(r.value)
+                    if (changed) setQ(r.value)
                   }
                   return
                 }
@@ -500,22 +527,7 @@ export function BibleLibrary(): JSX.Element {
                 void goRef()
                 return
               }
-              // Espacio con la cita completa («Juan 4:5»): añade el versículo siguiente a la MISMA diapositiva («Juan 4:5-6»),
-              // cada uno con su número delante, como en EasyWorship. Otra vez Espacio, otro más.
-              if (!words && e.key === ' ' && el.selectionEnd === el.value.length && sel && bookInfo && el.value === refText) {
-                const next = verses.find((v) => v.chapter === chapter && v.verse > sel.to)
-                e.preventDefault()
-                if (!next) return
-                const s2 = { from: sel.from, to: next.verseTo }
-                const text = `${bookInfo.name} ${chapter}:${s2.from}-${s2.to}`
-                el.value = text
-                setQ(text)
-                setJoined(true)
-                setSel(s2)
-                setPick((n) => n + 1)
-                return
-              }
-              // Espacio o →: libro → capítulo → versículo (solo con el cursor al final)
+              // Espacio o →: libro → capítulo → versículo mientras se escribe una cita a mano (cuadro sin cita completa)
               if (!words && (e.key === ' ' || e.key === 'ArrowRight') && el.selectionEnd === el.value.length) {
                 const step = nextStep(el.value, books)
                 if (!step) return

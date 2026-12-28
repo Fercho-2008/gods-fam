@@ -79,47 +79,106 @@ export function typedLength(typed: string, name: string): number {
   return name.length
 }
 
-export type BookTyping = { value: string; selStart: number; selEnd: number } | 'ignore' | 'nope' | null
+// ------------------------------------------------------------------ cuadro de TRES casillas (como EasyWorship)
 
-/**
- * Cuadro con una cita («Juan 4:5») y se pulsa una letra (como en EasyWorship): las letras solo cambian el LIBRO;
- * el capítulo y el versículo se quedan. «isa» → «Isaías 4:5»; «ju» → «Ju[eces] 4:5» y con «a» → «Jua[n] 4:5».
- * Con el cursor en los números (p. ej. al final) las letras no hacen nada. Devuelve null si no hay cita con números
- * (se escribe normal), 'ignore' (no hacer nada), 'nope' (ningún libro empieza así) o el texto nuevo con lo propuesto seleccionado.
- */
-export function typeIntoBook<B extends BookLike>(value: string, selStart: number, selEnd: number, key: string, books: readonly B[]): BookTyping {
-  const m = /^(.*?\S)(\s+)(\d+(?:\s*:\s*\d*(?:\s*-\s*\d*)?)?)\s*$/.exec(value)
-  if (!m || !books.length) return null
-  const book = m[1]
-  const nums = m[3]
-  const chStart = book.length + m[2].length
-  const chEnd = chStart + (/^\d+/.exec(nums)?.[0].length ?? 0)
-  const colon = nums.indexOf(':')
-  const vStart = colon < 0 ? -1 : chStart + colon + 1 + (/^\s*/.exec(nums.slice(colon + 1))?.[0].length ?? 0)
-  const end = chStart + nums.length
-  // Espacio o «:» saltan de casilla: del libro al capítulo, del capítulo al versículo (queda seleccionado para escribir encima)
-  if (key === ' ' || key === ':') {
-    if (selEnd <= book.length) return { value, selStart: chStart, selEnd: chEnd }
-    if (selStart >= chStart && selEnd <= chEnd && vStart >= 0) return { value, selStart: vStart, selEnd: end }
-    return null
-  }
-  // un número escrito estando en el libro: es el capítulo nuevo («Jua[n] 1:1» + 4 → «Juan 4:1»)
-  if (/^\d$/.test(key) && selEnd <= book.length && !(selStart === 0 && /^[1-3]$/.test(key) && selEnd > 0)) {
-    if (selStart === 0 && selEnd === 0) return null
-    const v = `${book} ${key}${value.slice(chEnd)}`
-    return { value: v, selStart: book.length + 2, selEnd: book.length + 2 }
-  }
-  const isLetter = /^\p{L}$/u.test(key)
-  const isNum = /^[1-3]$/.test(key) && selStart === 0 && selEnd > 0
-  if (!isLetter && !isNum) return null
-  if (selStart > book.length) return isLetter ? 'ignore' : null
-  const prefix = book.slice(0, selStart) + key
-  const b = completeBook(prefix, books)
-  if (!b) return 'nope'
-  const text = `${b.name} ${m[3]}`
-  return { value: text, selStart: typedLength(prefix, b.name), selEnd: b.name.length }
+export interface RefFields {
+  book: [number, number]
+  chapter: [number, number]
+  verse: [number, number]
+}
+export type RefField = 'book' | 'chapter' | 'verse'
+export type RefEdit = { value: string; selStart: number; selEnd: number } | 'ignore' | 'nope' | 'join' | null
+
+const FULL_REF = /^(.*?\S)(\s+)(\d+)(\s*:\s*)(\d+(?:\s*-\s*\d+)?)\s*$/
+
+/** Dónde está cada casilla en «Libro C:V» (null si el cuadro no tiene una cita completa). */
+export function refFields(value: string): RefFields | null {
+  const m = FULL_REF.exec(value)
+  if (!m) return null
+  const b = m[1].length
+  const c = b + m[2].length
+  const v = c + m[3].length + m[4].length
+  return { book: [0, b], chapter: [c, c + m[3].length], verse: [v, v + m[5].length] }
 }
 
+/** Casilla en la que está el cursor (o la selección). */
+export function fieldAt(f: RefFields, pos: number): RefField {
+  if (pos <= f.book[1]) return 'book'
+  if (pos <= f.chapter[1]) return 'chapter'
+  return 'verse'
+}
+
+const ORDER: RefField[] = ['book', 'chapter', 'verse']
+
+/**
+ * Una tecla en el cuadro de la cita, copiado de EasyWorship: tres casillas (libro, capítulo, versículo) que siempre se ven.
+ * - Clic o flechas ← → eligen la casilla (queda seleccionada en azul; las flechas dan la vuelta).
+ * - Espacio o «:» pasan del libro al capítulo y del capítulo al versículo; en el versículo, Espacio añade el siguiente ('join').
+ * - Letras en el libro: lo autocompletan (si el libro actual encaja, se queda). Libro nuevo → capítulo y versículo 1:1.
+ * - Un número en el libro o en el capítulo es el capítulo (el versículo pasa a 1); en el versículo, el versículo.
+ * - Letras con el cursor en los números no hacen nada. Retroceso selecciona la casilla y luego la anterior.
+ * Devuelve null cuando la tecla se deja tal cual (Intro, Tab…, o si el cuadro no tiene una cita completa).
+ */
+export function refKey<B extends BookLike>(value: string, selStart: number, selEnd: number, key: string, books: readonly B[]): RefEdit {
+  const f = refFields(value)
+  if (!f || !books.length) return null
+  const m = FULL_REF.exec(value)!
+  const book = m[1]
+  const field = fieldAt(f, selStart)
+  const whole = (k: RefField): boolean => selStart === f[k][0] && selEnd === f[k][1]
+  const select = (k: RefField): RefEdit => ({ value, selStart: f[k][0], selEnd: f[k][1] })
+  const caret = (v: string, at: number): RefEdit => ({ value: v, selStart: at, selEnd: at })
+
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    const i = ORDER.indexOf(field)
+    return select(ORDER[(i + (key === 'ArrowLeft' ? 2 : 1)) % 3])
+  }
+  if (key === ' ' || key === ':') {
+    if (field === 'book') return select('chapter')
+    if (field === 'chapter') return select('verse')
+    return key === ' ' ? 'join' : 'ignore'
+  }
+  if (key === 'Backspace') {
+    if (field === 'book' && selStart > 0 && !whole('book')) {
+      // «Jua[n]» → «Ju[an]»: una letra menos de lo escrito, se vuelve a proponer
+      const prefix = book.slice(0, Math.max(0, selStart - 1))
+      if (!prefix) return select('book')
+      const cur = books.find((x) => x.name === book)
+      const b = cur && norm(cur.name).startsWith(norm(prefix)) ? cur : completeBook(prefix, books) ?? cur
+      return b ? { value: `${b.name}${value.slice(f.book[1])}`, selStart: typedLength(prefix, b.name), selEnd: b.name.length } : select('book')
+    }
+    if (whole(field)) return select(ORDER[(ORDER.indexOf(field) + 2) % 3])
+    return select(field)
+  }
+  if (key === 'Delete') return 'ignore'
+  if (key.length !== 1) return null
+
+  const letter = /^\p{L}$/u.test(key)
+  const digit = /^\d$/.test(key)
+  // libro con número delante («1 Juan»): un 1-3 con el libro entero seleccionado empieza el nombre
+  const bookNum = digit && /^[1-3]$/.test(key) && whole('book') && !!completeBook(key, books)
+  if (field === 'book' && (letter || bookNum)) {
+    const prefix = (whole('book') ? '' : book.slice(0, selStart)) + key
+    const cur = books.find((x) => x.name === book)
+    const b = cur && norm(cur.name).startsWith(norm(prefix)) ? cur : completeBook(prefix, books)
+    if (!b) return 'nope'
+    const rest = b === cur ? value.slice(f.book[1]) : ' 1:1'
+    return { value: `${b.name}${rest}`, selStart: typedLength(prefix, b.name), selEnd: b.name.length }
+  }
+  if (letter) return 'ignore'
+  if (!digit) return 'ignore'
+  // número en el libro → capítulo nuevo; en el capítulo, se escribe encima o se añade (máx. 3 cifras); el versículo vuelve a 1
+  if (field === 'book' || field === 'chapter') {
+    const old = value.slice(f.chapter[0], f.chapter[1])
+    const ch = field === 'chapter' && selStart === selEnd && old.length < 3 ? old + key : key
+    const v = `${book} ${ch}:1`
+    return caret(v, book.length + 1 + ch.length)
+  }
+  const old = value.slice(f.verse[0], f.verse[1])
+  const vs = selStart === selEnd && /^\d{1,2}$/.test(old) ? old + key : key
+  const v = value.slice(0, f.verse[0]) + vs
+  return caret(v, v.length)
+}
 export type RefStep =
   | { kind: 'book'; text: string; book: number }
   | { kind: 'verse'; text: string }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeBook, completeRef, fixBook, isBookPart, nextStep, refInputOk, typedLength, typeIntoBook } from '../../src/shared/bibleRef'
+import { completeBook, completeRef, fixBook, isBookPart, nextStep, refInputOk, typedLength, refKey, refFields } from '../../src/shared/bibleRef'
 
 const books = [
   { number: 1, name: 'Génesis', abbrev: 'Gn' },
@@ -80,36 +80,45 @@ describe('corrector del libro', () => {
   })
 })
 
-describe('cuadro con una cita: las letras solo cambian el libro (como EasyWorship)', () => {
+describe('cuadro de tres casillas (copiado de EasyWorship)', () => {
   const B = [...books, { number: 7, name: 'Jueces', abbrev: 'Jue' }, { number: 23, name: 'Isaías', abbrev: 'Is' }].sort((a, b) => a.number - b.number)
-  it('con el libro seleccionado, «i» propone Isaías y se quedan los números', () => {
-    expect(typeIntoBook('Juan 4:5', 0, 4, 'i', B)).toEqual({ value: 'Isaías 4:5', selStart: 1, selEnd: 6 })
+  const k = (v: string, s: number, e: number, key: string) => refKey(v, s, e, key, B)
+  it('casillas de «Juan 4:6»', () => {
+    expect(refFields('Juan 4:6')).toEqual({ book: [0, 4], chapter: [5, 6], verse: [7, 8] })
+    expect(refFields('Juan 4')).toBeNull()
   })
-  it('«ju» propone Jueces y con «a» pasa a Juan sin borrar nada', () => {
-    const r1 = typeIntoBook('Juan 4:5', 0, 4, 'j', B) as { value: string; selStart: number; selEnd: number }
-    expect(r1.value).toBe('Josué 4:5')
-    const r2 = typeIntoBook(r1.value, r1.selStart, r1.selEnd, 'u', B) as typeof r1
-    expect(r2).toEqual({ value: 'Jueces 4:5', selStart: 2, selEnd: 6 })
-    expect(typeIntoBook(r2.value, r2.selStart, r2.selEnd, 'a', B)).toEqual({ value: 'Juan 4:5', selStart: 3, selEnd: 4 })
+  it('flechas: versículo → capítulo → libro → versículo (dan la vuelta)', () => {
+    expect(k('Juan 4:9', 8, 8, 'ArrowLeft')).toEqual({ value: 'Juan 4:9', selStart: 5, selEnd: 6 })
+    expect(k('Juan 4:9', 5, 6, 'ArrowLeft')).toEqual({ value: 'Juan 4:9', selStart: 0, selEnd: 4 })
+    expect(k('Juan 4:9', 0, 4, 'ArrowLeft')).toEqual({ value: 'Juan 4:9', selStart: 7, selEnd: 8 })
+    expect(k('Juan 4:9', 7, 8, 'ArrowRight')).toEqual({ value: 'Juan 4:9', selStart: 0, selEnd: 4 })
   })
-  it('con el cursor al final o en los números, las letras no hacen nada', () => {
-    expect(typeIntoBook('Juan 4:5', 8, 8, 'j', B)).toBe('ignore')
-    expect(typeIntoBook('Juan 4:5-7', 6, 6, 'x', B)).toBe('ignore')
+  it('Espacio: libro → capítulo → versículo; en el versículo junta el siguiente', () => {
+    expect(k('Juan 4:9', 0, 4, ' ')).toEqual({ value: 'Juan 4:9', selStart: 5, selEnd: 6 })
+    expect(k('Juan 4:9', 5, 6, ' ')).toEqual({ value: 'Juan 4:9', selStart: 7, selEnd: 8 })
+    expect(k('Juan 4:9', 8, 8, ' ')).toBe('join')
   })
-  it('una letra que no lleva a ningún libro se rechaza; sin números se escribe normal', () => {
-    expect(typeIntoBook('Juan 4:5', 0, 4, 'x', B)).toBe('nope')
-    expect(typeIntoBook('Juan', 4, 4, 'a', B)).toBeNull()
-    expect(typeIntoBook('Juan 4:5', 8, 8, '6', B)).toBeNull()
+  it('letras en el libro: si el actual encaja se queda; si cambia, 1:1', () => {
+    expect(k('Juan 4:6', 0, 4, 'j')).toEqual({ value: 'Juan 4:6', selStart: 1, selEnd: 4 })
+    expect(k('Juan 4:6', 1, 4, 'u')).toEqual({ value: 'Juan 4:6', selStart: 2, selEnd: 4 })
+    expect(k('Juan 12:24', 0, 4, 'i')).toEqual({ value: 'Isaías 1:1', selStart: 1, selEnd: 6 })
+    expect(k('Isaías 1:1', 0, 6, 'j')).toEqual({ value: 'Josué 1:1', selStart: 1, selEnd: 5 })
+    expect(k('Josué 1:1', 1, 5, 'u')).toEqual({ value: 'Jueces 1:1', selStart: 2, selEnd: 6 })
+    expect(k('Jueces 1:1', 2, 6, 'a')).toEqual({ value: 'Juan 1:1', selStart: 3, selEnd: 4 })
+    expect(k('Juan 4:6', 0, 4, 'x')).toBe('nope')
   })
-  it('libros con número delante («1 Juan 2:3»)', () => {
-    expect(typeIntoBook('1 Juan 2:3', 0, 6, 'a', B)).toEqual({ value: 'Amós 2:3', selStart: 1, selEnd: 4 })
-    expect(typeIntoBook('Juan 2:3', 0, 4, '1', B)).toEqual({ value: '1 Juan 2:3', selStart: 1, selEnd: 6 })
+  it('números: en el libro o el capítulo son el capítulo (versículo a 1); en el versículo, el versículo', () => {
+    expect(k('Juan 4:6', 3, 4, '1')).toEqual({ value: 'Juan 1:1', selStart: 6, selEnd: 6 })
+    expect(k('Juan 1:1', 6, 6, '2')).toEqual({ value: 'Juan 12:1', selStart: 7, selEnd: 7 })
+    expect(k('Juan 12:1', 8, 9, '2')).toEqual({ value: 'Juan 12:2', selStart: 9, selEnd: 9 })
+    expect(k('Juan 12:2', 9, 9, '4')).toEqual({ value: 'Juan 12:24', selStart: 10, selEnd: 10 })
+    expect(k('Juan 2:3', 0, 4, '1')).toEqual({ value: '1 Juan 1:1', selStart: 1, selEnd: 6 })
   })
-  it('Espacio salta del libro al capítulo y del capítulo al versículo; un número en el libro es el capítulo', () => {
-    expect(typeIntoBook('Juan 1:1', 4, 4, ' ', B)).toEqual({ value: 'Juan 1:1', selStart: 5, selEnd: 6 })
-    expect(typeIntoBook('Juan 4:1', 6, 6, ' ', B)).toEqual({ value: 'Juan 4:1', selStart: 7, selEnd: 8 })
-    expect(typeIntoBook('Juan 4:5', 8, 8, ' ', B)).toBeNull()
-    expect(typeIntoBook('Juan 1:1', 3, 4, '4', B)).toEqual({ value: 'Juan 4:1', selStart: 6, selEnd: 6 })
-    expect(typeIntoBook('Juan 1:1', 0, 4, '4', B)).toEqual({ value: 'Juan 4:1', selStart: 6, selEnd: 6 })
+  it('letras en los números no hacen nada; Retroceso selecciona la casilla y luego la anterior', () => {
+    expect(k('Isaías 5:8', 10, 10, 'j')).toBe('ignore')
+    expect(k('Isaías 5:8', 10, 10, 'Backspace')).toEqual({ value: 'Isaías 5:8', selStart: 9, selEnd: 10 })
+    expect(k('Isaías 5:8', 9, 10, 'Backspace')).toEqual({ value: 'Isaías 5:8', selStart: 7, selEnd: 8 })
+    expect(k('Juan 4:6', 3, 4, 'Backspace')).toEqual({ value: 'Juan 4:6', selStart: 2, selEnd: 4 })
+    expect(k('Juan 4:6', 8, 8, 'Enter')).toBeNull()
   })
 })
