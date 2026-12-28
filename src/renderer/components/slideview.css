@@ -49,7 +49,7 @@
 /* número del versículo como en EasyWorship: grande, blanco y con un espacio antes de la palabra; se ve bien y no se confunde */
 .sv-verse sup {
   font-size: 0.62em;
-  vertical-align: 0.45em;
+  vertical-align: 0.62em;
   line-height: 0;
   margin-left: 0.1em;
   margin-right: 0.28em;
