@@ -149,6 +149,8 @@ export const SettingsSchema = z.object({
   songs: z
     .object({
       autoCaps: z.boolean().default(true),
+    // autor y copyright debajo de la letra (primera diapositiva): por defecto no sale nada (decisión del usuario)
+    showCredits: z.boolean().default(false),
       capsExtra: z.array(z.string().trim().min(1).max(60)).max(500).default([]),
       capsOff: z.array(z.string().trim().min(1).max(60)).max(500).default([])
     })

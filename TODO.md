@@ -22,10 +22,9 @@
   (pantalla y External «igual»; la franja de External usa ExternalStage y no lo enseña). Probado: 6 unitarias
   (tests/unit/format.test.ts) y prueba en la app real (formato, atajos, varias diapositivas, quitar, cuadro, a todas,
   guardar y verlo en Preparado). Falta: que el usuario lo pruebe.
-- ⏳ Ajustes → Canciones: «Mostrar autor y copyright en pantalla», **desactivado por defecto** (decisión del usuario,
-  27-12-2026: que por defecto no salga nada debajo de la letra). Hoy SlideView enseña `p.copyright` (autor · copyright,
-  `songPresentation` en shared/slides.ts) en la primera diapositiva. Ajuste nuevo p. ej. `songs.showCredits` (false);
-  ajustes antiguos sin el campo = false. Las canciones de muestra tienen autor «Canción de prueba».
+- ✅ Ajustes → Canciones: «Mostrar autor y copyright en pantalla» (28-12-2026), **desactivado por defecto**: ajuste
+  `songs.showCredits` (false; ajustes antiguos = false), `withCredits` en shared/slides.ts (loaders.ts y vista previa del
+  editor). Preparado se actualiza solo al cambiarlo. Probado en la app real (sin ajuste no sale; activado sale «autor · ©»).
 - ✅ Biblia «como EasyWorship» en la forma de poner y preparar versos (28-12-2026, mirado en EW 2009 del usuario;
   el aspecto de GOD'S FAM NO cambia, lo pidió él): busca mientras se escribe la cita (Preparado al momento, Intro
   proyecta), lista con el libro entero seguido (`bibles:book`, «2:25, 3:1…») que baja sola al versículo, recuerda el

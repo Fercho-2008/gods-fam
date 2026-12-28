@@ -6,7 +6,7 @@ import { applyFormat, remapFormat, styleOf, trimFormat, type FormatPatch, type S
 import { BoxEditor, FormatBar, type ShownStyle } from './FormatTools'
 import { MotionPanel, type MotionDraft } from './MotionPanel'
 import { ContextMenu } from '../media/MediaTile'
-import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit, sectionNames, unknownOrderParts, arrangeSlides, applyTemplate } from '@shared/slides'
+import { nextSectionLabel, remapSlideBackgrounds, songPresentation, splitEvery, lookOf, sectionKind, autoSplit, sectionNames, unknownOrderParts, arrangeSlides, applyTemplate, withCredits } from '@shared/slides'
 import type { Song, SongBackgrounds } from '@shared/types'
 import { resolverFor, useMedia } from '../../state/media'
 import { useProjection } from '../../state/projection'
@@ -134,8 +134,8 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
   // texto y vista previa: el reparto se cambia arrastrando la junta y se recuerda
   const split = useDefaultLayout({ id: 'gf-song-editor', storage: localStorage })
   const pres = useMemo(
-    () => applyTemplate(songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs, motion: shownMotion, format }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)), templates.find((t) => t.id === tpl)),
-    [tpl, templates, s?.id, title, lyrics, author, copyright, bgs, shownMotion, format, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
+    () => withCredits(applyTemplate(songPresentation({ id: s?.id ?? 'nueva', title: title || 'Sin título', lyrics, author, copyright, backgrounds: bgs, motion: shownMotion, format }, settings?.projection.songFont ?? 'Tahoma', resolve, lookOf(settings?.projection)), templates.find((t) => t.id === tpl)), settings?.songs.showCredits),
+    [settings?.songs.showCredits, tpl, templates, s?.id, title, lyrics, author, copyright, bgs, shownMotion, format, resolve, settings?.projection.songFont, settings?.projection.bibleStyle, settings?.projection.textMax, settings?.projection.refScale, settings?.projection.textPos]
   )
   const total = pres.slides.length
   const sections = useMemo(() => sectionNames(lyrics), [lyrics])
@@ -782,7 +782,7 @@ export function SongEditor(props: { song: Song | null; initialTitle?: string; on
               <label htmlFor="se-notes">Notas privadas (nunca se proyectan)</label>
               <textarea id="se-notes" rows={10} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tonalidad, quién canta, indicaciones para músicos…" />
             </div>
-            <div className="muted">El autor y el copyright aparecen en pequeño en la primera diapositiva.</div>
+            <div className="muted">{settings?.songs.showCredits ? 'El autor y el copyright aparecen en pequeño en la primera diapositiva.' : 'El autor y el copyright no se proyectan (se activa en Configuración → Canciones).'}</div>
           </div>
         )}
       </div>

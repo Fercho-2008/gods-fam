@@ -151,7 +151,7 @@ export interface Settings {
   updates: { checkOnStartup: boolean; channel: 'stable' | 'beta' }
   projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleNumbers: boolean; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; logoId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
-  songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
+  songs: { autoCaps: boolean; showCredits: boolean; capsExtra: string[]; capsOff: string[] }
   clock: ClockConfig
   emergency: { text: string }
   displayProfiles: DisplayProfile[]

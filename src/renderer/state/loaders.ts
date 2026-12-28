@@ -1,5 +1,5 @@
 /** Convierte canciones, pasajes y elementos del servicio en presentaciones listas para proyectar. */
-import { biblePresentation, timerPresentation, feedPresentation, mediaPresentation, presentationSlides, songPresentation, lookOf, textPresentation, applyTemplate } from '@shared/slides'
+import { biblePresentation, timerPresentation, feedPresentation, mediaPresentation, presentationSlides, songPresentation, lookOf, textPresentation, applyTemplate, withCredits } from '@shared/slides'
 import type { BibleRef, Presentation, ServiceItem, Settings, TemplateConfig } from '@shared/types'
 import { api } from '../api'
 import { mediaIndex, resolverFor } from './media'
@@ -17,7 +17,7 @@ export async function templateById(id: string | null | undefined): Promise<Templ
 export async function songToPresentation(id: string, s: Settings | null): Promise<Presentation> {
   const [song, idx] = await Promise.all([api('songs:get', id), mediaIndex()])
   const p = songPresentation(song, s?.projection.songFont ?? 'Tahoma', resolverFor(idx), lookOf(s?.projection))
-  return applyTemplate(p, await templateById(song.templateId))
+  return withCredits(applyTemplate(p, await templateById(song.templateId)), s?.songs.showCredits)
 }
 
 export async function bibleToPresentation(d: BibleItemData, s: Settings | null): Promise<Presentation> {

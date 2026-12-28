@@ -119,6 +119,11 @@ export function unknownOrderParts(lyrics: string, order: string): string[] {
   return orderParts(order).filter((p) => !names.includes(normLabel(p)) && !names.includes(normLabel(p) + ' 1'))
 }
 
+/** Sin el ajuste «Mostrar autor y copyright en pantalla» (desactivado por defecto) la canción va sin ellos. */
+export function withCredits(p: Presentation, show: boolean | undefined): Presentation {
+  return show || !p.copyright ? p : { ...p, copyright: undefined }
+}
+
 export function songPresentation(
   song: { id: string; title: string; lyrics: string; copyright?: string | null; author?: string | null; backgrounds?: SongBackgrounds; order?: string; motion?: SongMotion; format?: SongFormat },
   font: string,

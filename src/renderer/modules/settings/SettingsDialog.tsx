@@ -115,6 +115,13 @@ function SongsSettings(): JSX.Element {
       <div className="grid2">
         <FontField label="Letra de las canciones" value={p.songFont} onChange={(v) => void updateSettings({ projection: { songFont: v } })} />
       </div>
+      <label className="row chk">
+        <input id="set-credits" type="checkbox" checked={s.showCredits} onChange={(e) => void updateSettings({ songs: { showCredits: e.target.checked } })} />
+        <span>
+          Mostrar autor y copyright en pantalla
+          <small className="muted">Salen en pequeño debajo de la letra, en la primera diapositiva de cada canción.</small>
+        </span>
+      </label>
       <fieldset className="set-motion">
         <legend>GOD'S FAM MOTION · animaciones del texto de las canciones</legend>
         <label className="row chk">

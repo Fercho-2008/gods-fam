@@ -57,13 +57,13 @@ export function SongsLibrary(): JSX.Element {
       .catch((e) => notify(errMsg(e), 'error'))
   }
 
-  // Si se edita la canción que está en Preparado, se actualiza.
+  // Si se edita la canción que está en Preparado (o se cambia «Mostrar autor y copyright»), se actualiza.
   useEffect(() => {
     const key = projection.get().preview?.key
     if (selId && key === `song:${selId}` && !projection.get().previewItemId)
       void songToPresentation(selId, settings).then((p) => projection.setPreview(p, null, projection.get().previewIndex)).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [songsRevision])
+  }, [songsRevision, settings?.songs.showCredits])
 
   const addToService = (s: { id: string; title: string }): void => {
     if (!service) return
