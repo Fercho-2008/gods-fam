@@ -12,6 +12,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
   el cuadro se quedaba solo con el libro; ahora siguen las tres casillas y el libro nuevo empieza en 1:1.
 - Biblia: el clic en una casilla del cuadro (libro, capítulo o versículo) la deja seleccionada también con el ratón de
   verdad.
+- Biblia: el cuadro de la cita solo deja escribir capítulos y versículos que existen (antes admitía «Juan 3:316»); si al
+  añadir una cifra se pasa, empieza de nuevo con ella.
 
 ## [0.9.2] - 2026-12-28
 

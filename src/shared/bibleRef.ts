@@ -119,7 +119,13 @@ const ORDER: RefField[] = ['book', 'chapter', 'verse']
  * - Letras con el cursor en los números no hacen nada. Retroceso selecciona la casilla y luego la anterior.
  * Devuelve null cuando la tecla se deja tal cual (Intro, Tab…, o si el cuadro no tiene una cita completa).
  */
-export function refKey<B extends BookLike>(value: string, selStart: number, selEnd: number, key: string, books: readonly B[]): RefEdit {
+/** Límites de la cita actual: capítulos del libro y versículos de un capítulo (sin dato = no se limita). */
+export interface RefLimits {
+  chapters?: number
+  verses?: (chapter: number) => number | undefined
+}
+
+export function refKey<B extends BookLike>(value: string, selStart: number, selEnd: number, key: string, books: readonly B[], limits?: RefLimits): RefEdit {
   const f = refFields(value)
   if (!f || !books.length) return null
   const m = FULL_REF.exec(value)!
@@ -170,12 +176,20 @@ export function refKey<B extends BookLike>(value: string, selStart: number, selE
   // número en el libro → capítulo nuevo; en el capítulo, se escribe encima o se añade (máx. 3 cifras); el versículo vuelve a 1
   if (field === 'book' || field === 'chapter') {
     const old = value.slice(f.chapter[0], f.chapter[1])
-    const ch = field === 'chapter' && selStart === selEnd && old.length < 3 ? old + key : key
+    const max = limits?.chapters
+    // solo capítulos que existen: si al añadir la cifra se pasa, empieza de nuevo con ella; un 0 o una cifra imposible no entra
+    let ch = field === 'chapter' && selStart === selEnd && old.length < 3 ? old + key : key
+    if (max && (Number(ch) > max || Number(ch) < 1)) ch = key
+    if (Number(ch) < 1 || (max && Number(ch) > max)) return 'nope'
     const v = `${book} ${ch}:1`
     return caret(v, book.length + 1 + ch.length)
   }
   const old = value.slice(f.verse[0], f.verse[1])
-  const vs = selStart === selEnd && /^\d{1,2}$/.test(old) ? old + key : key
+  const vmax = limits?.verses?.(Number(value.slice(f.chapter[0], f.chapter[1])))
+  // solo versículos que existen en ese capítulo (igual que el capítulo)
+  let vs = selStart === selEnd && /^\d{1,2}$/.test(old) ? old + key : key
+  if (vmax && (Number(vs) > vmax || Number(vs) < 1)) vs = key
+  if (Number(vs) < 1 || (vmax && Number(vs) > vmax)) return 'nope'
   const v = value.slice(0, f.verse[0]) + vs
   return caret(v, v.length)
 }

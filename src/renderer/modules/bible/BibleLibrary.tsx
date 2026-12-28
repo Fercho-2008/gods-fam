@@ -7,7 +7,7 @@ import { armPrepared, projectIfArmed } from '../../utils/prepareThenProject'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
-import { completeBook, completeRef, isBookPart, nextStep, refInputOk, typedLength, refFields, fieldAt, refKey as refKeyDown, type LastRef } from '@shared/bibleRef'
+import { completeBook, completeRef, isBookPart, nextStep, refInputOk, typedLength, refFields, fieldAt, refKey as refKeyDown, type LastRef, type RefLimits } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
 import { api, errMsg } from '../../api'
 import { useApp } from '../../state/AppState'
@@ -388,13 +388,26 @@ export function BibleLibrary(): JSX.Element {
     if ((document.activeElement !== searchRef.current || !searchRef.current?.value.trim()) && !hits && !wordsRef.current) setQ(refText)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refText])
+  // capítulos del libro y versículos de cada capítulo (de la Biblia abierta): el cuadro no deja escribir citas que no existen
+  const refLimits = (value: string): RefLimits | undefined => {
+    const f = refFields(value)
+    if (!f || !bookInfo || value.slice(0, f.book[1]) !== bookInfo.name) return undefined
+    return {
+      chapters: bookInfo.chapters,
+      verses: (c) => {
+        let m = 0
+        for (const v of verses) if (v.chapter === c && v.verseTo > m) m = v.verseTo
+        return m || undefined
+      }
+    }
+  }
   // tecla escrita fuera del cuadro (con la pestaña Biblia abierta): la cita actual entera y la tecla en la casilla del libro
   typeKeyRef.current = (key: string): boolean => {
     const el = searchRef.current
     if (!el || words || hits || !refText || !bookInfo) return false
     el.value = refText
     el.focus()
-    const r = refKeyDown(refText, 0, bookInfo.name.length, key, books)
+    const r = refKeyDown(refText, 0, bookInfo.name.length, key, books, refLimits(refText))
     if (!r || typeof r === 'string') {
       setQ(refText)
       el.setSelectionRange(0, bookInfo.name.length)
@@ -540,7 +553,7 @@ export function BibleLibrary(): JSX.Element {
               const el = e.currentTarget
               // Como EasyWorship: tres casillas (libro, capítulo, versículo). Ver refKey (refKeyDown) en shared/bibleRef.ts.
               if (!words && !e.ctrlKey && !e.altKey && !e.metaKey) {
-                const r = refKeyDown(el.value, el.selectionStart ?? 0, el.selectionEnd ?? 0, e.key, books)
+                const r = refKeyDown(el.value, el.selectionStart ?? 0, el.selectionEnd ?? 0, e.key, books, refLimits(el.value))
                 if (r) {
                   e.preventDefault()
                   if (r === 'nope') {

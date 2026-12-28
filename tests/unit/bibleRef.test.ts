@@ -107,6 +107,19 @@ describe('cuadro de tres casillas (copiado de EasyWorship)', () => {
     expect(k('Jueces 1:1', 2, 6, 'a')).toEqual({ value: 'Juan 1:1', selStart: 3, selEnd: 4 })
     expect(k('Juan 4:6', 0, 4, 'x')).toBe('nope')
   })
+  it('solo capítulos y versículos que existen (Juan: 21 capítulos; Juan 3: 36 versículos)', () => {
+    const lim = { chapters: 21, verses: (c: number) => (c === 3 ? 36 : undefined) }
+    const kl = (v: string, s: number, e: number, key: string) => refKey(v, s, e, key, B, lim)
+    // «3» + «1» = 31 está bien; «3» + «16» se pasaría: el 6 empieza de nuevo
+    expect(kl('Juan 3:3', 8, 8, '1')).toEqual({ value: 'Juan 3:31', selStart: 9, selEnd: 9 })
+    expect(kl('Juan 3:31', 9, 9, '6')).toEqual({ value: 'Juan 3:6', selStart: 8, selEnd: 8 })
+    expect(kl('Juan 3:1', 7, 8, '0')).toBe('nope')
+    // capítulo: «2» + «5» = 25 no existe → capítulo 5
+    expect(kl('Juan 2:1', 6, 6, '5')).toEqual({ value: 'Juan 5:1', selStart: 6, selEnd: 6 })
+    expect(kl('Juan 1:1', 6, 6, '9')).toEqual({ value: 'Juan 19:1', selStart: 7, selEnd: 7 })
+    // sin datos de ese capítulo no se limita el versículo
+    expect(kl('Juan 4:5', 8, 8, '9')).toEqual({ value: 'Juan 4:59', selStart: 9, selEnd: 9 })
+  })
   it('números: en el libro o el capítulo son el capítulo (versículo a 1); en el versículo, el versículo', () => {
     expect(k('Juan 4:6', 3, 4, '1')).toEqual({ value: 'Juan 1:1', selStart: 6, selEnd: 6 })
     expect(k('Juan 1:1', 6, 6, '2')).toEqual({ value: 'Juan 12:1', selStart: 7, selEnd: 7 })
