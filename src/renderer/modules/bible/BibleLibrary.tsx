@@ -7,7 +7,7 @@ import { armPrepared, projectIfArmed } from '../../utils/prepareThenProject'
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels'
 import { ContextMenu, type MenuItem } from '../media/MediaTile'
 import { biblePresentation, lookOf } from '@shared/slides'
-import { completeBook, completeRef, isBookPart, nextStep, refInputOk, typedLength, type LastRef } from '@shared/bibleRef'
+import { completeBook, completeRef, isBookPart, nextStep, refInputOk, typedLength, typeIntoBook, type LastRef } from '@shared/bibleRef'
 import type { BibleBook, BibleHit, BibleInfo, BibleMark, BiblePassage, BibleRef, BibleVerse } from '@shared/types'
 import { api, errMsg } from '../../api'
 import { useApp } from '../../state/AppState'
@@ -477,13 +477,23 @@ export function BibleLibrary(): JSX.Element {
             }}
             onKeyDown={(e) => {
               const el = e.currentTarget
-              // con la cita actual a la vista y el libro seleccionado, lo que se escribe empieza una cita nueva
-              // y si ya hay una cita completa («Juan 4:5») y se escribe una letra, también: nunca «Juan 4:5ju»
-              // (como en EasyWorship: con una cita entera, una letra lo borra todo, números incluidos, esté donde esté el cursor)
-              const full = /\d\s*:/.test(el.value) && /^\p{L}$/u.test(e.key)
-              if (!words && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && (full || (el.value === refText && el.selectionStart === 0 && (el.selectionEnd ?? 0) > 0))) {
-                el.value = ''
-                setQ('')
+              // Como en EasyWorship: con una cita en el cuadro, las letras solo cambian el LIBRO (capítulo y versículo se quedan);
+              // con el cursor en los números (al final) no hacen nada. Ver typeIntoBook en shared/bibleRef.ts.
+              if (!words && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                const r = typeIntoBook(el.value, el.selectionStart ?? 0, el.selectionEnd ?? 0, e.key, books)
+                if (r) {
+                  e.preventDefault()
+                  if (r === 'nope') {
+                    el.classList.remove('nope')
+                    void el.offsetWidth
+                    el.classList.add('nope')
+                  } else if (r !== 'ignore') {
+                    el.value = r.value
+                    el.setSelectionRange(r.selStart, r.selEnd)
+                    setQ(r.value)
+                  }
+                  return
+                }
               }
               if (e.key === 'Enter') {
                 e.preventDefault()

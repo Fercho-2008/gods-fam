@@ -3,8 +3,8 @@
 ✅ Implementada y probada · 🟡 Parcial · ⏳ Pendiente · 🔌 Requiere hardware · 📜 Requiere licencia · ❔ No probada
 
 ## ▶ Siguiente versión (después de la 0.9.1; hacer cuando el usuario diga)
-- ✅ Cuadro de la cita como EasyWorship (28-12-2026): con una cita en el cuadro, una letra lo borra todo (números incluidos)
-  esté donde esté el cursor; Espacio con la cita completa añade el versículo siguiente a la MISMA diapositiva
+- ✅ Cuadro de la cita como EasyWorship (28-12-2026): con una cita en el cuadro, las letras solo cambian el libro (capítulo y
+  versículo se quedan; «ju»→«Jueces 4:5», +«a»→«Juan 4:5»), Espacio/«:» saltan libro→capítulo→versículo, con el cursor al final las letras no hacen nada (	ypeIntoBook); Espacio con la cita completa añade el versículo siguiente a la MISMA diapositiva
   («Juan 4:5-6», «4:5-7»…, cada uno con su número; estado `joined` en BibleLibrary). Probado en laboratorio.
 - ⏳ Editor de canciones con formato tipo Word (decisiones del usuario, 28-12-2026): seleccionar en la letra de la
   izquierda → tamaño, color, negrita, cursiva, subrayado; cuadro del texto movible/redimensionable por diapositiva con

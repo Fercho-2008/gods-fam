@@ -79,6 +79,47 @@ export function typedLength(typed: string, name: string): number {
   return name.length
 }
 
+export type BookTyping = { value: string; selStart: number; selEnd: number } | 'ignore' | 'nope' | null
+
+/**
+ * Cuadro con una cita («Juan 4:5») y se pulsa una letra (como en EasyWorship): las letras solo cambian el LIBRO;
+ * el capítulo y el versículo se quedan. «isa» → «Isaías 4:5»; «ju» → «Ju[eces] 4:5» y con «a» → «Jua[n] 4:5».
+ * Con el cursor en los números (p. ej. al final) las letras no hacen nada. Devuelve null si no hay cita con números
+ * (se escribe normal), 'ignore' (no hacer nada), 'nope' (ningún libro empieza así) o el texto nuevo con lo propuesto seleccionado.
+ */
+export function typeIntoBook<B extends BookLike>(value: string, selStart: number, selEnd: number, key: string, books: readonly B[]): BookTyping {
+  const m = /^(.*?\S)(\s+)(\d+(?:\s*:\s*\d*(?:\s*-\s*\d*)?)?)\s*$/.exec(value)
+  if (!m || !books.length) return null
+  const book = m[1]
+  const nums = m[3]
+  const chStart = book.length + m[2].length
+  const chEnd = chStart + (/^\d+/.exec(nums)?.[0].length ?? 0)
+  const colon = nums.indexOf(':')
+  const vStart = colon < 0 ? -1 : chStart + colon + 1 + (/^\s*/.exec(nums.slice(colon + 1))?.[0].length ?? 0)
+  const end = chStart + nums.length
+  // Espacio o «:» saltan de casilla: del libro al capítulo, del capítulo al versículo (queda seleccionado para escribir encima)
+  if (key === ' ' || key === ':') {
+    if (selEnd <= book.length) return { value, selStart: chStart, selEnd: chEnd }
+    if (selStart >= chStart && selEnd <= chEnd && vStart >= 0) return { value, selStart: vStart, selEnd: end }
+    return null
+  }
+  // un número escrito estando en el libro: es el capítulo nuevo («Jua[n] 1:1» + 4 → «Juan 4:1»)
+  if (/^\d$/.test(key) && selEnd <= book.length && !(selStart === 0 && /^[1-3]$/.test(key) && selEnd > 0)) {
+    if (selStart === 0 && selEnd === 0) return null
+    const v = `${book} ${key}${value.slice(chEnd)}`
+    return { value: v, selStart: book.length + 2, selEnd: book.length + 2 }
+  }
+  const isLetter = /^\p{L}$/u.test(key)
+  const isNum = /^[1-3]$/.test(key) && selStart === 0 && selEnd > 0
+  if (!isLetter && !isNum) return null
+  if (selStart > book.length) return isLetter ? 'ignore' : null
+  const prefix = book.slice(0, selStart) + key
+  const b = completeBook(prefix, books)
+  if (!b) return 'nope'
+  const text = `${b.name} ${m[3]}`
+  return { value: text, selStart: typedLength(prefix, b.name), selEnd: b.name.length }
+}
+
 export type RefStep =
   | { kind: 'book'; text: string; book: number }
   | { kind: 'verse'; text: string }

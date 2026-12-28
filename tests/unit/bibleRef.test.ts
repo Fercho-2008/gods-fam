@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completeBook, completeRef, fixBook, isBookPart, nextStep, refInputOk, typedLength } from '../../src/shared/bibleRef'
+import { completeBook, completeRef, fixBook, isBookPart, nextStep, refInputOk, typedLength, typeIntoBook } from '../../src/shared/bibleRef'
 
 const books = [
   { number: 1, name: 'Génesis', abbrev: 'Gn' },
@@ -77,5 +77,39 @@ describe('corrector del libro', () => {
     expect(fixBook('xyz', B)).toBe(null)
     expect(completeRef('jhuan 3:16', B, () => undefined)).toBe('Juan 3:16')
     expect(completeRef('juana 3', B, () => undefined)).toBe('Juan 3:1')
+  })
+})
+
+describe('cuadro con una cita: las letras solo cambian el libro (como EasyWorship)', () => {
+  const B = [...books, { number: 7, name: 'Jueces', abbrev: 'Jue' }, { number: 23, name: 'Isaías', abbrev: 'Is' }].sort((a, b) => a.number - b.number)
+  it('con el libro seleccionado, «i» propone Isaías y se quedan los números', () => {
+    expect(typeIntoBook('Juan 4:5', 0, 4, 'i', B)).toEqual({ value: 'Isaías 4:5', selStart: 1, selEnd: 6 })
+  })
+  it('«ju» propone Jueces y con «a» pasa a Juan sin borrar nada', () => {
+    const r1 = typeIntoBook('Juan 4:5', 0, 4, 'j', B) as { value: string; selStart: number; selEnd: number }
+    expect(r1.value).toBe('Josué 4:5')
+    const r2 = typeIntoBook(r1.value, r1.selStart, r1.selEnd, 'u', B) as typeof r1
+    expect(r2).toEqual({ value: 'Jueces 4:5', selStart: 2, selEnd: 6 })
+    expect(typeIntoBook(r2.value, r2.selStart, r2.selEnd, 'a', B)).toEqual({ value: 'Juan 4:5', selStart: 3, selEnd: 4 })
+  })
+  it('con el cursor al final o en los números, las letras no hacen nada', () => {
+    expect(typeIntoBook('Juan 4:5', 8, 8, 'j', B)).toBe('ignore')
+    expect(typeIntoBook('Juan 4:5-7', 6, 6, 'x', B)).toBe('ignore')
+  })
+  it('una letra que no lleva a ningún libro se rechaza; sin números se escribe normal', () => {
+    expect(typeIntoBook('Juan 4:5', 0, 4, 'x', B)).toBe('nope')
+    expect(typeIntoBook('Juan', 4, 4, 'a', B)).toBeNull()
+    expect(typeIntoBook('Juan 4:5', 8, 8, '6', B)).toBeNull()
+  })
+  it('libros con número delante («1 Juan 2:3»)', () => {
+    expect(typeIntoBook('1 Juan 2:3', 0, 6, 'a', B)).toEqual({ value: 'Amós 2:3', selStart: 1, selEnd: 4 })
+    expect(typeIntoBook('Juan 2:3', 0, 4, '1', B)).toEqual({ value: '1 Juan 2:3', selStart: 1, selEnd: 6 })
+  })
+  it('Espacio salta del libro al capítulo y del capítulo al versículo; un número en el libro es el capítulo', () => {
+    expect(typeIntoBook('Juan 1:1', 4, 4, ' ', B)).toEqual({ value: 'Juan 1:1', selStart: 5, selEnd: 6 })
+    expect(typeIntoBook('Juan 4:1', 6, 6, ' ', B)).toEqual({ value: 'Juan 4:1', selStart: 7, selEnd: 8 })
+    expect(typeIntoBook('Juan 4:5', 8, 8, ' ', B)).toBeNull()
+    expect(typeIntoBook('Juan 1:1', 3, 4, '4', B)).toEqual({ value: 'Juan 4:1', selStart: 6, selEnd: 6 })
+    expect(typeIntoBook('Juan 1:1', 0, 4, '4', B)).toEqual({ value: 'Juan 4:1', selStart: 6, selEnd: 6 })
   })
 })
