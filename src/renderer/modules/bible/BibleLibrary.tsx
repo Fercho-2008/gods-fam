@@ -164,7 +164,7 @@ export function BibleLibrary(): JSX.Element {
   }, [refKey, settings?.projection, pick, joined])
 
   const presentationOf = (p: BiblePassage) =>
-    biblePresentation(p, joined ? 999 : settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', lookOf(settings?.projection))
+    biblePresentation(p, joined ? 999 : settings?.projection.bibleVersesPerSlide ?? 1, settings?.projection.bibleFont ?? 'Tahoma', lookOf(settings?.projection), settings?.projection.bibleNumbers !== false)
 
   const goTo = (b: number, c: number, from?: number, to?: number, keepJoined = false): void => {
     if (!keepJoined) setJoined(false)

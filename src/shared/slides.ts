@@ -214,7 +214,7 @@ export function feedPresentation(f: Feed): Presentation {
 }
 
 /** Estilo fijo de la Biblia: N versículos por diapositiva, número del versículo y referencia abajo. */
-export function biblePresentation(p: BiblePassage, versesPerSlide: number, font: string, look?: TextLook): Presentation {
+export function biblePresentation(p: BiblePassage, versesPerSlide: number, font: string, look?: TextLook, numbers = true): Presentation {
   const per = Math.max(1, versesPerSlide)
   const slides: Slide[] = []
   for (let i = 0; i < p.verses.length; i += per) {
@@ -227,7 +227,7 @@ export function biblePresentation(p: BiblePassage, versesPerSlide: number, font:
       id: `v${first.verse}`,
       label: ref,
       text: group.map((v) => v.text).join(' '),
-      parts: group.map((v) => ({ number: v.verseTo !== v.verse ? `${v.verse}-${v.verseTo}` : String(v.verse), text: v.text })),
+      parts: group.map((v) => ({ number: !numbers ? '' : v.verseTo !== v.verse ? `${v.verse}-${v.verseTo}` : String(v.verse), text: v.text })),
       footer: ref,
       abbrev: p.bibleAbbrev
     })

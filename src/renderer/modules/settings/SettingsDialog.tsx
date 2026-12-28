@@ -22,6 +22,7 @@ export function SettingsDialog(): JSX.Element {
       <div className="tabs-h">
         <button className={tab === 'general' ? 'on' : ''} onClick={() => setTab('general')}>General</button>
         <button className={tab === 'songs' ? 'on' : ''} onClick={() => setTab('songs')}>Canciones</button>
+        <button className={tab === 'bible' ? 'on' : ''} onClick={() => setTab('bible')}>Biblia</button>
         <button className={tab === 'displays' ? 'on' : ''} onClick={() => setTab('displays')} title="Pantallas y salidas">Pantallas</button>
         <button className={tab === 'backups' ? 'on' : ''} onClick={() => setTab('backups')} title="Copias de seguridad">Copias</button>
         <button className={tab === 'check' ? 'on' : ''} onClick={() => setTab('check')}>Comprobación</button>
@@ -31,6 +32,7 @@ export function SettingsDialog(): JSX.Element {
       </div>
       {settings && tab === 'general' && <General />}
       {settings && tab === 'songs' && <SongsSettings />}
+      {settings && tab === 'bible' && <BibleSettings />}
       {settings && tab === 'displays' && <Displays />}
       {settings && tab === 'backups' && <Backups />}
       {settings && tab === 'check' && <CheckSettings />}
@@ -106,8 +108,47 @@ function SongsSettings(): JSX.Element {
   const s = settings!.songs
   const [extra, setExtra] = useState(s.capsExtra.join('\n'))
   const [off, setOff] = useState(s.capsOff.join('\n'))
+  const p = settings!.projection
+  const m = settings!.motion
   return (
     <>
+      <div className="grid2">
+        <FontField label="Letra de las canciones" value={p.songFont} onChange={(v) => void updateSettings({ projection: { songFont: v } })} />
+      </div>
+      <fieldset className="set-motion">
+        <legend>GOD'S FAM MOTION · animaciones del texto de las canciones</legend>
+        <label className="row chk">
+          <input id="set-motion-on" type="checkbox" checked={m.enabled} onChange={(e) => void updateSettings({ motion: { enabled: e.target.checked } })} />
+          Reproducir en la proyección las animaciones de las canciones
+        </label>
+        <span className="muted">Apagado, las letras salen normales. Las animaciones guardadas en cada canción no se borran.</span>
+        <div className="grid2">
+          <div className="field">
+            <label htmlFor="set-motion-fx">Animación que se propone al animar un texto</label>
+            <select id="set-motion-fx" value={m.defaultFx} onChange={(e) => void updateSettings({ motion: { defaultFx: e.target.value as MotionFx } })}>
+              {MOTION_FX.map((fx) => <option key={fx} value={fx}>{FX[fx].name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="set-motion-max">Duración máxima de cada animación</label>
+            <select id="set-motion-max" value={m.maxMs} onChange={(e) => void updateSettings({ motion: { maxMs: Number(e.target.value) } })}>
+              {[[2000, '2 segundos'], [3000, '3 segundos'], [4000, '4 segundos (normal)'], [6000, '6 segundos'], [8000, '8 segundos']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+        </div>
+        <label className="row chk">
+          <input id="set-motion-loop" type="checkbox" checked={m.continuous} onChange={(e) => void updateSettings({ motion: { continuous: e.target.checked } })} />
+          Permitir movimiento continuo (Pulso, Agitación y Brillo siguen mientras se vea la diapositiva)
+        </label>
+        <div>
+          <button
+            id="set-motion-reset"
+            onClick={() => void updateSettings({ motion: { enabled: MOTION_DEFAULTS.enabled, defaultFx: MOTION_DEFAULTS.defaultFx, continuous: MOTION_DEFAULTS.continuous, maxMs: MOTION_DEFAULTS.maxMs } })}
+          >
+            Restaurar valores
+          </button>
+        </div>
+      </fieldset>
       <div className="field">
         <label className="row">
           <input type="checkbox" checked={s.autoCaps} onChange={(e) => void updateSettings({ songs: { autoCaps: e.target.checked } })} />
@@ -138,6 +179,41 @@ function SongsSettings(): JSX.Element {
   )
 }
 
+function BibleSettings(): JSX.Element {
+  const { settings, updateSettings } = useApp()
+  const s = settings!
+  return (
+    <>
+      <div className="field">
+        <label className="row chk">
+          <input id="set-bnums" type="checkbox" checked={s.projection.bibleNumbers !== false} onChange={(e) => void updateSettings({ projection: { bibleNumbers: e.target.checked } })} />
+          Mostrar el número de cada versículo
+        </label>
+        <span className="muted">Cuando en una diapositiva salen varios versículos, cada uno lleva su número delante, en blanco y un poco más arriba, para saber dónde empieza cada uno.</span>
+      </div>
+      <div className="grid2">
+        <FontField label="Letra de los versículos" value={s.projection.bibleFont} onChange={(v) => void updateSettings({ projection: { bibleFont: v } })} />
+      </div>
+      <div className="grid2">
+        <div className="field">
+          <label htmlFor="set-verses">Versículos por diapositiva</label>
+          <select id="set-verses" value={s.projection.bibleVersesPerSlide} onChange={(e) => void updateSettings({ projection: { bibleVersesPerSlide: Number(e.target.value) } })}>
+            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="set-rscale">Tamaño de la cita y la traducción</label>
+          <select id="set-rscale" value={s.projection.refScale} onChange={(e) => void updateSettings({ projection: { refScale: Number(e.target.value) } })}>
+            {[[0.6, '60 % del texto'], [0.7, '70 % del texto'], [0.82, '82 % del texto (normal)'], [0.9, '90 % del texto'], [1, 'Igual que el texto']].map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <span className="muted">El aspecto de la letra, el tamaño máximo y la posición en la pantalla valen para canciones y versículos: están en General.</span>
+    </>
+  )
+}
 function General(): JSX.Element {
   const { settings, updateSettings } = useApp()
   const s = settings!
@@ -174,10 +250,6 @@ function General(): JSX.Element {
         <span className="muted">Cada cambio se guarda en la base de datos al instante. No hace falta guardar a mano.</span>
       </div>
 
-      <div className="grid2">
-        <FontField label="Letra de las canciones" value={s.projection.songFont} onChange={(v) => void updateSettings({ projection: { songFont: v } })} />
-        <FontField label="Letra de los versículos" value={s.projection.bibleFont} onChange={(v) => void updateSettings({ projection: { bibleFont: v } })} />
-      </div>
       <div className="grid2">
         <div className="field">
           <label htmlFor="set-trans">Transición entre diapositivas, canciones, fondos…</label>
@@ -216,14 +288,6 @@ function General(): JSX.Element {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="set-rscale">Tamaño de la cita y la traducción</label>
-          <select id="set-rscale" value={s.projection.refScale} onChange={(e) => void updateSettings({ projection: { refScale: Number(e.target.value) } })}>
-            {[[0.6, '60 % del texto'], [0.7, '70 % del texto'], [0.82, '82 % del texto (normal)'], [0.9, '90 % del texto'], [1, 'Igual que el texto']].map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
           <label htmlFor="set-tpos">Posición del texto en la pantalla</label>
           <select id="set-tpos" value={s.projection.textPos ?? 'center'} onChange={(e) => void updateSettings({ projection: { textPos: e.target.value as 'top' | 'center' | 'bottom' } })}>
             <option value="top">Arriba (si algo tapa la parte de abajo, p. ej. el predicador)</option>
@@ -232,50 +296,10 @@ function General(): JSX.Element {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="set-verses">Versículos por diapositiva</label>
-          <select id="set-verses" value={s.projection.bibleVersesPerSlide} onChange={(e) => void updateSettings({ projection: { bibleVersesPerSlide: Number(e.target.value) } })}>
-            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </div>
-        <div className="field">
           <label htmlFor="set-emerg">Mensaje de emergencia (Mayús+F9 o botón Emergencia)</label>
           <input id="set-emerg" maxLength={300} defaultValue={s.emergency.text} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== s.emergency.text && void updateSettings({ emergency: { text: e.target.value.trim() } })} />
         </div>
       </div>
-      <fieldset className="set-motion">
-        <legend>GOD'S FAM MOTION · animaciones del texto de las canciones</legend>
-        <label className="row chk">
-          <input id="set-motion-on" type="checkbox" checked={s.motion.enabled} onChange={(e) => void updateSettings({ motion: { enabled: e.target.checked } })} />
-          Reproducir en la proyección las animaciones de las canciones
-        </label>
-        <span className="muted">Apagado, las letras salen normales. Las animaciones guardadas en cada canción no se borran.</span>
-        <div className="grid2">
-          <div className="field">
-            <label htmlFor="set-motion-fx">Animación que se propone al animar un texto</label>
-            <select id="set-motion-fx" value={s.motion.defaultFx} onChange={(e) => void updateSettings({ motion: { defaultFx: e.target.value as MotionFx } })}>
-              {MOTION_FX.map((fx) => <option key={fx} value={fx}>{FX[fx].name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="set-motion-max">Duración máxima de cada animación</label>
-            <select id="set-motion-max" value={s.motion.maxMs} onChange={(e) => void updateSettings({ motion: { maxMs: Number(e.target.value) } })}>
-              {[[2000, '2 segundos'], [3000, '3 segundos'], [4000, '4 segundos (normal)'], [6000, '6 segundos'], [8000, '8 segundos']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </div>
-        </div>
-        <label className="row chk">
-          <input id="set-motion-loop" type="checkbox" checked={s.motion.continuous} onChange={(e) => void updateSettings({ motion: { continuous: e.target.checked } })} />
-          Permitir movimiento continuo (Pulso, Agitación y Brillo siguen mientras se vea la diapositiva)
-        </label>
-        <div>
-          <button
-            id="set-motion-reset"
-            onClick={() => void updateSettings({ motion: { enabled: MOTION_DEFAULTS.enabled, defaultFx: MOTION_DEFAULTS.defaultFx, continuous: MOTION_DEFAULTS.continuous, maxMs: MOTION_DEFAULTS.maxMs } })}
-          >
-            Restaurar valores
-          </button>
-        </div>
-      </fieldset>
       <div className="field">
         <label>Idioma</label>
         <select disabled value="es"><option value="es">Español</option></select>

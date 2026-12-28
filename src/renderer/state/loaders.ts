@@ -22,7 +22,7 @@ export async function songToPresentation(id: string, s: Settings | null): Promis
 
 export async function bibleToPresentation(d: BibleItemData, s: Settings | null): Promise<Presentation> {
   const p = await api('bibles:passage', d.bibleId, { book: d.book, chapter: d.chapter, from: d.from, to: d.to })
-  return biblePresentation(p, s?.projection.bibleVersesPerSlide ?? 1, s?.projection.bibleFont ?? 'Tahoma', lookOf(s?.projection))
+  return biblePresentation(p, s?.projection.bibleVersesPerSlide ?? 1, s?.projection.bibleFont ?? 'Tahoma', lookOf(s?.projection), s?.projection.bibleNumbers !== false)
 }
 
 export function isBibleData(d: unknown): d is BibleItemData {

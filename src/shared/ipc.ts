@@ -114,6 +114,8 @@ export const SettingsSchema = z.object({
       songFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleFont: z.string().trim().min(1).max(80).default('Tahoma'),
       bibleVersesPerSlide: z.number().int().min(1).max(4).default(1),
+      /** Número de cada versículo delante de su texto (como EasyWorship). Activado por defecto. */
+      bibleNumbers: z.boolean().default(true),
       /** Aspecto de los versículos. */
       bibleStyle: z.enum(['sombra', 'contorno', 'limpio', 'franja']).default('sombra'),
       /** Tamaño máximo de la letra proyectada (px del lienzo de 1920). */

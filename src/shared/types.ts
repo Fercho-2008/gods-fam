@@ -146,7 +146,7 @@ export interface Settings {
   autosave: { intervalSec: number }
   backups: { onStartup: boolean; keep: number }
   updates: { checkOnStartup: boolean; channel: 'stable' | 'beta' }
-  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; logoId: string | null; transitionMs: number }
+  projection: { songFont: string; bibleFont: string; bibleVersesPerSlide: number; bibleNumbers: boolean; bibleStyle: BibleStyle; textMax: number; refScale: number; textPos: TextPos; songBackgroundId: string | null; bibleBackgroundId: string | null; timerBackgroundId: string | null; logoId: string | null; transitionMs: number }
   bible: { currentId: string | null; order: string[]; hidden: string[]; showBooks: boolean; showChapters: boolean }
   songs: { autoCaps: boolean; capsExtra: string[]; capsOff: string[] }
   clock: ClockConfig

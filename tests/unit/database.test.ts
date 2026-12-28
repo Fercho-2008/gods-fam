@@ -59,7 +59,7 @@ describe('configuración', () => {
     const s = d.settings.get()
     expect(s.autosave.intervalSec).toBe(30)
     expect(s.outputs.projectionDisplayId).toBeNull()
-    expect(s.projection).toEqual({ songFont: 'Tahoma', bibleFont: 'Tahoma', bibleVersesPerSlide: 1, bibleStyle: 'sombra', textMax: 110, refScale: 0.82, textPos: 'center', songBackgroundId: null, bibleBackgroundId: null,
+    expect(s.projection).toEqual({ songFont: 'Tahoma', bibleFont: 'Tahoma', bibleVersesPerSlide: 1, bibleNumbers: true, bibleStyle: 'sombra', textMax: 110, refScale: 0.82, textPos: 'center', songBackgroundId: null, bibleBackgroundId: null,
         timerBackgroundId: null, logoId: null, transitionMs: 500 })
     expect(s.bible.currentId).toBeNull()
     const n = d.settings.update({ outputs: { projectionDisplayId: 2 } })
