@@ -67,6 +67,10 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- ✅ **0.9.3** (28-12-2026, arreglos de la Biblia tras probar la 0.9.2 en el PC del usuario): número del versículo también con uno
+  por diapositiva (SlideView), teclear un libro fuera del cuadro conserva las tres casillas (`typeKeyRef` en BibleLibrary) y el clic
+  selecciona la casilla en el fotograma siguiente. OJO pruebas: con la app del usuario abierta, lanzar Electron con `--user-data-dir`
+  (si no, el bloqueo de instancia única cierra la prueba y enfoca su ventana). Prueba de clic real: scratchpad `lab\clic-real.mjs`.
 - ✅ **0.9.2** (28-12-2026, unida a `main`, etiqueta v0.9.2; borrador lo publica el usuario; el usuario eligió 0.9.2 y NO 1.0.0:
   la 1.0.0 llega tras cultos reales con proyector y restaurar copias desde la app): cuadro de la cita de tres casillas
   (`refKey`/`refFields` en bibleRef.ts), pestaña Biblia en Configuración (`projection.bibleNumbers`), formato de las canciones

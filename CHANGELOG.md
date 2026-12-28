@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.9.3] - 2026-12-28
+
+### Corregido
+- Biblia: el número del versículo no salía con un versículo por diapositiva (aunque el ajuste estuviera activado).
+- Biblia: al teclear un libro sin haber hecho clic en el cuadro de la cita (por ejemplo, nada más abrir el programa),
+  el cuadro se quedaba solo con el libro; ahora siguen las tres casillas y el libro nuevo empieza en 1:1.
+- Biblia: el clic en una casilla del cuadro (libro, capítulo o versículo) la deja seleccionada también con el ratón de
+  verdad.
+
 ## [0.9.2] - 2026-12-28
 
 ### Añadido

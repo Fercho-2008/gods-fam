@@ -370,8 +370,9 @@ function SlideText({ slide, style, credits, look, animate }: { slide: Slide; sty
           {slide.parts
             ? slide.parts.map((p, i) => (
                 <span key={i} className="sv-verse">
-                  {/* el número solo cuando hay varios versículos en la diapositiva */}
-                  {slide.parts!.length > 1 && p.number && <sup>{p.number}</sup>}
+                  {/* el número de cada versículo, también con uno solo por diapositiva (lo apaga el ajuste
+                      «Mostrar el número de cada versículo», que deja number vacío) */}
+                  {p.number && <sup>{p.number}</sup>}
                   {p.text}{' '}
                 </span>
               ))

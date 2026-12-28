@@ -405,7 +405,8 @@ try {
     // con un versículo elegido, lo que se teclee va directo al cuadro de cita (sin hacer clic en él)
     await page.click('.vr:has-text("versiculo 15")')
     await page.keyboard.type('gen')
-    assert.equal(await page.inputValue('.search input.bible-ref'), 'Génesis')
+    // como EasyWorship: las tres casillas siguen ahí y al cambiar de libro se pone 1:1
+    assert.equal(await page.inputValue('.search input.bible-ref'), 'Génesis 1:1')
     assert.equal(await page.evaluate(() => document.activeElement?.className), 'bible-ref')
     await page.keyboard.press('Escape')
     await page.click('.vr:has-text("versiculo 16")')

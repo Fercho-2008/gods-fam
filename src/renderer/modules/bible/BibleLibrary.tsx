@@ -93,6 +93,7 @@ export function BibleLibrary(): JSX.Element {
   const loadBibles = useCallback(async () => setBibles((await run(() => api('bibles:list'))) ?? []), [run])
   useEffect(() => void loadBibles(), [loadBibles])
   useEffect(() => listen('focus-search', () => searchRef.current?.focus()), [])
+  const typeKeyRef = useRef<(key: string) => boolean>(() => false)
 
   // Con la pestaña Biblia abierta, cualquier letra o número que se teclee (sin estar escribiendo en otro campo) empieza
   // una cita nueva en el cuadro: más rápido durante el culto. Flechas, Espacio, Intro y Ctrl+… siguen con sus funciones.
@@ -107,9 +108,14 @@ export function BibleLibrary(): JSX.Element {
       if (document.querySelector('[data-modal-open], .ctxmenu, .bgpop')) return
       // la tecla no hace su atajo (B, W, L, C…): se escribe en el cuadro como el comienzo de una cita
       e.stopPropagation()
+      el.dataset.fresh = '0'
+      // como EasyWorship: el cuadro sigue con sus tres casillas y la tecla va a la del libro («j» → «Juan 1:1»)
+      if (typeKeyRef.current(e.key)) {
+        e.preventDefault()
+        return
+      }
       el.value = ''
       setQ('')
-      el.dataset.fresh = '0'
       el.focus()
     }
     window.addEventListener('keydown', onKey, true)
@@ -378,9 +384,27 @@ export function BibleLibrary(): JSX.Element {
   // El cuadro muestra la cita actual («Génesis 1:1»); al entrar en él queda seleccionado el libro y lo que se escriba la sustituye.
   const refText = bookInfo && sel ? `${bookInfo.name} ${chapter}:${sel.from}${sel.to !== sel.from ? '-' + sel.to : ''}` : ''
   useEffect(() => {
-    if (document.activeElement !== searchRef.current && !hits && !wordsRef.current) setQ(refText)
+    // también con el foco puesto si el cuadro está vacío (al arrancar): así siempre salen libro, capítulo y versículo
+    if ((document.activeElement !== searchRef.current || !searchRef.current?.value.trim()) && !hits && !wordsRef.current) setQ(refText)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refText])
+  // tecla escrita fuera del cuadro (con la pestaña Biblia abierta): la cita actual entera y la tecla en la casilla del libro
+  typeKeyRef.current = (key: string): boolean => {
+    const el = searchRef.current
+    if (!el || words || hits || !refText || !bookInfo) return false
+    el.value = refText
+    el.focus()
+    const r = refKeyDown(refText, 0, bookInfo.name.length, key, books)
+    if (!r || typeof r === 'string') {
+      setQ(refText)
+      el.setSelectionRange(0, bookInfo.name.length)
+      return true
+    }
+    el.value = r.value
+    el.setSelectionRange(r.selStart, r.selEnd)
+    setQ(r.value)
+    return true
+  }
   const selectBook = (): void => {
     const el = searchRef.current
     if (el && bookInfo && el.value === refText && el.value.startsWith(bookInfo.name)) el.setSelectionRange(0, bookInfo.name.length)
@@ -492,11 +516,17 @@ export function BibleLibrary(): JSX.Element {
               // como EasyWorship: el clic selecciona la casilla (libro, capítulo o versículo) que hay debajo
               const el = e.currentTarget
               el.dataset.mouse = '0'
-              const f = words ? null : refFields(el.value)
-              if (f) {
-                const k = fieldAt(f, el.selectionStart ?? 0)
+              if (words) return
+              // con un ratón de verdad Chromium coloca el cursor DESPUÉS de este evento y borraba la selección:
+              // se selecciona la casilla en el fotograma siguiente (si no se ha arrastrado para elegir texto)
+              const at = el.selectionStart ?? 0
+              if (el.selectionEnd !== at) return
+              requestAnimationFrame(() => {
+                const f = refFields(el.value)
+                if (!f || document.activeElement !== el) return
+                const k = fieldAt(f, el.selectionStart ?? at)
                 el.setSelectionRange(f[k][0], f[k][1])
-              }
+              })
             }}
             onBlur={() => {
               if (!hits && !q.trim()) setQ(refText)
