@@ -521,11 +521,16 @@ export function BibleLibrary(): JSX.Element {
               // se selecciona la casilla en el fotograma siguiente (si no se ha arrastrado para elegir texto)
               const at = el.selectionStart ?? 0
               if (el.selectionEnd !== at) return
-              requestAnimationFrame(() => {
+              const pick = (): void => {
                 const f = refFields(el.value)
                 if (!f || document.activeElement !== el) return
-                const k = fieldAt(f, el.selectionStart ?? at)
+                const k = fieldAt(f, at)
                 el.setSelectionRange(f[k][0], f[k][1])
+              }
+              // ya mismo (por si se teclea enseguida) y otra vez en el fotograma siguiente, por si Chromium movió el cursor
+              pick()
+              requestAnimationFrame(() => {
+                if (el.selectionStart === el.selectionEnd) pick()
               })
             }}
             onBlur={() => {
