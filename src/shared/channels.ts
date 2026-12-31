@@ -101,6 +101,7 @@ export const INVOKE_CHANNELS = [
   'remote:kick',
   'remote:perms',
   'remote:state',
+  'remote:askReply',
   'remote:layout',
   'external:status',
   'external:newKey',

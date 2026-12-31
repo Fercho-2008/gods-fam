@@ -288,6 +288,26 @@ class Controller {
     await this.handle(text, true)
   }
 
+  /**
+   * Orden escrita de GOD'S FAM SION (app aparte, en este ordenador): se entiende y se hace con el mismo intérprete y
+   * ejecutor, SIN necesitar el asistente encendido, sin voz y sin cerebro (el cerebro ya está en GOD'S FAM SION).
+   * Devuelve lo que diría; '' = no la ha entendido.
+   */
+  async runRemoteText(text: string): Promise<string> {
+    let intent = interpret(text)
+    if (pendingYesNo() && (intent.kind === 'unknown' || intent.kind === 'maybe' || intent.kind === 'named')) {
+      const yn = yesNo(text)
+      if (yn) intent = { kind: yn }
+    }
+    if (intent.kind === 'choose') intent = pickInsight(intent.index) ?? intent
+    if (intent.kind === 'unknown') return ''
+    // encender, apagar o cambiar el asistente de GOD'S FAM no se hace desde fuera
+    if (intent.kind === 'disable' || intent.kind === 'assistant') return 'Eso se cambia en GOD\'S FAM, en el apartado del asistente.'
+    const reply = await execute(intent, this.settings, this.actions ?? undefined)
+    if (intent.kind !== 'log' && intent.kind !== 'memList' && intent.kind !== 'status' && worthLogging(reply.say)) addLog(text, reply.say)
+    return reply.say
+  }
+
   /** Modo avanzado: ¿esta intención la decide mejor el cerebro? Las órdenes exactas siguen siendo instantáneas. */
   private wantsBrain(intent: Intent): boolean {
     return !!this.cfg?.advanced && (intent.kind === 'unknown' || intent.kind === 'named' || intent.kind === 'maybe')

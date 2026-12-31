@@ -21,7 +21,7 @@ writeFileSync(join(dir, 'secreto.txt'), 'no')
 
 const quiet = { info() {}, warn() {}, error() {} }
 const asked: string[] = []
-const server = new RemoteServer({ log: quiet, rendererDir: dir, onAction: (a) => (ready ? (actions.push(a), true) : false), onAsk: (t) => (ready ? (asked.push(t), true) : false), onStatus() {}, getPin: () => PIN, getPort: () => PORT, getLayout: () => layout })
+const server = new RemoteServer({ log: quiet, rendererDir: dir, onAction: (a) => (ready ? (actions.push(a), true) : false), onAsk: async (t) => (ready ? (asked.push(t), 'Hecho: ' + t) : null), onStatus() {}, getPin: () => PIN, getPort: () => PORT, getLayout: () => layout })
 
 interface Res { status: number; body: string; json: Record<string, unknown>; cookie?: string }
 function call(method: string, path: string, opt: { body?: unknown; cookie?: string; host?: string; origin?: string | null } = {}): Promise<Res> {
@@ -184,7 +184,9 @@ describe('GOD\'S FAM SUNDAY: servidor local', () => {
     const cookie = await login('S.I.O.N.')
     expect((await call('POST', '/api/ask', { body: { id: 'pide-0001', text: 'proyecta Juan 3:16' }, cookie, origin: 'http://otra.web' })).status).toBe(403)
     asked.length = 0
-    expect((await call('POST', '/api/ask', { body: { id: 'pide-0001', text: '  proyecta Juan 3:16\n' }, cookie })).status).toBe(200)
+    const r = await call('POST', '/api/ask', { body: { id: 'pide-0001', text: '  proyecta Juan 3:16\n' }, cookie })
+    expect(r.status).toBe(200)
+    expect(r.json.say).toBe('Hecho: proyecta Juan 3:16')
     expect((await call('POST', '/api/ask', { body: { id: 'pide-0001', text: 'proyecta Juan 3:16' }, cookie })).json.repeated).toBe(true)
     expect(asked).toEqual(['proyecta Juan 3:16'])
     expect((await call('POST', '/api/ask', { body: { id: 'pide-0002', text: '   ' }, cookie })).status).toBe(400)

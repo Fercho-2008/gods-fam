@@ -1,6 +1,7 @@
 /**
  * GOD'S FAM SUNDAY — enciende/apaga el servidor local según los ajustes y guarda el PIN y el puerto.
  */
+import { randomUUID } from 'node:crypto'
 import { DEFAULT_LAYOUT, type RemoteLayout, type RemotePerms, type RemoteStatus } from '@shared/remote'
 import type { SundayAction, SundayState } from '@shared/sunday'
 import type { Database } from '@database/index'
@@ -17,8 +18,8 @@ export interface RemoteControlDeps {
   certDir?: string
   /** Voz del móvil para el asistente. */
   onVoice?(pcm: Buffer, device: string, mode: VoiceMode): boolean
-  /** Orden escrita para el asistente. */
-  onAsk?(text: string, device: string): boolean
+  /** Orden escrita: se pasa a la ventana principal con un id; ella contesta con askReply(id, …). false si no hay ventana. */
+  onAsk?(id: string, text: string, device: string): boolean
 }
 
 export class RemoteControl {
@@ -35,8 +36,32 @@ export class RemoteControl {
       getLayout: () => ({ ...DEFAULT_LAYOUT, ...this.deps.data.settings.get().remote.layout }),
       getTls: deps.certDir ? () => loadOrCreateCertificate(deps.certDir!, localAddresses().map((a) => a.ip)) : undefined,
       onVoice: deps.onVoice,
-      onAsk: deps.onAsk
+      onAsk: deps.onAsk ? (text, device) => this.ask(text, device) : undefined
     })
+  }
+
+  /** Órdenes escritas esperando la respuesta de la ventana principal (máx. 20 s). */
+  private asks = new Map<string, (say: string) => void>()
+
+  private ask(text: string, device: string): Promise<string | null> {
+    const id = randomUUID()
+    if (!this.deps.onAsk?.(id, text, device)) return Promise.resolve(null)
+    return new Promise((resolve) => {
+      const t = setTimeout(() => {
+        this.asks.delete(id)
+        resolve('')
+      }, 20_000)
+      this.asks.set(id, (say) => {
+        clearTimeout(t)
+        resolve(say)
+      })
+    })
+  }
+
+  /** Respuesta de la ventana principal a una orden escrita. */
+  askReply(id: string, say: string): void {
+    this.asks.get(id)?.(say)
+    this.asks.delete(id)
   }
 
   private cfg(): { enabled: boolean; port: number; pin: string; layout: RemoteLayout } {

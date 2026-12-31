@@ -407,6 +407,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('remote:kick', (_e, id) => remote.kick(id))
   handle('remote:perms', (_e, id, perms) => remote.setPerms(id, perms))
   handle('remote:state', (_e, s) => remote.setState(s as unknown as SundayState))
+  handle('remote:askReply', (_e, id, say) => remote.askReply(id, say))
   handle('remote:layout', (_e, l) => remote.setLayout(l))
   handle('external:status', () => ctx.external.status())
   handle('external:newKey', () => ctx.external.newKey())

@@ -506,6 +506,7 @@ export const ipcSchemas = {
   'remote:kick': z.tuple([z.string().min(1).max(64)]),
   'remote:perms': z.tuple([z.string().min(1).max(64), z.object({ project: z.boolean(), navigate: z.boolean(), media: z.boolean() })]),
   'remote:state': z.tuple([z.record(z.string(), z.unknown())]),
+  'remote:askReply': z.tuple([z.string().uuid(), z.string().max(2000)]),
   'remote:layout': z.tuple([z.record(z.string(), z.boolean())]),
   'external:status': z.tuple([]),
   'external:newKey': z.tuple([]),
@@ -667,6 +668,7 @@ export interface IpcResults {
   'remote:kick': void
   'remote:perms': void
   'remote:state': void
+  'remote:askReply': void
   'remote:layout': RemoteStatus
   'external:status': ExternalStatus
   'external:newKey': ExternalStatus

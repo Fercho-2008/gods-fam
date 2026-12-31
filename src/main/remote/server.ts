@@ -45,8 +45,8 @@ export interface RemoteDeps {
   /** Voz del móvil para el asistente (PCM 16 bits, 16 kHz, mono). false si el asistente no está activo. */
   /** clip = orden entera (versión antigua de la página) · stream = manos libres · start/more/end = pulsar y hablar en directo */
   onVoice?(pcm: Buffer, device: string, mode: VoiceMode): boolean
-  /** Orden escrita para el asistente (la usa GOD'S FAM SION en el mismo ordenador). false si no hay ventana. */
-  onAsk?(text: string, device: string): boolean
+  /** Orden escrita (la usa GOD'S FAM SION en el mismo ordenador): lo que contesta GOD'S FAM; null si no hay ventana. */
+  onAsk?(text: string, device: string): Promise<string | null>
 }
 
 /** Máximo de una orden hablada desde el móvil: 15 s de audio a 16 kHz y 16 bits. */
@@ -357,8 +357,9 @@ export class RemoteServer {
   }
 
   /**
-   * Orden escrita para el asistente («proyecta Juan 3:16», «pon la canción Way Maker»…): la entiende y la hace el
-   * asistente de GOD'S FAM con su propio motor, igual que si se la escribieran en su chat. Mismo permiso que la voz.
+   * Orden escrita («proyecta Juan 3:16», «pon la canción Way Maker»…): la entiende y la hace GOD'S FAM con el motor de
+   * su asistente (sin necesitar el asistente encendido ni hablar) y contesta con lo que haría decir. Mismo permiso que la voz.
+   * say vacío = no la ha entendido.
    */
   private async ask(req: IncomingMessage, res: ServerResponse, s: Session): Promise<void> {
     if (!s.perms.project) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
@@ -369,11 +370,11 @@ export class RemoteServer {
     if (s.seen.has(id)) return this.send(res, s.seen.get(id)!, { ok: true, repeated: true })
     const text = typeof body?.text === 'string' ? body.text.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300) : ''
     if (!text) return this.send(res, 400, { error: 'Orden vacía' })
-    const ok = this.deps.onAsk(text, s.name)
-    const code = ok ? 200 : 503
+    const say = await this.deps.onAsk(text, s.name)
+    const code = say !== null ? 200 : 503
     s.seen.set(id, code)
     if (s.seen.size > 300) s.seen.delete(s.seen.keys().next().value!)
-    this.send(res, code, ok ? { ok: true } : { error: 'El programa no está listo' })
+    this.send(res, code, say !== null ? { ok: true, say } : { error: 'El programa no está listo' })
   }
 
   /**

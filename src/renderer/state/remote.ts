@@ -48,9 +48,18 @@ export function useRemoteBridge(): void {
         void api('app:logError', `Remoto: ${String(e)}`).catch(() => {})
       }
     })
-    // orden escrita para el asistente (GOD'S FAM SION en este ordenador): mismo camino que el chat del asistente
-    const offAsk = window.gf.on('remote:ask', (t) => {
-      if (typeof t === 'string') void sion.ask(t).catch((e) => void api('app:logError', `Remoto: ${String(e)}`).catch(() => {}))
+    // orden escrita de GOD'S FAM SION (app aparte, en este ordenador): la hace el motor del asistente y se contesta
+    const offAsk = window.gf.on('remote:ask', (m) => {
+      const { id, text } = (m ?? {}) as { id?: string; text?: string }
+      if (typeof id !== 'string' || typeof text !== 'string') return
+      void sion
+        .runRemoteText(text)
+        .catch((e) => {
+          void api('app:logError', `Remoto: ${String(e)}`).catch(() => {})
+          return 'No se pudo completar la orden.'
+        })
+        .then((say) => api('remote:askReply', id, say.slice(0, 2000)))
+        .catch(() => {})
     })
     return () => {
       offStatus()

@@ -314,9 +314,9 @@ if (!app.requestSingleInstanceLock()) {
         if (ok && (mode === 'clip' || mode === 'start')) log.info('Asistente: orden hablada desde «' + device + '»')
         return ok
       },
-      onAsk: (text, device) => {
+      onAsk: (id, text, device) => {
         if (!control || control.isDestroyed()) return false
-        control.webContents.send('remote:ask', text)
+        control.webContents.send('remote:ask', { id, text })
         log.info('Asistente: orden escrita desde «' + device + '»')
         return true
       }
