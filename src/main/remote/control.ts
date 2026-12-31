@@ -17,6 +17,8 @@ export interface RemoteControlDeps {
   certDir?: string
   /** Voz del móvil para el asistente. */
   onVoice?(pcm: Buffer, device: string, mode: VoiceMode): boolean
+  /** Orden escrita para el asistente. */
+  onAsk?(text: string, device: string): boolean
 }
 
 export class RemoteControl {
@@ -32,7 +34,8 @@ export class RemoteControl {
       getPort: () => this.cfg().port,
       getLayout: () => ({ ...DEFAULT_LAYOUT, ...this.deps.data.settings.get().remote.layout }),
       getTls: deps.certDir ? () => loadOrCreateCertificate(deps.certDir!, localAddresses().map((a) => a.ip)) : undefined,
-      onVoice: deps.onVoice
+      onVoice: deps.onVoice,
+      onAsk: deps.onAsk
     })
   }
 

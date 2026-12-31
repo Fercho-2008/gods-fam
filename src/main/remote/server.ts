@@ -45,6 +45,8 @@ export interface RemoteDeps {
   /** Voz del móvil para el asistente (PCM 16 bits, 16 kHz, mono). false si el asistente no está activo. */
   /** clip = orden entera (versión antigua de la página) · stream = manos libres · start/more/end = pulsar y hablar en directo */
   onVoice?(pcm: Buffer, device: string, mode: VoiceMode): boolean
+  /** Orden escrita para el asistente (la usa GOD'S FAM SION en el mismo ordenador). false si no hay ventana. */
+  onAsk?(text: string, device: string): boolean
 }
 
 /** Máximo de una orden hablada desde el móvil: 15 s de audio a 16 kHz y 16 bits. */
@@ -241,6 +243,7 @@ export class RemoteServer {
     if (req.method === 'GET' && path === '/api/events') return this.events(req, res, session)
     if (req.method === 'POST' && path === '/api/action') return this.action(req, res, session)
     if (req.method === 'POST' && path === '/api/voice') return this.voice(req, res, session)
+    if (req.method === 'POST' && path === '/api/ask') return this.ask(req, res, session)
     if (req.method === 'POST' && path === '/api/voice-stream') {
       // ?ptt=start|more|end: pulsar y hablar enviado EN DIRECTO (el ordenador escucha solo al móvil mientras se mantiene pulsado)
       const ptt = url.searchParams.get('ptt')
@@ -347,6 +350,26 @@ export class RemoteServer {
     if (!parsed.success) return this.send(res, 400, { error: 'Orden no válida' })
     if (!s.perms[permFor(parsed.data)] || !this.layout()[layoutFor(parsed.data)]) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
     const ok = this.deps.onAction(parsed.data)
+    const code = ok ? 200 : 503
+    s.seen.set(id, code)
+    if (s.seen.size > 300) s.seen.delete(s.seen.keys().next().value!)
+    this.send(res, code, ok ? { ok: true } : { error: 'El programa no está listo' })
+  }
+
+  /**
+   * Orden escrita para el asistente («proyecta Juan 3:16», «pon la canción Way Maker»…): la entiende y la hace el
+   * asistente de GOD'S FAM con su propio motor, igual que si se la escribieran en su chat. Mismo permiso que la voz.
+   */
+  private async ask(req: IncomingMessage, res: ServerResponse, s: Session): Promise<void> {
+    if (!s.perms.project) return this.send(res, 403, { error: 'Este dispositivo no tiene permiso para esto' })
+    if (!this.deps.onAsk) return this.send(res, 503, { error: 'El asistente no está disponible' })
+    const body = await this.json(req)
+    const id = typeof body?.id === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(body.id) ? body.id : null
+    if (!id) return this.send(res, 400, { error: 'Falta el identificador de la orden' })
+    if (s.seen.has(id)) return this.send(res, s.seen.get(id)!, { ok: true, repeated: true })
+    const text = typeof body?.text === 'string' ? body.text.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300) : ''
+    if (!text) return this.send(res, 400, { error: 'Orden vacía' })
+    const ok = this.deps.onAsk(text, s.name)
     const code = ok ? 200 : 503
     s.seen.set(id, code)
     if (s.seen.size > 300) s.seen.delete(s.seen.keys().next().value!)

@@ -10,6 +10,7 @@ import { useApp } from './AppState'
 import { projection, subscribeProjection } from './projection'
 import { buildSundayState, runSundayAction } from './sunday'
 import { getSion, subscribeSion } from '../sion/store'
+import { sion } from '../sion/controller'
 import { ASSISTANTS, type AssistantId } from '@shared/sion/assistants'
 import type { SundayState } from '@shared/sunday'
 
@@ -47,9 +48,14 @@ export function useRemoteBridge(): void {
         void api('app:logError', `Remoto: ${String(e)}`).catch(() => {})
       }
     })
+    // orden escrita para el asistente (GOD'S FAM SION en este ordenador): mismo camino que el chat del asistente
+    const offAsk = window.gf.on('remote:ask', (t) => {
+      if (typeof t === 'string') void sion.ask(t).catch((e) => void api('app:logError', `Remoto: ${String(e)}`).catch(() => {}))
+    })
     return () => {
       offStatus()
       offAction()
+      offAsk()
     }
   }, [])
 

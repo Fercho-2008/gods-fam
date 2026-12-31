@@ -20,7 +20,8 @@ writeFileSync(join(dir, 'assets', 'app.js'), 'console.log(1)')
 writeFileSync(join(dir, 'secreto.txt'), 'no')
 
 const quiet = { info() {}, warn() {}, error() {} }
-const server = new RemoteServer({ log: quiet, rendererDir: dir, onAction: (a) => (ready ? (actions.push(a), true) : false), onStatus() {}, getPin: () => PIN, getPort: () => PORT, getLayout: () => layout })
+const asked: string[] = []
+const server = new RemoteServer({ log: quiet, rendererDir: dir, onAction: (a) => (ready ? (actions.push(a), true) : false), onAsk: (t) => (ready ? (asked.push(t), true) : false), onStatus() {}, getPin: () => PIN, getPort: () => PORT, getLayout: () => layout })
 
 interface Res { status: number; body: string; json: Record<string, unknown>; cookie?: string }
 function call(method: string, path: string, opt: { body?: unknown; cookie?: string; host?: string; origin?: string | null } = {}): Promise<Res> {
@@ -176,6 +177,24 @@ describe('GOD\'S FAM SUNDAY: servidor local', () => {
     await until(() => sse.got.some((e) => e.event === 'bye'))
     expect((await call('GET', '/api/me', { cookie })).status).toBe(401)
     sse.close()
+  })
+
+  it('orden escrita para el asistente (S.I.O.N. en el mismo PC): una sola vez, con sesión y permiso', async () => {
+    expect((await call('POST', '/api/ask', { body: { id: 'pide-0001', text: 'proyecta Juan 3:16' } })).status).toBe(401)
+    const cookie = await login('S.I.O.N.')
+    expect((await call('POST', '/api/ask', { body: { id: 'pide-0001', text: 'proyecta Juan 3:16' }, cookie, origin: 'http://otra.web' })).status).toBe(403)
+    asked.length = 0
+    expect((await call('POST', '/api/ask', { body: { id: 'pide-0001', text: '  proyecta Juan 3:16\n' }, cookie })).status).toBe(200)
+    expect((await call('POST', '/api/ask', { body: { id: 'pide-0001', text: 'proyecta Juan 3:16' }, cookie })).json.repeated).toBe(true)
+    expect(asked).toEqual(['proyecta Juan 3:16'])
+    expect((await call('POST', '/api/ask', { body: { id: 'pide-0002', text: '   ' }, cookie })).status).toBe(400)
+    expect((await call('POST', '/api/ask', { body: { text: 'hola' }, cookie })).status).toBe(400)
+    await call('POST', '/api/ask', { body: { id: 'pide-0003', text: 'x'.repeat(500) }, cookie })
+    expect(asked[1]).toHaveLength(300)
+    const dev = server.status(true).devices.find((d) => d.name === 'S.I.O.N.')!
+    server.setPerms(dev.id, { project: false, navigate: true, media: true })
+    expect((await call('POST', '/api/ask', { body: { id: 'pide-0004', text: 'pon negro' }, cookie })).status).toBe(403)
+    server.kick(dev.id)
   })
 
   it('lo que se quita del móvil no se ve y tampoco se acepta', async () => {

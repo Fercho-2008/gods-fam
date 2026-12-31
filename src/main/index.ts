@@ -313,6 +313,12 @@ if (!app.requestSingleInstanceLock()) {
         const ok = sionEngine.phone(pcm, mode)
         if (ok && (mode === 'clip' || mode === 'start')) log.info('Asistente: orden hablada desde «' + device + '»')
         return ok
+      },
+      onAsk: (text, device) => {
+        if (!control || control.isDestroyed()) return false
+        control.webContents.send('remote:ask', text)
+        log.info('Asistente: orden escrita desde «' + device + '»')
+        return true
       }
     })
 
