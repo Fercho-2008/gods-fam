@@ -67,6 +67,9 @@ npx electron-builder --win --x64                                       # instala
 CI: `.github/workflows/windows.yml` compila y prueba en Windows real en GitHub Actions y deja el instalador como artefacto.
 
 ## Estado (actualizar siempre)
+- ✅ **0.9.4** (31-12-2026, desde la sesión de GOD'S FAM SION, rama `sion-puente` unida a `main`): `POST /api/ask {id,text}` en el
+  control remoto (server.ts) → ventana `remote:ask` → `sion.runRemoteText` (interpret+execute, sin voz ni cerebro, NO necesita
+  `sion.enabled`) → `remote:askReply` → `{ok, say}`. Lo usa la app aparte S.I.O.N. (repo gods-fam-sion, `src/main/godsfam.ts`).
 - ✅ **0.9.3** (28-12-2026, arreglos de la Biblia tras probar la 0.9.2 en el PC del usuario): número del versículo también con uno
   por diapositiva (SlideView), teclear un libro fuera del cuadro conserva las tres casillas (`typeKeyRef` en BibleLibrary) y el clic
   selecciona la casilla en el fotograma siguiente. OJO pruebas: con la app del usuario abierta, lanzar Electron con `--user-data-dir`

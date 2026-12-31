@@ -4,6 +4,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 
 ## [Sin publicar]
 
+## [0.9.4] - 2026-12-31
+
+### Añadido
+- Control remoto: GOD'S FAM SION (el asistente aparte de Windows, en este mismo ordenador) puede manejar GOD'S FAM por
+  completo: proyectar versículos y canciones, pasar diapositivas, negro/blanco/logo, preparar el servicio, el CHECK…
+  Entra con el PIN del control remoto (botón Sunday encendido) y usa el motor del asistente de GOD'S FAM sin necesidad
+  de tenerlo encendido ni de que hable. Mismos permisos que el móvil.
+
 ## [0.9.3] - 2026-12-28
 
 ### Corregido
